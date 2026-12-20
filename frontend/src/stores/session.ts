@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { safeStorage } from '../lib/storage';
 
 export type Role = 'student' | 'staff' | 'disabled' | 'admin';
 
@@ -27,6 +28,6 @@ export const useSessionStore = create<SessionState>()(
       signIn: (token, user) => set({ token, user }),
       signOut: () => set({ token: null, user: null }),
     }),
-    { name: 'cu-parking-session' },
+    { name: 'cu-parking-session', storage: safeStorage() },
   ),
 );

@@ -14,6 +14,9 @@
   --text-muted: #475569;
   --border: #e2e8f0;
   --accent: #1d4ed8;
+  --accent-fg: #ffffff;
+  --danger: #b91c1c;
+  --map-zone: #e2e8f0;
 
   --status-free: #15803d;
   --status-free-fg: #ffffff;
@@ -32,6 +35,9 @@
   --text-muted: #94a3b8;
   --border: #1f2937;
   --accent: #60a5fa;
+  --accent-fg: #0b1120;
+  --danger: #f87171;
+  --map-zone: #1e293b;
 
   --status-free: #4ade80;
   --status-free-fg: #052e16;
@@ -44,13 +50,18 @@
 }
 
 @theme inline {
-  --font-sans: 'Inter', 'Noto Sans Georgian', ui-sans-serif, system-ui, sans-serif;
+  /* Inter has no Georgian letters, so those fall through to Noto Sans Georgian. */
+  --font-sans:
+    'Inter Variable', 'Noto Sans Georgian Variable', ui-sans-serif, system-ui, sans-serif;
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-fg: var(--text);
   --color-fg-muted: var(--text-muted);
   --color-line: var(--border);
   --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-map-zone: var(--map-zone);
   --color-status-free: var(--status-free);
   --color-status-free-fg: var(--status-free-fg);
   --color-status-booked: var(--status-booked);

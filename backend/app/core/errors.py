@@ -2,7 +2,7 @@
 
     {"detail": "errors.check_in_too_early", "params": {"minutes": 15}}
 
-Every key must exist in ``frontend/src/i18n/locales/*.json`` (checked by a test).
+Every key must exist in ``frontend/src/locales/*.json`` (checked by a test).
 """
 
 from enum import StrEnum

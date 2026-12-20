@@ -377,7 +377,7 @@ def test_zone_counts(api):
 @pytest.mark.parametrize("language", ["ka", "en"])
 def test_every_message_key_is_translated(language):
     root = Path(__file__).parents[2]
-    locale = root / "frontend" / "src" / "i18n" / "locales" / f"{language}.json"
+    locale = root / "frontend" / "src" / "locales" / f"{language}.json"
     texts = json.loads(locale.read_text(encoding="utf-8"))
     source = (root / "backend" / "app" / "api" / "notifications.py").read_text(encoding="utf-8")
     action_keys = re.findall(r'"(notifications\.actions\.\w+)"', source)

@@ -14,8 +14,11 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-i18n.on('languageChanged', (lng) => {
-  document.documentElement.lang = lng;
-});
+function updateDocument() {
+  document.documentElement.lang = i18n.language;
+  document.title = i18n.t('app.title');
+}
+updateDocument();
+i18n.on('languageChanged', updateDocument);
 
 export default i18n;

@@ -25,7 +25,7 @@ dev-frontend:
 
 test: db
 	cd backend && uv run pytest
-	cd frontend && npm run check:i18n
+	cd frontend && npm run i18n:check
 
 ## Replace all data in the DB with synthetic data (parameters: app/datasources/mock/config.py)
 seed: migrate

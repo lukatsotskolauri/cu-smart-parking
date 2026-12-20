@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useDevLogin, useDevUsers } from '../api/auth';
 import { errorText } from '../api/client';
 import type { Role } from '../stores/session';
@@ -10,6 +10,7 @@ const ROLES: (Role | null)[] = [null, 'student', 'staff', 'disabled', 'admin'];
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const [role, setRole] = useState<Role | null>(null);
   const [search, setSearch] = useState('');
   const users = useDevUsers(role, useDeferredValue(search.trim()));
@@ -17,8 +18,8 @@ export function LoginPage() {
   const error = login.error ?? users.error;
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
-      <h2 className="text-xl font-bold">{t('auth.chooseUser')}</h2>
+    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
+      <h1 className="text-xl font-bold">{t('auth.chooseUser')}</h1>
       <p className="mb-4 text-sm text-fg-muted">{t('auth.devHint')}</p>
 
       <div role="group" aria-label={t('auth.roleFilter')} className="mb-3 flex flex-wrap gap-2">
@@ -28,8 +29,8 @@ export function LoginPage() {
             type="button"
             onClick={() => setRole(r)}
             aria-pressed={role === r}
-            className={`rounded-lg border border-line px-3 py-2 text-sm font-semibold ${
-              role === r ? 'bg-accent text-surface-raised' : 'bg-surface-raised hover:bg-surface'
+            className={`rounded-lg border border-line min-h-10 px-3 text-sm font-semibold ${
+              role === r ? 'bg-accent text-accent-fg' : 'bg-surface-raised hover:bg-surface'
             }`}
           >
             {t(`auth.roles.${r ?? 'all'}`)}
@@ -54,7 +55,7 @@ export function LoginPage() {
           {errorText(t, error)}
         </p>
       )}
-      {users.isPending && <p className="text-fg-muted">{t('auth.loading')}</p>}
+      {users.isPending && <p className="text-fg-muted">{t('common.loading')}</p>}
       {users.data?.length === 0 && <p className="text-fg-muted">{t('auth.empty')}</p>}
       <ul className="grid gap-2 sm:grid-cols-2">
         {users.data?.map((user) => (
@@ -62,7 +63,9 @@ export function LoginPage() {
             <button
               type="button"
               disabled={login.isPending}
-              onClick={() => login.mutate(user.id, { onSuccess: () => void navigate('/') })}
+              onClick={() =>
+                login.mutate(user.id, { onSuccess: () => void navigate(from, { replace: true }) })
+              }
               className="w-full rounded-xl border border-line bg-surface-raised p-3 text-left hover:border-accent disabled:opacity-60"
             >
               <span className="block truncate font-semibold">{user.full_name}</span>
@@ -73,6 +76,6 @@ export function LoginPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

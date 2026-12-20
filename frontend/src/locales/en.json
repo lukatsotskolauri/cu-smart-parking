@@ -1,0 +1,188 @@
+{
+  "app": {
+    "title": "Caucasus University Parking",
+    "short": "CU Parking"
+  },
+  "theme": {
+    "toLight": "Switch to day mode",
+    "toDark": "Switch to night mode"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "map": "Map",
+    "bookings": "My bookings",
+    "forecast": "Forecast",
+    "algorithms": "Algorithms",
+    "admin": "Admin"
+  },
+  "common": {
+    "close": "Close",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "comingSoon": "Coming soon",
+    "percent": "{{value}}%"
+  },
+  "clock": {
+    "title": "Virtual clock",
+    "open": "Virtual clock: {{time}}. Open controls",
+    "hint": "Demo only: moves time for everyone.",
+    "jump": "Jump to (year-month-day hour:minute)",
+    "set": "Go",
+    "invalid": "Use this format: {{example}}",
+    "advance": "Advance",
+    "minutes": "+{{count}} min",
+    "hours": "+{{count}} h",
+    "speed": "Speed",
+    "paused": "Pause",
+    "reset": "Back to the demo start"
+  },
+  "map": {
+    "title": "Parking map",
+    "view": "View",
+    "mapView": "Map view",
+    "listView": "List view",
+    "summary": "{{free}} of {{total}} spots are free",
+    "hint": "Tap a zone to see its spots.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "showAll": "Show all zones",
+    "zone": "Zone {{code}}",
+    "zoneLabel": "Zone {{code}}, {{name}}: {{load}}% full, {{free}} free. Zoom in",
+    "load": "{{value}}% full",
+    "loadHint": "Percentages show how full each zone is (occupied and booked).",
+    "free": "{{count}} free",
+    "distance": "{{value}} m from the entrance",
+    "noFree": "No free spots right now.",
+    "area": "Interactive parking map. The list view offers the same information as text."
+  },
+  "spot": {
+    "title": "Spot {{code}}",
+    "zone": "Zone",
+    "type": "Type",
+    "status": "Status",
+    "types": {
+      "regular": "Regular",
+      "disabled": "Disabled drivers",
+      "staff": "Staff",
+      "ev": "Electric cars"
+    },
+    "duration": "Book from now for",
+    "hours": "{{count}} h",
+    "book": "Book",
+    "booking": "Booking…",
+    "booked": "Booked until {{time}}. Check in within 15 minutes.",
+    "loginToBook": "Log in to book",
+    "notFree": "This spot cannot be booked right now."
+  },
+  "status": {
+    "legend": "Spot status",
+    "free": "Free",
+    "booked": "Booked",
+    "occupied": "Occupied",
+    "leaving_soon": "Leaving soon"
+  },
+  "pages": {
+    "bookings": "Your current booking and your parking history will appear here.",
+    "forecast": "See how full the zones will be later today and how long a spot will stay free.",
+    "algorithms": "How the assistant finds and recommends a spot, explained step by step.",
+    "admin": "Tools for managing zones, spots and users will appear here.",
+    "adminOnly": "This page is only for administrators.",
+    "loginNeeded": "Log in to see your bookings."
+  },
+  "auth": {
+    "login": "Log in",
+    "logout": "Log out",
+    "chooseUser": "Choose a user",
+    "devHint": "Demo mode: no password needed.",
+    "search": "Search by name, email or plate",
+    "empty": "No users found.",
+    "roleFilter": "Role",
+    "roles": {
+      "all": "All",
+      "student": "Student",
+      "staff": "Staff",
+      "disabled": "Disabled driver",
+      "admin": "Administrator"
+    },
+    "menu": "User menu"
+  },
+  "health": {
+    "title": "System health",
+    "error": "Backend is unreachable",
+    "status": "Status",
+    "database": "Database",
+    "dataSource": "Data source",
+    "time": "Virtual time",
+    "timezone": "Time zone",
+    "version": "Version",
+    "values": {
+      "ok": "OK",
+      "degraded": "Degraded",
+      "unavailable": "Unavailable",
+      "mock": "Mock (synthetic)"
+    }
+  },
+  "errors": {
+    "validation": "Some fields are not valid. {{fields}}",
+    "not_authenticated": "Please log in.",
+    "not_found": "Not found.",
+    "request_failed": "The request failed.",
+    "server": "Something went wrong on the server. Please try again.",
+    "network": "The server is unreachable. Check your connection.",
+    "user_not_found": "User not found.",
+    "zone_not_found": "Zone not found.",
+    "spot_not_found": "Spot not found.",
+    "booking_not_found": "Booking not found.",
+    "start_in_past": "The booking must start in the future.",
+    "end_before_start": "The end must be after the start.",
+    "max_duration": "A booking can last at most {{hours}} hours.",
+    "active_booking_exists": "You already have an active booking.",
+    "spot_type_not_allowed": "You are not allowed to use this type of spot.",
+    "spot_taken": "This spot is already taken for that time.",
+    "booking_wrong_status": "This is not possible in the booking's current state.",
+    "check_in_too_early": "Check-in opens {{minutes}} minutes before the start.",
+    "check_in_too_late": "The time to check in has passed.",
+    "spot_occupied": "The previous driver is still at this spot.",
+    "invalid_qr": "This QR code does not belong to the booking.",
+    "extend_conflict": "The spot is taken after your booking, so it cannot be extended."
+  },
+  "notifications": {
+    "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
+    "actions": {
+      "extend": "Extend",
+      "release": "Release"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to home"
+  },
+  "date": {
+    "weekdays": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "months": {
+      "0": "Jan",
+      "1": "Feb",
+      "2": "Mar",
+      "3": "Apr",
+      "4": "May",
+      "5": "Jun",
+      "6": "Jul",
+      "7": "Aug",
+      "8": "Sep",
+      "9": "Oct",
+      "10": "Nov",
+      "11": "Dec"
+    }
+  }
+}
