@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.core.db import Base, SessionLocal, check_database
 from app.datasources.mock.config import DEFAULT_CONFIG, MockConfig
 from app.datasources.mock.generator import generate
-from app.models import Booking, Event, GraphEdge, GraphNode, Lecture, Spot, User, Zone
+from app.models import Booking, Event, GraphEdge, GraphNode, Lecture, Notification, Spot, User, Zone
 
 
 def seed(session: Session, config: MockConfig = DEFAULT_CONFIG) -> dict[str, int]:
@@ -28,6 +28,7 @@ def seed(session: Session, config: MockConfig = DEFAULT_CONFIG) -> dict[str, int
         (Lecture, data.lectures),
         (Booking, data.bookings),
         (Event, data.events),
+        (Notification, []),  # only emptied
     ]
     names = ", ".join(model.__tablename__ for model, _ in tables)
     session.execute(text(f"TRUNCATE {names} RESTART IDENTITY"))

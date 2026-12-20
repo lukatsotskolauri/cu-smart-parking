@@ -51,6 +51,14 @@ class BookingStatus(StrEnum):
     NO_SHOW = "no_show"
 
 
+#: A booking in one of these states holds its spot.
+LIVE_STATUSES = (BookingStatus.BOOKED, BookingStatus.CHECKED_IN)
+
+
+class NotificationType(StrEnum):
+    CHECK_IN_REMINDER = "check_in_reminder"
+
+
 class CheckInMethod(StrEnum):
     QR = "qr"
     BUTTON = "button"
@@ -145,6 +153,12 @@ class Booking(Base):
             name="ck_bookings_period",
         ),
         Index("ix_bookings_period", "period", postgresql_using="gist"),
+        # Keeps the background jobs cheap: few bookings are live at any moment.
+        Index(
+            "ix_bookings_live",
+            "status",
+            postgresql_where=text("status IN ('booked', 'checked_in')"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -164,6 +178,9 @@ class Booking(Base):
     check_in_method: Mapped[CheckInMethod | None] = mapped_column(
         _pg_enum(CheckInMethod, "check_in_method")
     )
+    #: The booking becomes a no-show at this moment. Extending it moves the deadline.
+    check_in_deadline: Mapped[datetime | None] = mapped_column(TimestampTZ)
+    reminder_sent_at: Mapped[datetime | None] = mapped_column(TimestampTZ)
 
 
 class Event(Base):
@@ -177,6 +194,18 @@ class Event(Base):
     timestamp: Mapped[datetime] = mapped_column(TimestampTZ, index=True)
     #: ``booking_id`` for events of a booking; ``walk_in``/``plate`` for walk-in parkers.
     meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
+
+
+class Notification(Base):
+    """A message for a user. The text is an i18n key derived from ``type``."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"), index=True)
+    type: Mapped[NotificationType] = mapped_column(_pg_enum(NotificationType, "notification_type"))
+    created_at: Mapped[datetime] = mapped_column(TimestampTZ)
 
 
 class Lecture(Base):

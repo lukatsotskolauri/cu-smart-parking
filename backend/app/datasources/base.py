@@ -63,6 +63,14 @@ class DataSource(ABC):
         """Where the virtual clock should start in dev mode; None means the real time."""
         return None
 
+    def is_spot_available(self, spot_id: int, start: datetime, end: datetime) -> bool:
+        """Whether no car outside the app's live bookings needs the spot in [start, end).
+
+        Live bookings are guarded by the database constraint. Sources that cannot look ahead
+        keep this default.
+        """
+        return True
+
     @abstractmethod
     def get_current_occupancy(self, at: datetime) -> OccupancySnapshot:
         """State of every active spot at ``at`` (timezone-aware), usually ``clock.now()``."""

@@ -1,8 +1,8 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -17,6 +17,28 @@ class Settings(BaseSettings):
     data_source: str = "mock"
     timezone: str = "Asia/Tbilisi"
     cors_origins: str = "http://localhost:5173"
+
+    # --- Booking rules ---
+    booking_max_hours: int = 6
+    #: A start this far in the past still counts as "now" (slow networks, fast demo clocks).
+    booking_start_tolerance_minutes: int = 1
+    check_in_early_minutes: int = 15
+    #: No check-in this long after the start: no-show, the spot is freed.
+    no_show_grace_minutes: int = 15
+    #: No check-in this long after the start: remind the driver (must be below the grace).
+    check_in_reminder_minutes: int = 10
+    #: Length offered by the "Extend" button of the reminder.
+    reminder_extend_minutes: int = 15
+    #: No check-out this long after the end: automatic check-out.
+    auto_check_out_minutes: int = 15
+    #: How often the background jobs look at the virtual clock, in real seconds.
+    job_interval_seconds: float = 1.0
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if not 0 < self.check_in_reminder_minutes < self.no_show_grace_minutes:
+            raise ValueError("CHECK_IN_REMINDER_MINUTES must be between 0 and the grace period")
+        return self
 
     @property
     def is_dev(self) -> bool:
