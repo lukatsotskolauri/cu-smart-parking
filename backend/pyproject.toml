@@ -12,6 +12,8 @@ dependencies = [
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
     "tzdata>=2024.1",
+    "pyjwt>=2.9",
+    "segno>=1.6",
 ]
 
 [dependency-groups]

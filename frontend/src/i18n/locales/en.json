@@ -41,5 +41,53 @@
   "notFound": {
     "title": "Page not found",
     "back": "Back to home"
+  },
+  "errors": {
+    "validation": "Some fields are not valid. {{fields}}",
+    "not_authenticated": "Please log in.",
+    "not_found": "Not found.",
+    "request_failed": "The request failed.",
+    "server": "Something went wrong on the server. Please try again.",
+    "network": "The server is unreachable. Check your connection.",
+    "user_not_found": "User not found.",
+    "zone_not_found": "Zone not found.",
+    "spot_not_found": "Spot not found.",
+    "booking_not_found": "Booking not found.",
+    "start_in_past": "The booking must start in the future.",
+    "end_before_start": "The end must be after the start.",
+    "max_duration": "A booking can last at most {{hours}} hours.",
+    "active_booking_exists": "You already have an active booking.",
+    "spot_type_not_allowed": "You are not allowed to use this type of spot.",
+    "spot_taken": "This spot is already taken for that time.",
+    "booking_wrong_status": "This is not possible in the booking's current state.",
+    "check_in_too_early": "Check-in opens {{minutes}} minutes before the start.",
+    "check_in_too_late": "The time to check in has passed.",
+    "spot_occupied": "The previous driver is still at this spot.",
+    "invalid_qr": "This QR code does not belong to the booking.",
+    "extend_conflict": "The spot is taken after your booking, so it cannot be extended."
+  },
+  "notifications": {
+    "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
+    "actions": {
+      "extend": "Extend",
+      "release": "Release"
+    }
+  },
+  "auth": {
+    "login": "Log in",
+    "logout": "Log out",
+    "chooseUser": "Choose a user",
+    "devHint": "Demo mode: no password needed.",
+    "search": "Search by name, email or plate",
+    "loading": "Loading users…",
+    "empty": "No users found.",
+    "roleFilter": "Role",
+    "roles": {
+      "all": "All",
+      "student": "Student",
+      "staff": "Staff",
+      "disabled": "Disabled driver",
+      "admin": "Administrator"
+    }
   }
 }

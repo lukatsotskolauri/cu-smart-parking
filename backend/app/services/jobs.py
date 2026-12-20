@@ -1,0 +1,89 @@
+"""Background jobs, driven by the virtual clock.
+
+A loop wakes up every ``job_interval_seconds`` of real time and handles whatever is due at the
+current virtual time. Events carry the moment they were due, not the moment the loop noticed,
+so the history stays correct when the demo clock jumps.
+"""
+
+import asyncio
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.clock import get_clock
+from app.core.config import Settings, get_settings
+from app.core.db import SessionLocal
+from app.models import Booking, BookingStatus, EventType, Notification, NotificationType
+from app.services.bookings import add_event, finish
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class JobReport:
+    no_shows: int
+    reminders: int
+    check_outs: int
+
+
+def run_due_jobs(session: Session, now: datetime, settings: Settings) -> JobReport:
+    """Handle everything due at ``now``. Safe to run from several processes at once."""
+
+    def lock_due(status: BookingStatus, *conditions) -> list[Booking]:
+        # Bookings locked by a request right now are picked up in the next round.
+        query = select(Booking).where(Booking.status == status, *conditions)
+        return list(session.scalars(query.with_for_update(skip_locked=True)))
+
+    no_shows = lock_due(BookingStatus.BOOKED, Booking.check_in_deadline <= now)
+    for booking in no_shows:
+        booking.status = BookingStatus.NO_SHOW
+        add_event(session, EventType.NO_SHOW, booking, booking.check_in_deadline)
+    session.flush()
+
+    notice = timedelta(minutes=settings.no_show_grace_minutes - settings.check_in_reminder_minutes)
+    to_remind = lock_due(
+        BookingStatus.BOOKED,
+        Booking.reminder_sent_at.is_(None),
+        Booking.check_in_deadline <= now + notice,
+    )
+    for booking in to_remind:
+        booking.reminder_sent_at = now
+        session.add(
+            Notification(
+                user_id=booking.user_id,
+                booking_id=booking.id,
+                type=NotificationType.CHECK_IN_REMINDER,
+                created_at=now,
+            )
+        )
+
+    buffer = timedelta(minutes=settings.auto_check_out_minutes)
+    overdue = lock_due(BookingStatus.CHECKED_IN, func.upper(Booking.period) <= now - buffer)
+    for booking in overdue:
+        finish(session, booking, booking.period.upper + buffer, auto=True)
+
+    session.commit()
+    return JobReport(len(no_shows), len(to_remind), len(overdue))
+
+
+def _tick() -> JobReport:
+    with SessionLocal() as session:
+        return run_due_jobs(session, get_clock().now(), get_settings())
+
+
+async def job_loop() -> None:
+    failing = False
+    while True:
+        try:
+            report = await asyncio.to_thread(_tick)
+            if report != JobReport(0, 0, 0):
+                logger.info("Background jobs: %s", report)
+            failing = False
+        except Exception:
+            if not failing:  # log an outage once, not every second
+                logger.exception("Background jobs failed; retrying")
+            failing = True
+        await asyncio.sleep(get_settings().job_interval_seconds)

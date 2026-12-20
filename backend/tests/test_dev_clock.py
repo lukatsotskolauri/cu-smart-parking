@@ -44,7 +44,9 @@ def test_reset_returns_to_the_start(client, clock):
 
 @pytest.mark.parametrize("env", ["dev", "prod"])
 def test_default_clock_starts_at_the_demo_moment_only_in_dev(monkeypatch, env):
-    monkeypatch.setattr("app.core.config.get_settings", lambda: Settings(app_env=env))
+    monkeypatch.setattr(
+        "app.core.config.get_settings", lambda: Settings(app_env=env, jwt_secret="x" * 32)
+    )
     default_clock = get_clock.__wrapped__()  # bypass the cache
     since_demo_start = default_clock.now() - DEFAULT_CONFIG.demo_start
     assert (timedelta(0) <= since_demo_start < timedelta(minutes=1)) == (env == "dev")
@@ -60,7 +62,9 @@ def test_invalid_request_is_rejected(client, clock, body):
 
 
 def test_not_available_outside_dev_mode(monkeypatch):
-    monkeypatch.setattr(main, "get_settings", lambda: Settings(app_env="prod"))
-    with TestClient(main.create_app()) as client:
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(app_env="prod", jwt_secret="x" * 32))
+    with TestClient(main.create_app(run_jobs=False)) as client:
         assert client.get(URL).status_code == 404
         assert client.post(URL, json={"speed": 2}).status_code == 404
+        assert client.get("/api/auth/dev-users").status_code == 404
+        assert client.post("/api/auth/dev-login", json={"user_id": 1}).status_code == 404

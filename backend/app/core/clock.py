@@ -85,6 +85,11 @@ class VirtualClock:
             self._reanchor(self._start or self._real())
 
 
+def system_now() -> datetime:
+    """The real time. Only for security (token lifetimes); everything else uses the clock."""
+    return datetime.now(TBILISI)
+
+
 @lru_cache
 def get_clock() -> VirtualClock:
     """FastAPI dependency / global accessor for the application clock.

@@ -4,6 +4,9 @@ from typing import Literal, Self
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEV_JWT_SECRET = "dev-only-secret-change-me-in-production"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=("../.env", ".env"), env_file_encoding="utf-8", extra="ignore"
@@ -17,6 +20,12 @@ class Settings(BaseSettings):
     data_source: str = "mock"
     timezone: str = "Asia/Tbilisi"
     cors_origins: str = "http://localhost:5173"
+
+    # --- Auth ---
+    #: Signs login and QR tokens. Must be replaced outside dev mode.
+    jwt_secret: str = DEV_JWT_SECRET
+    #: Real time, not virtual: moving the demo clock must not log anyone out.
+    access_token_hours: int = 12
 
     # --- Booking rules ---
     booking_max_hours: int = 6
@@ -36,6 +45,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check(self) -> Self:
+        if not self.is_dev and self.jwt_secret == DEV_JWT_SECRET:
+            raise ValueError("JWT_SECRET must be set when APP_ENV is not 'dev'")
         if not 0 < self.check_in_reminder_minutes < self.no_show_grace_minutes:
             raise ValueError("CHECK_IN_REMINDER_MINUTES must be between 0 and the grace period")
         return self

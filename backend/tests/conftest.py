@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -9,15 +10,21 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
 from app.api.health import get_db_check
+from app.core.clock import TBILISI, VirtualClock, get_clock
 from app.core.config import get_settings
+from app.core.db import get_session
+from app.core.security import create_access_token
+from app.datasources import get_data_source
+from app.datasources.mock import MockDataSource
 from app.main import create_app
+from app.models import Spot, SpotType, User, UserRole, Zone
 
 TEST_DATABASE = "parking_test"
 
 
 @pytest.fixture
 def app():
-    application = create_app()
+    application = create_app(run_jobs=False)
     application.dependency_overrides[get_db_check] = lambda: lambda: True
     return application
 
@@ -68,3 +75,61 @@ def session_factory(db_engine):
 def db(session_factory) -> Session:
     with session_factory() as session:
         yield session
+
+
+@pytest.fixture
+def clock():
+    """Frozen at a Wednesday morning; tests move it with ``advance``."""
+    return VirtualClock(start=datetime(2026, 10, 7, 9, 0, tzinfo=TBILISI), speed=0)
+
+
+@pytest.fixture
+def api(app, client, session_factory, clock):
+    """Client of the full app on the test database and the test clock."""
+
+    def session():
+        with session_factory() as s:
+            yield s
+
+    app.dependency_overrides[get_session] = session
+    app.dependency_overrides[get_data_source] = lambda: MockDataSource(session_factory)
+    app.dependency_overrides[get_clock] = lambda: clock
+    return client
+
+
+def add_parking(db, users: int = 3) -> None:
+    """One zone with a spot of every type (ids 1-4), one more regular spot (5), and users.
+
+    Users 1..n are students; 101 is staff, 102 disabled, 103 admin.
+    """
+    db.add(
+        Zone(id=1, code="A", name_ka="ა", name_en="A", x=0, y=0, entrance_distance_m=1, capacity=5)
+    )
+    db.flush()
+    types = [SpotType.REGULAR, SpotType.DISABLED, SpotType.STAFF, SpotType.EV, SpotType.REGULAR]
+    db.add_all(
+        Spot(id=n, zone_id=1, code=f"A-{n:03d}", type=kind, x=n, y=0)
+        for n, kind in enumerate(types, start=1)
+    )
+    roles = dict.fromkeys(range(1, users + 1), UserRole.STUDENT)
+    roles |= {101: UserRole.STAFF, 102: UserRole.DISABLED, 103: UserRole.ADMIN}
+    db.add_all(
+        User(
+            id=n,
+            full_name=f"მომხმარებელი {n}",
+            email=f"user{n}@cu.example",
+            role=role,
+            plate_number=f"AA-{n:03d}-BB",
+        )
+        for n, role in roles.items()
+    )
+    db.commit()
+
+
+@pytest.fixture
+def parking(db):
+    add_parking(db)
+
+
+def auth(user_id: int) -> dict[str, str]:
+    return {"Authorization": f"Bearer {create_access_token(user_id)}"}
