@@ -2,16 +2,17 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
 
+import app.models  # noqa: F401  (registers the models on Base.metadata)
 from alembic import context
 from app.core.config import get_settings
 from app.core.db import Base
 
-# Import ORM models here so autogenerate sees them (e.g. import app.models).
-
 config = context.config
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# Tests pass their own database through config.attributes.
+database_url = config.attributes.get("database_url") or get_settings().database_url
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

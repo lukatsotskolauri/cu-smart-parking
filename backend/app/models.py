@@ -1,0 +1,228 @@
+"""ORM models: parking layout, people, bookings, events, timetable and road graph."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, time
+from enum import StrEnum
+from typing import Any
+
+from sqlalchemy import (
+    ARRAY,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    String,
+    Text,
+    Time,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy import Enum as SAEnum
+from sqlalchemy.dialects.postgresql import JSONB, TSTZRANGE, ExcludeConstraint, Range
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db import Base
+
+
+class SpotType(StrEnum):
+    REGULAR = "regular"
+    DISABLED = "disabled"
+    STAFF = "staff"
+    EV = "ev"
+
+
+class UserRole(StrEnum):
+    STUDENT = "student"
+    STAFF = "staff"
+    DISABLED = "disabled"
+    ADMIN = "admin"
+
+
+class BookingStatus(StrEnum):
+    BOOKED = "booked"
+    CHECKED_IN = "checked_in"
+    CHECKED_OUT = "checked_out"
+    CANCELLED = "cancelled"
+    NO_SHOW = "no_show"
+
+
+class CheckInMethod(StrEnum):
+    QR = "qr"
+    BUTTON = "button"
+    PLATE = "plate"
+    GEOFENCE = "geofence"
+
+
+class EventType(StrEnum):
+    ENTER = "enter"
+    EXIT = "exit"
+    LEAVING_SOON = "leaving_soon"
+    NO_SHOW = "no_show"
+    CANCEL = "cancel"
+
+
+class GraphNodeType(StrEnum):
+    ENTRANCE = "entrance"
+    INTERSECTION = "intersection"
+    SPOT = "spot"
+
+
+def _pg_enum(enum_cls: type[StrEnum], name: str) -> SAEnum:
+    """Native Postgres enum storing the lowercase values, not the Python member names."""
+    return SAEnum(enum_cls, name=name, values_callable=lambda e: [m.value for m in e])
+
+
+TimestampTZ = DateTime(timezone=True)
+
+
+class Zone(Base):
+    __tablename__ = "zones"
+    __table_args__ = (CheckConstraint("capacity >= 0", name="ck_zones_capacity"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(1), unique=True)
+    name_ka: Mapped[str] = mapped_column(String(100))
+    name_en: Mapped[str] = mapped_column(String(100))
+    #: Top-left corner on the map, in meters (y grows downwards).
+    x: Mapped[float] = mapped_column(Float)
+    y: Mapped[float] = mapped_column(Float)
+    #: Driving distance from the nearest entrance to the zone.
+    entrance_distance_m: Mapped[float] = mapped_column(Float)
+    capacity: Mapped[int]
+
+
+class Spot(Base):
+    __tablename__ = "spots"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    zone_id: Mapped[int] = mapped_column(ForeignKey("zones.id"), index=True)
+    code: Mapped[str] = mapped_column(String(10), unique=True)
+    type: Mapped[SpotType] = mapped_column(_pg_enum(SpotType, "spot_type"))
+    #: Center of the spot on the map, in meters.
+    x: Mapped[float] = mapped_column(Float)
+    y: Mapped[float] = mapped_column(Float)
+    is_active: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("trust_score BETWEEN 0 AND 150", name="ck_users_trust_score"),
+        CheckConstraint(
+            "plate_number ~ '^[A-Z]{2}-[0-9]{3}-[A-Z]{2}$'", name="ck_users_plate_number"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(200))
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    role: Mapped[UserRole] = mapped_column(_pg_enum(UserRole, "user_role"))
+    plate_number: Mapped[str] = mapped_column(String(9), unique=True)
+    trust_score: Mapped[int] = mapped_column(default=100, server_default=text("100"))
+    #: Filled in later by the clustering module.
+    driver_cluster: Mapped[int | None]
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+    __table_args__ = (
+        # No two live bookings may overlap on the same spot.
+        ExcludeConstraint(
+            ("spot_id", "="),
+            ("period", "&&"),
+            using="gist",
+            where=text("status IN ('booked', 'checked_in')"),
+            name="ex_bookings_spot_period",
+        ),
+        # Empty ranges overlap nothing, so they would slip past the exclusion constraint.
+        CheckConstraint(
+            "NOT isempty(period) AND NOT lower_inf(period) AND NOT upper_inf(period)",
+            name="ck_bookings_period",
+        ),
+        Index("ix_bookings_period", "period", postgresql_using="gist"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    spot_id: Mapped[int] = mapped_column(ForeignKey("spots.id"), index=True)
+    #: Half-open interval [start, end), so back-to-back bookings are allowed.
+    period: Mapped[Range[datetime]] = mapped_column(TSTZRANGE)
+    status: Mapped[BookingStatus] = mapped_column(
+        _pg_enum(BookingStatus, "booking_status"),
+        default=BookingStatus.BOOKED,
+        server_default=text("'booked'"),
+    )
+    #: Application code should set this from the virtual clock.
+    created_at: Mapped[datetime] = mapped_column(TimestampTZ, server_default=func.now())
+    checked_in_at: Mapped[datetime | None] = mapped_column(TimestampTZ)
+    checked_out_at: Mapped[datetime | None] = mapped_column(TimestampTZ)
+    check_in_method: Mapped[CheckInMethod | None] = mapped_column(
+        _pg_enum(CheckInMethod, "check_in_method")
+    )
+
+
+class Event(Base):
+    __tablename__ = "events"
+    __table_args__ = (Index("ix_events_spot_id_timestamp", "spot_id", "timestamp"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    spot_id: Mapped[int] = mapped_column(ForeignKey("spots.id"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    type: Mapped[EventType] = mapped_column(_pg_enum(EventType, "event_type"))
+    timestamp: Mapped[datetime] = mapped_column(TimestampTZ, index=True)
+    #: ``booking_id`` for events of a booking; ``walk_in``/``plate`` for walk-in parkers.
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
+
+
+class Lecture(Base):
+    __tablename__ = "lectures"
+    __table_args__ = (
+        CheckConstraint("weekday BETWEEN 0 AND 6", name="ck_lectures_weekday"),
+        CheckConstraint("end_time > start_time", name="ck_lectures_times"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    #: 0 = Monday ... 6 = Sunday, as in ``date.weekday()``.
+    weekday: Mapped[int] = mapped_column(SmallInteger)
+    start_time: Mapped[time] = mapped_column(Time)
+    end_time: Mapped[time] = mapped_column(Time)
+    title: Mapped[str] = mapped_column(Text)
+    cancelled_dates: Mapped[list[date]] = mapped_column(
+        ARRAY(Date), default=list, server_default=text("'{}'")
+    )
+
+
+class GraphNode(Base):
+    __tablename__ = "graph_nodes"
+    __table_args__ = (
+        CheckConstraint("(type = 'spot') = (spot_id IS NOT NULL)", name="ck_graph_nodes_spot"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True)
+    type: Mapped[GraphNodeType] = mapped_column(_pg_enum(GraphNodeType, "graph_node_type"))
+    x: Mapped[float] = mapped_column(Float)
+    y: Mapped[float] = mapped_column(Float)
+    spot_id: Mapped[int | None] = mapped_column(ForeignKey("spots.id"), unique=True)
+
+
+class GraphEdge(Base):
+    """A two-way road segment, stored once; traverse it in both directions."""
+
+    __tablename__ = "graph_edges"
+    __table_args__ = (
+        UniqueConstraint("from_node_id", "to_node_id", name="uq_graph_edges_from_to"),
+        CheckConstraint("from_node_id <> to_node_id", name="ck_graph_edges_no_loop"),
+        CheckConstraint("length_m > 0", name="ck_graph_edges_length"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    from_node_id: Mapped[int] = mapped_column(ForeignKey("graph_nodes.id"))
+    to_node_id: Mapped[int] = mapped_column(ForeignKey("graph_nodes.id"), index=True)
+    length_m: Mapped[float] = mapped_column(Float)
