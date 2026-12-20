@@ -30,8 +30,8 @@ Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<mod
 ## 2. Rules
 
 - **i18n:** every UI string goes through an i18n key, never hardcoded. Georgian (`ka`) and
-  English (`en`) must both be complete (`frontend/src/i18n/locales/*.json`).
-  `npm run check:i18n` fails if the key sets differ. Default language: `ka`.
+  English (`en`) must both be complete (`frontend/src/locales/*.json`).
+  `npm run i18n:check` fails if the key sets differ. Default language: `ka`.
 - **Day/Night mode everywhere.** Use theme tokens (`bg-surface`, `text-fg`, `bg-status-*`, …
   defined in `frontend/src/index.css`), not raw colors that only work in one theme.
 - **Mobile-first and responsive** (phone, tablet, laptop). Write base styles for phones and

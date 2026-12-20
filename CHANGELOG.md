@@ -1,5 +1,30 @@
 # Changelog
 
+## [Step 3] Frontend foundation and parking map (2026-12-20)
+
+After pulling: run `make install` (new npm packages for the fonts).
+
+### Added
+- **Layout:** top bar with clock, language, theme and user menu; bottom navigation on phones, side
+  navigation from 768px. Pages: Map, My bookings, Forecast, Algorithms, Admin (admins only), Login.
+  All except Map and Login are placeholders.
+- **Map:** SVG drawn from the coordinates in the API. Zoom and pan with mouse, wheel or pinch; tap a
+  zone to zoom in, tap a spot for details and booking. Statuses refresh every 10 seconds.
+- **List view:** the same zones and free spots as text, for keyboards and screen readers.
+- **Clock controls** in the top bar (dev mode only): jump, advance, speed, reset.
+- `/api/health` returns `dev_mode`.
+
+### Changed
+- Translations moved to `frontend/src/locales/`, and the check is now `npm run i18n:check`.
+- Fonts are part of the app instead of being loaded from Google.
+- The theme follows the system until the user chooses one.
+
+### Good to know
+- Zone load counts occupied and booked spots.
+- Status is never shown by color alone: zoomed-in spots also have a symbol.
+- Use `formatDay` and `formatTime` (`src/lib/time.ts`) for dates. Chrome has no Georgian month names.
+- "My bookings" is not built yet, so a booking can only be cancelled through the API.
+
 ## [Step 2] Core booking API (2026-12-20)
 
 After pulling: run `make install` (new packages `pyjwt`, `segno`) and `make migrate` (migration
