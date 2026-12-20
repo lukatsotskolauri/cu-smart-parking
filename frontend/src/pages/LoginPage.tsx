@@ -1,0 +1,78 @@
+import { useDeferredValue, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+import { useDevLogin, useDevUsers } from '../api/auth';
+import { errorText } from '../api/client';
+import type { Role } from '../stores/session';
+
+const ROLES: (Role | null)[] = [null, 'student', 'staff', 'disabled', 'admin'];
+
+export function LoginPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [role, setRole] = useState<Role | null>(null);
+  const [search, setSearch] = useState('');
+  const users = useDevUsers(role, useDeferredValue(search.trim()));
+  const login = useDevLogin();
+  const error = login.error ?? users.error;
+
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
+      <h2 className="text-xl font-bold">{t('auth.chooseUser')}</h2>
+      <p className="mb-4 text-sm text-fg-muted">{t('auth.devHint')}</p>
+
+      <div role="group" aria-label={t('auth.roleFilter')} className="mb-3 flex flex-wrap gap-2">
+        {ROLES.map((r) => (
+          <button
+            key={r ?? 'all'}
+            type="button"
+            onClick={() => setRole(r)}
+            aria-pressed={role === r}
+            className={`rounded-lg border border-line px-3 py-2 text-sm font-semibold ${
+              role === r ? 'bg-accent text-surface-raised' : 'bg-surface-raised hover:bg-surface'
+            }`}
+          >
+            {t(`auth.roles.${r ?? 'all'}`)}
+          </button>
+        ))}
+      </div>
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        maxLength={100}
+        placeholder={t('auth.search')}
+        aria-label={t('auth.search')}
+        className="mb-4 w-full rounded-lg border border-line bg-surface-raised px-3 py-2 text-base"
+      />
+
+      {error && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg bg-status-occupied px-3 py-2 text-sm font-semibold text-status-occupied-fg"
+        >
+          {errorText(t, error)}
+        </p>
+      )}
+      {users.isPending && <p className="text-fg-muted">{t('auth.loading')}</p>}
+      {users.data?.length === 0 && <p className="text-fg-muted">{t('auth.empty')}</p>}
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {users.data?.map((user) => (
+          <li key={user.id}>
+            <button
+              type="button"
+              disabled={login.isPending}
+              onClick={() => login.mutate(user.id, { onSuccess: () => void navigate('/') })}
+              className="w-full rounded-xl border border-line bg-surface-raised p-3 text-left hover:border-accent disabled:opacity-60"
+            >
+              <span className="block truncate font-semibold">{user.full_name}</span>
+              <span className="block text-sm text-fg-muted">
+                {t(`auth.roles.${user.role}`)} · {user.plate_number}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
