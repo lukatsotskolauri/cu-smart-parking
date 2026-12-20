@@ -1,4 +1,48 @@
 from abc import ABC, abstractmethod
+from collections import Counter
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+
+from app.models import SpotType
+
+
+class SpotStatus(StrEnum):
+    """What a driver sees on the map; maps one-to-one to the UI status colors."""
+
+    FREE = "free"
+    BOOKED = "booked"
+    OCCUPIED = "occupied"
+    #: Still occupied, but the driver announced that they are leaving.
+    LEAVING_SOON = "leaving_soon"
+
+
+@dataclass(frozen=True)
+class SpotState:
+    spot_id: int
+    code: str
+    zone_code: str
+    type: SpotType
+    status: SpotStatus
+
+
+@dataclass(frozen=True)
+class OccupancySnapshot:
+    """State of every active spot at one moment."""
+
+    at: datetime
+    spots: tuple[SpotState, ...]
+
+    @property
+    def counts(self) -> dict[SpotStatus, int]:
+        counter = Counter(s.status for s in self.spots)
+        return {status: counter[status] for status in SpotStatus}
+
+    @property
+    def cars_parked(self) -> int:
+        """Spots with a car on them, including those about to leave."""
+        counts = self.counts
+        return counts[SpotStatus.OCCUPIED] + counts[SpotStatus.LEAVING_SOON]
 
 
 class DataSource(ABC):
@@ -14,3 +58,11 @@ class DataSource(ABC):
     @abstractmethod
     def is_available(self) -> bool:
         """Whether the underlying source can currently serve data."""
+
+    def get_demo_start(self) -> datetime | None:
+        """Where the virtual clock should start in dev mode; None means the real time."""
+        return None
+
+    @abstractmethod
+    def get_current_occupancy(self, at: datetime) -> OccupancySnapshot:
+        """State of every active spot at ``at`` (timezone-aware), usually ``clock.now()``."""
