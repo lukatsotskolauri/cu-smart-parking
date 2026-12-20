@@ -1,5 +1,29 @@
 # Changelog
 
+## [Step 2] Core booking API (2026-12-20)
+
+After pulling: run `make install` (new packages `pyjwt`, `segno`) and `make migrate` (migration
+0003; `make dev` runs it too).
+
+### Added
+- **Login:** JWT tokens. In dev mode the `/login` page lets you pick any user without a password
+  (`/api/auth/dev-users`, `/api/auth/dev-login`; both missing when `APP_ENV=prod`). Production
+  refuses to start without its own `JWT_SECRET`.
+- **API:** zones with counts, spots at a given time, bookings (create, list, cancel, check in,
+  check out, extend, QR code) and notifications. See http://localhost:8000/docs.
+- **Double booking** returns 409 `errors.spot_taken`. Tested with 10 simultaneous requests.
+- **Background jobs** on the virtual clock: reminder 10 min after the start, no-show after 15 min,
+  automatic check-out 15 min after the end. All numbers are in `app/core/config.py`.
+- **Errors are i18n keys:** `{"detail": "errors.spot_taken", "params": {}}`. A test checks that
+  every key has a Georgian and an English text.
+
+### Good to know
+- "Extend" before check-in also restarts the 15 minutes to check in; otherwise the reminder's
+  button would not save the spot.
+- Simulated cars do not know about app bookings. A spot that looks free now is refused if the
+  simulation needs it during the requested time.
+- EV spots are open to everyone, because users have no "electric car" field yet.
+
 ## [Step 1.1] Busier parking lot and demo clock (2026-12-20)
 
 ### Changed

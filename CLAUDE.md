@@ -43,6 +43,10 @@ Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<mod
 - **Virtual clock:** all time-dependent logic uses `app.core.clock.get_clock().now()` (or the
   `get_clock` FastAPI dependency), **never `datetime.now()`** directly. It supports freezing,
   jumping and speeding up time for demos (`GET/POST /api/dev/clock`, only when `APP_ENV=dev`). Ruff's `DTZ` rules enforce this outside `clock.py`.
+- **API errors are i18n keys:** raise `AppError(status, ErrorKey.X)` (`app/core/errors.py`), never an
+  English sentence, and add the key to both locale files. The frontend shows them with `errorText()`.
+- **Background jobs** (`app/services/jobs.py`) use the virtual clock. Tests call `run_due_jobs()` directly
+  and create the app with `run_jobs=False`.
 - **Data access:** code talks only to `app.datasources.DataSource` via `get_data_source()`,
   never to `MockDataSource` directly.
 
@@ -63,13 +67,15 @@ use the pair together.
 ```
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
   app/api/          HTTP routers (mounted under /api)
-  app/core/         config, db, virtual clock, Explanation model
+  app/core/         config (incl. booking rules), db, virtual clock, errors, JWT, Explanation model
+  app/services/     business logic: bookings, background jobs
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), generator.py, seed.py, source.py
   scripts/          small command-line reports
   app/ai/           search, logic, csp, adversarial, probability, ml, nlp, vision
-  alembic/          migrations (0001 enables btree_gist, 0002 creates the tables)
+  alembic/          migrations (0001 enables btree_gist, 0002 creates the tables, 0003 adds
+                    deadlines and notifications)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```
