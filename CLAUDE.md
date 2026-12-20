@@ -3,7 +3,7 @@
 University course project for the **Artificial Intelligence** course.
 
 > **Mock phase.** No real sensors, cameras or university systems exist yet. All external
-> data comes from `MockDataSource` (`backend/app/datasources/mock.py`), accessed only
+> data comes from `MockDataSource` (`backend/app/datasources/mock/`), accessed only
 > through the `DataSource` interface. Real adapters (sensors, cameras, timetable API) come later.
 
 ## 1. Project goal
@@ -42,7 +42,7 @@ Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<mod
 - **Every new piece of logic gets pytest tests** (`backend/tests`).
 - **Virtual clock:** all time-dependent logic uses `app.core.clock.get_clock().now()` (or the
   `get_clock` FastAPI dependency), **never `datetime.now()`** directly. It supports freezing,
-  jumping and speeding up time for demos. Ruff's `DTZ` rules enforce this outside `clock.py`.
+  jumping and speeding up time for demos (`GET/POST /api/dev/clock`, only when `APP_ENV=dev`). Ruff's `DTZ` rules enforce this outside `clock.py`.
 - **Data access:** code talks only to `app.datasources.DataSource` via `get_data_source()`,
   never to `MockDataSource` directly.
 
@@ -64,14 +64,19 @@ use the pair together.
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
   app/api/          HTTP routers (mounted under /api)
   app/core/         config, db, virtual clock, Explanation model
+  app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
+    mock/           config.py (all generator parameters), generator.py, seed.py, source.py
+  scripts/          small command-line reports
   app/ai/           search, logic, csp, adversarial, probability, ml, nlp, vision
-  alembic/          migrations (0001 enables btree_gist)
+  alembic/          migrations (0001 enables btree_gist, 0002 creates the tables)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```
 
 - `make dev`: starts the DB, migrates, and runs the backend (:8000) and frontend (:5173, proxies `/api`)
-- `make test`: runs pytest and the i18n parity check
+- `make test`: runs pytest and the i18n parity check (DB tests use a separate `parking_test` database)
 - `make lint` / `make fmt`: runs ruff, eslint, tsc and prettier
-- `make seed`: loads mock data into the DB (placeholder until models exist)
+- `make seed`: **replaces all data** in the DB with the synthetic data set. The history covers
+  2026-09-20 to 2026-12-19. In dev mode the virtual clock starts at 09:45 on the last workday in it
+- `make occupancy`: prints the occupancy of one weekday, overall and per zone
