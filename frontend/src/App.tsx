@@ -6,6 +6,7 @@ import { AlgorithmsPage } from './pages/AlgorithmsPage';
 import { BookingsPage } from './pages/BookingsPage';
 import { ForecastPage } from './pages/ForecastPage';
 import { LoginPage } from './pages/LoginPage';
+import { MapPage } from './pages/MapPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
         <Navigation />
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           <Routes>
+            <Route path="/" element={<MapPage />} />
             <Route path="/bookings" element={<BookingsPage />} />
             <Route path="/forecast" element={<ForecastPage />} />
             <Route path="/algorithms" element={<AlgorithmsPage />} />
