@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health
+from app.api import dev, health
 from app.core.config import get_settings
 
 
@@ -15,6 +15,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(health.router, prefix="/api")
+    if settings.is_dev:
+        app.include_router(dev.router, prefix="/api")
     return app
 
 
