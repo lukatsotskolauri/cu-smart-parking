@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+/* Day/Night: toggled by the `dark` class on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Theme tokens. Status colors: fill + foreground pairs chosen for >= 4.5:1 contrast
+ * in both themes. Use e.g. `bg-status-free text-status-free-fg`.
+ */
+:root {
+  --surface: #f8fafc;
+  --surface-raised: #ffffff;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --border: #e2e8f0;
+  --accent: #1d4ed8;
+
+  --status-free: #15803d;
+  --status-free-fg: #ffffff;
+  --status-booked: #facc15;
+  --status-booked-fg: #422006;
+  --status-occupied: #b91c1c;
+  --status-occupied-fg: #ffffff;
+  --status-predicted: #1d4ed8;
+  --status-predicted-fg: #ffffff;
+}
+
+.dark {
+  --surface: #0b1120;
+  --surface-raised: #111827;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border: #1f2937;
+  --accent: #60a5fa;
+
+  --status-free: #4ade80;
+  --status-free-fg: #052e16;
+  --status-booked: #fde047;
+  --status-booked-fg: #422006;
+  --status-occupied: #f87171;
+  --status-occupied-fg: #450a0a;
+  --status-predicted: #60a5fa;
+  --status-predicted-fg: #172554;
+}
+
+@theme inline {
+  --font-sans: 'Inter', 'Noto Sans Georgian', ui-sans-serif, system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-fg: var(--text);
+  --color-fg-muted: var(--text-muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-status-free: var(--status-free);
+  --color-status-free-fg: var(--status-free-fg);
+  --color-status-booked: var(--status-booked);
+  --color-status-booked-fg: var(--status-booked-fg);
+  --color-status-occupied: var(--status-occupied);
+  --color-status-occupied-fg: var(--status-occupied-fg);
+  --color-status-predicted: var(--status-predicted);
+  --color-status-predicted-fg: var(--status-predicted-fg);
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+body {
+  @apply bg-surface text-fg font-sans antialiased;
+}

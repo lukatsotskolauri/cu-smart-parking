@@ -1,0 +1,45 @@
+{
+  "app": {
+    "title": "Caucasus University Parking",
+    "subtitle": "Smart parking system — mock data phase"
+  },
+  "theme": {
+    "toggle": "Toggle day/night mode",
+    "light": "Day",
+    "dark": "Night"
+  },
+  "language": {
+    "label": "Language",
+    "ka": "ქართული",
+    "en": "English"
+  },
+  "health": {
+    "title": "System health",
+    "loading": "Checking backend…",
+    "error": "Backend is unreachable",
+    "retry": "Retry",
+    "status": "Status",
+    "database": "Database",
+    "dataSource": "Data source",
+    "time": "Virtual time",
+    "timezone": "Time zone",
+    "version": "Version",
+    "values": {
+      "ok": "OK",
+      "degraded": "Degraded",
+      "unavailable": "Unavailable",
+      "mock": "Mock (synthetic)"
+    }
+  },
+  "status": {
+    "legend": "Spot status legend",
+    "free": "Free",
+    "booked": "Booked",
+    "occupied": "Occupied",
+    "predicted": "Leaving soon"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to home"
+  }
+}
