@@ -56,6 +56,11 @@ Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<mod
   `ErrorState` (`src/components/States.tsx`) on every screen.
 - **Spot search:** `ai/search` is pure Python; `app/services/spot_search.py` builds the graph and the goals.
   Costs may only add to the length of a road, otherwise A* is no longer optimal.
+- **Booking and trust rules** are tables in `ai/logic` (`BOOKING_RULES`, `TRUST_RULES`), never `if`s in the
+  services. Spot types per role come from `allowed_spot_types()`. A new rule needs its own cases in
+  `tests/test_rules.py`. Lock the user before the spot and the booking when a score may change.
+- **CSP and Minimax** (`ai/csp`, `ai/adversarial`) are generic solvers plus one parking model each. Their
+  endpoints only plan or advise; they book nothing.
 
 ## 3. Status colors
 
@@ -75,7 +80,7 @@ use the pair together.
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
   app/api/          HTTP routers (mounted under /api) and the /ws/occupancy WebSocket
   app/core/         config (incl. booking rules), db, virtual clock, errors, JWT, Explanation model
-  app/services/     business logic: bookings, alternatives, live statuses, spot search, background jobs
+  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, background jobs
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), generator.py, seed.py, source.py

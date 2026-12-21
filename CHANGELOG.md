@@ -1,5 +1,34 @@
 # Changelog
 
+## [Step 6] Rules, zone balancing and Minimax (2026-12-21)
+
+After pulling: run `make seed` to get varied trust scores (it **replaces all data**). Without it
+everything works, but every user has 100 points.
+
+### Added
+- **`ai/logic`:** a rule engine with the booking rules (spot types, one active booking,
+  `BOOKING_MAX_PER_DAY`, low trust in peak hours) and the trust rules. A denied booking returns all
+  rules that fired, and the booking form shows them. `POST /api/rules/evaluate` tries the rules.
+- **Trust score:** no-show -10, check-in on time +2, late cancellation -5, always between 0 and 150.
+  Events store the change as `trust_change`.
+- **`ai/csp`:** backtracking with MRV and forward checking. `POST /api/csp/assign` plans spots for up to
+  60 requests and keeps zones below 90% (`ZONE_LOAD_LIMIT`) while others have space. In peak hours
+  (`PEAK_START`, `PEAK_END`) higher trust scores choose first where demand exceeds supply.
+- **`ai/adversarial`:** Minimax and Alpha-Beta. `POST /api/adversarial/recommend-zone` returns the zone,
+  the worst-case risk and the game tree with the pruned branches.
+- **Algorithms page:** tabs for Search, Rules, CSP and Minimax.
+
+### Changed
+- Staff spots are only for the role `staff`; admins can no longer book them.
+- The generator computes trust scores from the history with the same rules.
+
+### Good to know
+- The rules did not say what a late cancellation costs. -5 is our choice: half of a no-show.
+- Cancelled bookings do not count for the daily limit.
+- The 90% limit never costs anybody a spot: if all other zones are full, a zone may exceed it.
+- Alpha-Beta cannot prune if only one or two zones have space and the depth is small.
+- `/api/csp/assign` takes the requests in its body, because the app has no pending bookings.
+
 ## [Step 5] Spot search (2026-12-21)
 
 ### Added
