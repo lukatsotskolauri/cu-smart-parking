@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useZones } from '../api/parking';
 import { LECTURE_PHASES, useFreeSoon, type Conditions, type FreeSoon } from '../api/predict';
 import { ErrorState, LoadingState } from '../components/States';
+import { AiExplanation } from '../components/badges';
 import { SECONDARY_BUTTON } from '../components/buttons';
-import { useExplain } from '../lib/useExplain';
 import { Select } from './Select';
 import { CARD } from './fields';
 
@@ -113,7 +113,6 @@ const usePercent = () => {
 
 function Result({ data, isOld }: { data: FreeSoon; isOld: boolean }) {
   const { t } = useTranslation();
-  const explain = useExplain();
   const percent = usePercent();
   const now = data.zone_now;
   return (
@@ -126,7 +125,9 @@ function Result({ data, isOld }: { data: FreeSoon; isOld: boolean }) {
           <div className="h-full bg-accent" style={{ width: `${data.probability * 100}%` }} />
         </div>
       </div>
-      <p className="text-sm">{explain(data.explanation)}</p>
+      <p className="text-sm">
+        <AiExplanation area="uncertainty" text={data.explanation} />
+      </p>
       {now && (
         <p className="text-sm text-fg-muted">
           {t('bayes.zoneNow', {

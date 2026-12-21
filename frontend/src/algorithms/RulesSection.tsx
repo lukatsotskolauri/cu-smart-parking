@@ -5,6 +5,7 @@ import type { RuleResult } from '../api/client';
 import { useVirtualClock } from '../api/health';
 import type { SpotType } from '../api/parking';
 import { ErrorState, LoadingState, LoginNeeded } from '../components/States';
+import { AiExplanation, AreaBadge } from '../components/badges';
 import { useExplain } from '../lib/useExplain';
 import { useSessionStore, type User } from '../stores/session';
 import { Select } from './Select';
@@ -46,7 +47,9 @@ function Evaluation({ user, getNow }: { user: User; getNow: () => Date }) {
           <span className={`rounded-md px-2.5 py-1 font-bold ${badge}`}>
             {t(allowed ? 'rules.allowed' : 'rules.denied')}
           </span>
-          <p>{explain(explanation)}</p>
+          <p>
+            <AiExplanation area="knowledge" text={explanation} />
+          </p>
         </div>
         <ul className="grid gap-2 lg:grid-cols-2">
           {rules.map((rule) => (
@@ -81,7 +84,10 @@ function Evaluation({ user, getNow }: { user: User; getNow: () => Date }) {
       </section>
       {data && !error && (
         <section className={CARD}>
-          <h2 className="text-lg font-bold">{t('rules.trustTitle')}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-bold">{t('rules.trustTitle')}</h2>
+            <AreaBadge area="knowledge" />
+          </div>
           <ul className="grid gap-2 text-sm">
             {data.trust_rules.map(({ id, points, text }) => (
               <li key={id} className="flex gap-3">
@@ -122,7 +128,7 @@ function RuleCard({ rule }: { rule: RuleResult }) {
             <span aria-hidden="true" className="w-4 shrink-0 text-center font-bold">
               {condition.holds ? '✓' : '✗'}
             </span>
-            <span>
+            <span className="relative">
               <span className="sr-only">
                 {t(condition.holds ? 'rules.holds' : 'rules.holdsNot')}:{' '}
               </span>

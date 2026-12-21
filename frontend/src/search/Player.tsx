@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoadGraph, SpotRoute } from '../api/search';
+import { AiExplanation } from '../components/badges';
 import { Icon } from '../components/Icon';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
 import { GraphView } from './GraphView';
@@ -23,7 +24,7 @@ interface Props {
 
 /** Replays the expansion order of one search. */
 export function Player({ graph, goals, result, speed, onSpeed }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const last = result.expansion_order.length;
   const [step, setStep] = useState(1);
   const [wantsToPlay, setWantsToPlay] = useState(false);
@@ -95,7 +96,7 @@ export function Player({ graph, goals, result, speed, onSpeed }: Props) {
       </label>
       {isDone && (
         <p role="status" className="rounded-lg border border-line bg-surface p-3 text-sm">
-          {i18n.language === 'ka' ? result.explanation.ka : result.explanation.en}
+          <AiExplanation area="search" text={result.explanation} />
         </p>
       )}
     </div>

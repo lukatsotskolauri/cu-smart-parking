@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { useVirtualClock } from '../api/health';
 import type { Spot } from '../api/parking';
 import { useSpotChance } from '../api/predict';
+import { AiExplanation } from '../components/badges';
 import { formatTime } from '../lib/time';
-import { useExplain } from '../lib/useExplain';
 
 const MINUTE_MS = 60_000;
 const QUARTER_MS = 15 * MINUTE_MS;
@@ -15,7 +15,6 @@ const nextQuarter = (now: Date) =>
 /** "85% chance it will be free for you at 10:00", and why. */
 export function SpotChance({ spot }: { spot: Spot }) {
   const { t } = useTranslation();
-  const explain = useExplain();
   const { now } = useVirtualClock();
   const { data, error } = useSpotChance(
     spot.id,
@@ -42,7 +41,9 @@ export function SpotChance({ spot }: { spot: Spot }) {
           </div>
         </>
       )}
-      <p className="text-fg-muted">{explain(data.explanation)}</p>
+      <p className="text-fg-muted">
+        <AiExplanation area="uncertainty" text={data.explanation} />
+      </p>
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useZoneAdvice, type ZoneAdvice, type ZoneQuestion } from '../api/ai';
 import { useZones } from '../api/parking';
 import { ErrorState, LoadingState } from '../components/States';
-import { useExplain } from '../lib/useExplain';
+import { AiExplanation } from '../components/badges';
 import { GameTree } from './GameTree';
 import { Select } from './Select';
 import { CARD } from './fields';
@@ -71,7 +71,6 @@ export function MinimaxSection() {
 
 function Advice({ advice }: { advice: ZoneAdvice }) {
   const { t } = useTranslation();
-  const explain = useExplain();
   const percent = (share: number) => t('common.percent', { value: Math.round(share * 100) });
   const facts = [
     ['recommended', t('map.zone', { code: advice.recommended_zone })],
@@ -93,7 +92,7 @@ function Advice({ advice }: { advice: ZoneAdvice }) {
         ))}
       </dl>
       <p role="status" className="rounded-lg border border-line bg-surface p-3 text-sm">
-        {explain(advice.explanation)}
+        <AiExplanation area="search" text={advice.explanation} />
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-right text-sm tabular-nums">

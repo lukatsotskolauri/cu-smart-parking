@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCspDemo, type CspPlan, type CspRequest } from '../api/ai';
 import { ErrorState, LoadingState } from '../components/States';
+import { AiExplanation, AreaBadge, SimulatedBadge } from '../components/badges';
 import { formatTime } from '../lib/time';
 import { useExplain } from '../lib/useExplain';
 import { Select } from './Select';
@@ -12,7 +13,6 @@ const HOURS_AHEAD = [0, 1, 3, 5];
 
 export function CspSection() {
   const { t } = useTranslation();
-  const explain = useExplain();
   const [count, setCount] = useState(60);
   const [hoursAhead, setHoursAhead] = useState(3);
   const { data, error, refetch } = useCspDemo(count, hoursAhead);
@@ -20,6 +20,9 @@ export function CspSection() {
   return (
     <>
       <section className={CARD}>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
+          <SimulatedBadge /> {t('simulated.requests')}
+        </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Select
             label={t('csp.count')}
@@ -44,7 +47,7 @@ export function CspSection() {
         ) : (
           <>
             <p role="status" className="text-sm">
-              {explain(data.plan.explanation)}
+              <AiExplanation area="optimization" text={data.plan.explanation} />
             </p>
             <LoadBars plan={data.plan} />
             <p className="text-xs text-fg-muted">
@@ -56,7 +59,11 @@ export function CspSection() {
       </section>
       {data && !error && (
         <section className={CARD}>
-          <h2 className="text-lg font-bold">{t('csp.assignments')}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-bold">{t('csp.assignments')}</h2>
+            <AreaBadge area="optimization" />
+            <SimulatedBadge />
+          </div>
           <Assignments requests={data.requests} plan={data.plan} />
         </section>
       )}

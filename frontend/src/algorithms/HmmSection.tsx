@@ -4,8 +4,8 @@ import { useVirtualClock } from '../api/health';
 import { useAllSpots, useZones } from '../api/parking';
 import { useHmmDay, type HmmDay } from '../api/predict';
 import { ErrorState, LoadingState } from '../components/States';
+import { AiExplanation } from '../components/badges';
 import { formatDay, formatTime, toInputValue } from '../lib/time';
-import { useExplain } from '../lib/useExplain';
 import { HmmTimeline } from './HmmTimeline';
 import { Select } from './Select';
 import { CARD } from './fields';
@@ -18,7 +18,6 @@ const QUIET = new Set(['empty', 'booked', 'nothing_new']);
 
 export function HmmSection() {
   const { t } = useTranslation();
-  const explain = useExplain();
   const { now } = useVirtualClock();
   const zones = useZones(true);
   const { zoneSpots, error: spotsError, refetch: refetchSpots } = useAllSpots(zones.data, true);
@@ -78,7 +77,7 @@ export function HmmSection() {
         ) : data ? (
           <div className={`grid gap-4 ${isPlaceholderData ? 'opacity-60' : ''}`}>
             <p role="status" className="text-sm">
-              {explain(data.explanation)}
+              <AiExplanation area="uncertainty" text={data.explanation} />
             </p>
             <HmmTimeline key={`${data.spot_code} ${data.day}`} data={data} />
             <News data={data} />

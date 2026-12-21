@@ -4,6 +4,7 @@ import type { GraphNode, SpotRoute, Wish } from '../api/search';
 import { Icon } from '../components/Icon';
 import { ErrorState, LoadingState } from '../components/States';
 import { WishFields } from '../components/WishFields';
+import { AiExplanation } from '../components/badges';
 import { PRIMARY_BUTTON } from '../components/buttons';
 import { SpotChance } from './SpotChance';
 import type { MapZone } from './geometry';
@@ -29,7 +30,7 @@ export function RecommendationCard({
   onOpen,
   onClose,
 }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { data, error, isFetching } = search;
   const spot = data && zones.flatMap((z) => z.spots).find((s) => s.id === data.spot_id);
   const isGone = spot !== undefined && spot.status !== 'free';
@@ -42,7 +43,7 @@ export function RecommendationCard({
     return (
       <>
         <p role="status" className="text-sm">
-          {i18n.language === 'ka' ? data.explanation.ka : data.explanation.en}
+          <AiExplanation area="search" text={data.explanation} />
         </p>
         {spot && !isGone && <SpotChance spot={spot} />}
         {isGone && (
