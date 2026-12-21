@@ -152,11 +152,52 @@ def test_spot_that_a_simulated_car_will_need_is_taken(api, db):
     assert book(api, user=2, start=4, end=5).status_code == 201
 
 
+def alternative(api, spot=1, user=1, start=1.0, end=3.0):
+    params = {"start": at(start), "end": at(end)}
+    return api.get(f"/api/spots/{spot}/alternative", params=params, headers=auth(user))
+
+
+def test_nearest_alternative(api, db):
+    # Spots 1-5 are in a row, 1 m apart; a student may use 1, 4 and 5.
+    body = alternative(api).json()
+    assert (body["spot_id"], body["spot_code"], body["distance_m"]) == (4, "A-004", 3)
+    assert "A-004" in body["explanation"]["ka"] and "3 m" in body["explanation"]["en"]
+    assert alternative(api, user=101).json()["spot_id"] == 3  # staff
+    assert alternative(api, spot=4).json()["spot_id"] == 5
+
+    book(api, user=2, spot=4, start=2, end=4)
+    assert alternative(api).json()["spot_id"] == 5
+    assert alternative(api, start=0, end=2).json()["spot_id"] == 4  # booked only later
+    # A simulated car will need spot 5.
+    db.add(Event(spot_id=5, type=EventType.ENTER, timestamp=NINE + timedelta(hours=2), meta={}))
+    db.commit()
+    assert_error(alternative(api), 404, "errors.no_free_spot")
+
+
+def test_alternative_skips_a_spot_whose_driver_overstays(api, clock):
+    booking = book(api, user=2, spot=4, start=0, end=1).json()["id"]
+    check_in(api, booking, user=2)
+    clock.advance(65)
+    assert alternative(api, start=65 / 60, end=2).json()["spot_id"] == 5
+
+
+def test_alternative_rejects_bad_requests(api):
+    assert_error(alternative(api, spot=999), 404, "errors.spot_not_found")
+    assert_error(alternative(api, start=2, end=2), 422, "errors.end_before_start")
+    assert_error(api.get("/api/spots/1/alternative"), 401, "errors.not_authenticated")
+
+
+def test_booking_rules_are_public(api):
+    rules = {"max_hours": 6, "start_tolerance_minutes": 1, "check_in_early_minutes": 15}
+    assert api.get("/api/bookings/rules").json() == rules
+
+
 def test_other_peoples_bookings_are_hidden(api):
     booking = book(api).json()["id"]
     for response in (
         cancel(api, booking, user=2),
         api.get(f"/api/bookings/{booking}/qr", headers=auth(2)),
+        api.get(f"/api/bookings/{booking}/qr-token", headers=auth(2)),
         check_in(api, booking, user=2),
         act(api, booking, "check-out", user=2),
         act(api, booking, "extend", {"minutes": 5}, user=2),
@@ -287,6 +328,7 @@ def test_reminder_with_two_actions(api, clock, run_jobs):
     (reminder,) = notifications(api)
     assert reminder["message_key"] == "notifications.check_in_reminder"
     assert reminder["params"] == {"spot": "A-001"}
+    assert reminder["read"] is False
     extend, release = reminder["actions"]
     assert notifications(api, user=2) == []
 
@@ -294,12 +336,32 @@ def test_reminder_with_two_actions(api, clock, run_jobs):
     r = api.request(extend["method"], extend["url"], json=extend["body"], headers=auth(1)).json()
     assert r["end"] == at(3.25)
     assert r["check_in_deadline"] == (NINE + timedelta(minutes=85)).isoformat()
+    assert notifications(api)[0]["actions"] == []  # answered
     clock.advance(10)
     assert run_jobs() == JobReport(no_shows=0, reminders=1, check_outs=0)
+    assert [len(n["actions"]) for n in notifications(api)] == [2, 0]
 
     r = api.request(release["method"], release["url"], headers=auth(1))
     assert r.json()["status"] == "cancelled"
     assert [n["actions"] for n in notifications(api)] == [[], []]
+
+
+def test_marking_notifications_as_read(api, clock, run_jobs):
+    def mark(up_to_id, user=1):
+        body = {"up_to_id": up_to_id}
+        return api.post("/api/notifications/me/read", json=body, headers=auth(user)).json()
+
+    booking = book(api).json()["id"]
+    clock.advance(70)
+    run_jobs()
+    act(api, booking, "extend", {"minutes": 15})
+    clock.advance(10)
+    run_jobs()
+    second, first = notifications(api)
+    assert mark(second["id"], user=2) == {"updated": 0}  # not theirs
+    assert mark(first["id"]) == {"updated": 1}  # the newer one stays unread
+    assert [n["read"] for n in notifications(api)] == [False, True]
+    assert mark(second["id"]) == {"updated": 1}
 
 
 def test_automatic_check_out(api, db, clock, run_jobs):
@@ -325,7 +387,8 @@ def test_qr_code(api):
     assert b"<svg" in response.content
     wrong = create_qr_token(booking + 1)
     assert_error(check_in(api, booking, method="qr", qr_token=wrong), 422, "errors.invalid_qr")
-    token = create_qr_token(booking)
+    token = api.get(f"/api/bookings/{booking}/qr-token", headers=auth(1)).json()["token"]
+    assert token == create_qr_token(booking)
     assert check_in(api, booking, method="qr", qr_token=token).status_code == 200
     # A QR token must not work as a login.
     me = api.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})

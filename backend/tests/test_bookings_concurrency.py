@@ -5,46 +5,16 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
 
-import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import func, select
 
-from app.core.clock import get_clock
-from app.core.db import get_session
-from app.datasources import get_data_source
-from app.datasources.mock import MockDataSource
-from app.models import Booking, Spot, SpotType
-from tests.conftest import add_parking, auth
-
-PARALLEL = 10
-
-
-@pytest.fixture
-def factory(db_engine):
-    factory = sessionmaker(bind=db_engine, expire_on_commit=False)
-    with factory() as db:
-        add_parking(db, users=PARALLEL)
-        db.add_all(
-            Spot(id=10 + n, zone_id=1, code=f"A-1{n:02d}", type=SpotType.REGULAR, x=n, y=9)
-            for n in range(PARALLEL)
-        )
-        db.commit()
-    yield factory
-    with db_engine.begin() as connection:
-        connection.execute(text("TRUNCATE zones, users RESTART IDENTITY CASCADE"))
+from app.models import Booking
+from tests.conftest import PARALLEL, auth, use_database
 
 
 def book_in_parallel(app, factory, clock, requests):
     """Send one booking per (user, spot) at the same moment, all for the same hour."""
-
-    def session():
-        with factory() as s:
-            yield s
-
-    app.dependency_overrides[get_session] = session
-    app.dependency_overrides[get_data_source] = lambda: MockDataSource(factory)
-    app.dependency_overrides[get_clock] = lambda: clock
+    use_database(app, factory, clock)
     barrier = Barrier(len(requests))
     period = {
         "start": (clock.now() + timedelta(hours=1)).isoformat(),

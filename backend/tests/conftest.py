@@ -20,6 +20,8 @@ from app.main import create_app
 from app.models import Spot, SpotType, User, UserRole, Zone
 
 TEST_DATABASE = "parking_test"
+#: Users 1..n and as many extra spots (ids from 10) in the ``factory`` fixture.
+PARALLEL = 10
 
 
 @pytest.fixture
@@ -83,17 +85,22 @@ def clock():
     return VirtualClock(start=datetime(2026, 10, 7, 9, 0, tzinfo=TBILISI), speed=0)
 
 
-@pytest.fixture
-def api(app, client, session_factory, clock):
-    """Client of the full app on the test database and the test clock."""
+def use_database(app, factory, clock) -> None:
+    """Point the app at a test database and a test clock."""
 
     def session():
-        with session_factory() as s:
+        with factory() as s:
             yield s
 
     app.dependency_overrides[get_session] = session
-    app.dependency_overrides[get_data_source] = lambda: MockDataSource(session_factory)
+    app.dependency_overrides[get_data_source] = lambda: MockDataSource(factory)
     app.dependency_overrides[get_clock] = lambda: clock
+
+
+@pytest.fixture
+def api(app, client, session_factory, clock):
+    """Client of the full app on the test database and the test clock."""
+    use_database(app, session_factory, clock)
     return client
 
 
@@ -129,6 +136,22 @@ def add_parking(db, users: int = 3) -> None:
 @pytest.fixture
 def parking(db):
     add_parking(db)
+
+
+@pytest.fixture
+def factory(db_engine):
+    """Sessions on separate connections, for races and threads: these really commit."""
+    factory = sessionmaker(bind=db_engine, expire_on_commit=False)
+    with factory() as db:
+        add_parking(db, users=PARALLEL)
+        db.add_all(
+            Spot(id=10 + n, zone_id=1, code=f"A-1{n:02d}", type=SpotType.REGULAR, x=n, y=9)
+            for n in range(PARALLEL)
+        )
+        db.commit()
+    yield factory
+    with db_engine.begin() as connection:
+        connection.execute(text("TRUNCATE zones, users RESTART IDENTITY CASCADE"))
 
 
 def auth(user_id: int) -> dict[str, str]:
