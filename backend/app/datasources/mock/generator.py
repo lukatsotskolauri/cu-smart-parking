@@ -17,6 +17,7 @@ from typing import Any
 
 from sqlalchemy.dialects.postgresql import Range
 
+from app.ai.logic import TrustFacts, new_trust_score
 from app.core.clock import TBILISI
 from app.datasources.mock.config import MockConfig, ZoneConfig
 from app.datasources.mock.names import FIRST_NAMES, LAST_NAMES, LECTURE_TITLES
@@ -46,6 +47,7 @@ def generate(config: MockConfig) -> MockDataset:
     drivers = _build_users(config, data)
     _build_lectures(config, data)
     _HistoryBuilder(config, data, drivers, spot_distance).build()
+    _build_trust_scores(config, data)
     return data
 
 
@@ -535,7 +537,7 @@ class _HistoryBuilder:
                 pools.insert(0, SpotType.EV)
             if driver.role == UserRole.DISABLED:
                 pools.insert(0, SpotType.DISABLED)
-            elif driver.role in (UserRole.STAFF, UserRole.ADMIN):
+            elif driver.role == UserRole.STAFF:
                 pools.insert(0, SpotType.STAFF)
 
         def felt_distance(spot_id: int) -> float:
@@ -619,3 +621,26 @@ class _HistoryBuilder:
         }
         self.data.bookings.append(booking)
         return booking
+
+
+def _build_trust_scores(config: MockConfig, data: MockDataset) -> None:
+    """What the trust rules make of everything that happened before the demo starts."""
+    bookings = {b["id"]: b for b in data.bookings}
+    users = {u["id"]: u for u in data.users}
+    # Here drivers have time until shortly after their first lecture starts.
+    grace = config.booking_margin_before_minutes + config.no_show_grace_minutes
+    for event in data.events:
+        if event["timestamp"] >= config.demo_start:
+            break
+        booking = bookings.get(event["meta"].get("booking_id"))
+        if booking is None:
+            continue
+        facts = TrustFacts(
+            event=event["type"],
+            at=event["timestamp"],
+            start=booking["period"].lower,
+            created_at=booking["created_at"],
+            grace_minutes=grace,
+        )
+        user = users[booking["user_id"]]
+        user["trust_score"] = new_trust_score(user["trust_score"], facts)

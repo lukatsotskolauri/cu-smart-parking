@@ -207,3 +207,14 @@ def test_demo_starts_on_the_last_workday():
     assert DEFAULT_CONFIG.demo_start == datetime(2026, 12, 18, 9, 45, tzinfo=TBILISI)
     holiday = replace(DEFAULT_CONFIG, holidays=(date(2026, 12, 18),))
     assert holiday.demo_start.date() == date(2026, 12, 17)
+
+
+def test_trust_scores_follow_the_history(data):
+    scores = [u["trust_score"] for u in data.users]
+    assert min(scores) >= 0 and max(scores) == 150
+    assert len(set(scores)) > 30
+    assert 5 < sum(s < 50 for s in scores) < 60  # some drivers are restricted in peak hours
+    no_shows = Counter(b["user_id"] for b in data.bookings if b["status"] == BookingStatus.NO_SHOW)
+    worst = [user for user, _ in no_shows.most_common(50)]
+    average = sum(scores) / len(scores)
+    assert sum(u["trust_score"] for u in data.users if u["id"] in worst) / 50 < average - 30
