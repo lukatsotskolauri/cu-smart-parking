@@ -1,7 +1,9 @@
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { BayesSection } from '../algorithms/BayesSection';
 import { CspSection } from '../algorithms/CspSection';
+import { HmmSection } from '../algorithms/HmmSection';
 import { MinimaxSection } from '../algorithms/MinimaxSection';
 import { RulesSection } from '../algorithms/RulesSection';
 import { PageShell } from '../components/PageShell';
@@ -12,6 +14,8 @@ const TOPICS: { id: string; Section: ComponentType }[] = [
   { id: 'rules', Section: RulesSection },
   { id: 'csp', Section: CspSection },
   { id: 'minimax', Section: MinimaxSection },
+  { id: 'bayes', Section: BayesSection },
+  { id: 'hmm', Section: HmmSection },
 ];
 
 export function AlgorithmsPage() {
@@ -23,7 +27,7 @@ export function AlgorithmsPage() {
       <div
         role="group"
         aria-label={t('algorithms.topics')}
-        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
       >
         {TOPICS.map((topic) => (
           <button
