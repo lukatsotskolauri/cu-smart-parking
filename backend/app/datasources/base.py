@@ -2,8 +2,9 @@ from abc import ABC, abstractmethod
 from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Any
 
 from app.models import SpotType
 
@@ -18,6 +19,16 @@ class SpotStatus(StrEnum):
     LEAVING_SOON = "leaving_soon"
 
 
+#: Drivers in the history left about this long after pressing "leaving soon".
+USUAL_NOTICE = timedelta(minutes=15)
+
+
+def leaving_time(announced_at: datetime, meta: dict[str, Any]) -> datetime:
+    """When a driver who pressed "leaving soon" wants to be gone."""
+    stated = meta.get("leaving_at")
+    return datetime.fromisoformat(stated) if stated else announced_at + USUAL_NOTICE
+
+
 @dataclass(frozen=True)
 class SpotState:
     spot_id: int
@@ -25,6 +36,8 @@ class SpotState:
     zone_code: str
     type: SpotType
     status: SpotStatus
+    #: Only while ``status`` is LEAVING_SOON.
+    leaving_at: datetime | None = None
 
 
 @dataclass(frozen=True)

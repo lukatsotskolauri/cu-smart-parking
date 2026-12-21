@@ -10,7 +10,7 @@ import asyncio
 import logging
 import time
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import lru_cache
 
@@ -26,6 +26,8 @@ class OccupancyUpdate:
     at: datetime
     #: New status by spot id. The first update of a listener contains every spot.
     changes: dict[int, SpotStatus]
+    #: When the car is expected to leave, for every spot in ``changes`` that is leaving soon.
+    leaving: dict[int, datetime] = field(default_factory=dict)
 
 
 class OccupancyFeed:
@@ -52,7 +54,7 @@ class OccupancyFeed:
         self._listeners.add(fresh)
         if self._task is None:
             self._task = asyncio.create_task(self._poll())
-        known: dict[int, SpotStatus] = {}
+        known: dict[int, tuple[SpotStatus, datetime | None]] = {}
         sent_at: float | None = None
         try:
             while True:
@@ -61,14 +63,18 @@ class OccupancyFeed:
                 snapshot = self._latest
                 if snapshot is None:
                     continue
-                changes = {
-                    s.spot_id: s.status for s in snapshot.spots if known.get(s.spot_id) != s.status
-                }
+                changed = [
+                    s for s in snapshot.spots if known.get(s.spot_id) != (s.status, s.leaving_at)
+                ]
                 now = time.monotonic()
-                if changes or sent_at is None or now - sent_at >= self._heartbeat:
-                    known |= changes
+                if changed or sent_at is None or now - sent_at >= self._heartbeat:
+                    known |= {s.spot_id: (s.status, s.leaving_at) for s in changed}
                     sent_at = now
-                    yield OccupancyUpdate(snapshot.at, changes)
+                    yield OccupancyUpdate(
+                        snapshot.at,
+                        {s.spot_id: s.status for s in changed},
+                        {s.spot_id: s.leaving_at for s in changed if s.leaving_at},
+                    )
         finally:
             self._listeners.discard(fresh)
             if not self._listeners and self._task is not None:

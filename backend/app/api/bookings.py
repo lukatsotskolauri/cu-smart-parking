@@ -1,6 +1,6 @@
 import io
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 import segno
 from fastapi import APIRouter, Depends, Query, Response
@@ -36,6 +36,10 @@ class ExtendRequest(BaseModel):
     minutes: int = Field(ge=1, le=1440)
 
 
+class LeavingSoonRequest(BaseModel):
+    minutes: Literal[5, 10, 15, 20]
+
+
 class BookingOut(BaseModel):
     id: int
     spot_id: int
@@ -48,6 +52,7 @@ class BookingOut(BaseModel):
     checked_in_at: datetime | None
     checked_out_at: datetime | None
     check_in_method: CheckInMethod | None
+    leaving_at: datetime | None = Field(description="Announced with leaving-soon")
 
 
 class BookingRules(BaseModel):
@@ -79,6 +84,7 @@ def _to_out(service: BookingService, bookings: list[Booking]) -> list[BookingOut
     spot_ids = {b.spot_id for b in bookings}
     rows = service.session.execute(select(Spot.id, Spot.code).where(Spot.id.in_(spot_ids)))
     codes = {spot_id: code for spot_id, code in rows}
+    leaving = service.leaving_times(bookings)
     tz = service.clock.tz
 
     def local(moment: datetime | None) -> datetime | None:
@@ -97,6 +103,7 @@ def _to_out(service: BookingService, bookings: list[Booking]) -> list[BookingOut
             checked_in_at=local(b.checked_in_at),
             checked_out_at=local(b.checked_out_at),
             check_in_method=b.check_in_method,
+            leaving_at=local(leaving.get(b.id)),
         )
         for b in bookings
     ]
@@ -161,6 +168,18 @@ def extend_booking(
 ) -> BookingOut:
     """Move the end. Before check-in this also renews the time left to check in."""
     return _to_out(service, [service.extend(user, booking_id, body.minutes)])[0]
+
+
+@router.post(
+    "/{booking_id}/leaving-soon",
+    response_model=BookingOut,
+    responses=error_responses(404, 409, 422),
+)
+def leaving_soon(
+    booking_id: int, body: LeavingSoonRequest, user: CurrentUser, service: ServiceDep
+) -> BookingOut:
+    """Tell everybody that this parked car leaves soon. Extending the booking takes it back."""
+    return _to_out(service, [service.announce_leaving(user, booking_id, body.minutes)])[0]
 
 
 def _own_qr_token(booking_id: int, user: User, service: BookingService) -> str:

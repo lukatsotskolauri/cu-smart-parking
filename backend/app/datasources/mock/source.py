@@ -6,7 +6,13 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.core.db import SessionLocal
-from app.datasources.base import DataSource, OccupancySnapshot, SpotState, SpotStatus
+from app.datasources.base import (
+    DataSource,
+    OccupancySnapshot,
+    SpotState,
+    SpotStatus,
+    leaving_time,
+)
 from app.datasources.mock.config import DEFAULT_CONFIG
 from app.models import (
     LIVE_STATUSES,
@@ -90,7 +96,12 @@ class MockDataSource(DataSource):
 
         # The latest movement on a spot tells whether a car is on it.
         last_movement = (
-            select(Event.type, Event.meta["booking_id"].astext.label("booking_id"))
+            select(
+                Event.type,
+                Event.timestamp,
+                Event.meta,
+                Event.meta["booking_id"].astext.label("booking_id"),
+            )
             .where(
                 Event.spot_id == Spot.id,
                 Event.timestamp <= at,
@@ -115,7 +126,15 @@ class MockDataSource(DataSource):
             else_=SpotStatus.FREE.value,
         )
         query = (
-            select(Spot.id, Spot.code, Zone.code, Spot.type, status)
+            select(
+                Spot.id,
+                Spot.code,
+                Zone.code,
+                Spot.type,
+                status,
+                last_movement.c.timestamp,
+                last_movement.c.meta,
+            )
             .join(Zone, Zone.id == Spot.zone_id)
             .outerjoin(last_movement, true())
             .where(Spot.is_active)
@@ -126,8 +145,15 @@ class MockDataSource(DataSource):
         return OccupancySnapshot(
             at=at,
             spots=tuple(
-                SpotState(spot_id, code, zone_code, spot_type, SpotStatus(value))
-                for spot_id, code, zone_code, spot_type, value in rows
+                SpotState(
+                    spot_id,
+                    code,
+                    zone_code,
+                    spot_type,
+                    SpotStatus(value),
+                    leaving_time(when, meta) if value == SpotStatus.LEAVING_SOON else None,
+                )
+                for spot_id, code, zone_code, spot_type, value, when, meta in rows
             ),
         )
 

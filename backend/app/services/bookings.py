@@ -1,4 +1,4 @@
-"""Booking life cycle: book, check in, extend, check out, cancel.
+"""Booking life cycle: book, check in, extend, announce leaving, check out, cancel.
 
 Locking: every change locks the user, then the spot, then the booking, so requests for one
 spot run one after another and cannot deadlock. The exclusion constraint in the database
@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 from psycopg.errors import ExclusionViolation
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -20,7 +20,7 @@ from app.core.clock import VirtualClock
 from app.core.config import Settings
 from app.core.errors import AppError, ErrorKey
 from app.core.security import is_valid_qr_token
-from app.datasources import DataSource
+from app.datasources import DataSource, leaving_time
 from app.models import (
     LIVE_STATUSES,
     Booking,
@@ -202,6 +202,29 @@ class BookingService:
         self.session.commit()
         return booking
 
+    def announce_leaving(self, user: User, booking_id: int, minutes: int) -> Booking:
+        """The driver leaves in about this many minutes. Pressing again corrects the time."""
+        booking = self._lock(self.get_own(user, booking_id))
+        self._require_status(booking, BookingStatus.CHECKED_IN)
+        now = max(self.clock.now(), booking.checked_in_at)
+        self._withdraw_announcement(booking)
+        leaving_at = (now + timedelta(minutes=minutes)).astimezone(self.clock.tz)
+        add_event(
+            self.session, EventType.LEAVING_SOON, booking, now, leaving_at=leaving_at.isoformat()
+        )
+        self.session.commit()
+        return booking
+
+    def leaving_times(self, bookings: list[Booking]) -> dict[int, datetime]:
+        """By booking id, for cars that are still there and whose driver has announced it."""
+        parked = [b.id for b in bookings if b.status == BookingStatus.CHECKED_IN]
+        if not parked:
+            return {}
+        events = self.session.execute(
+            select(Event.timestamp, Event.meta).where(self._is_announcement_of(parked))
+        )
+        return {meta["booking_id"]: leaving_time(when, meta) for when, meta in events}
+
     def extend(self, user: User, booking_id: int, minutes: int) -> Booking:
         booking = self.get_own(user, booking_id)
         old_end = booking.period.upper
@@ -226,6 +249,7 @@ class BookingService:
         if not available:
             raise AppError(409, ErrorKey.EXTEND_CONFLICT)
         booking.period = Range(booking.period.lower, new_end, bounds="[)")
+        self._withdraw_announcement(booking)  # the driver stays after all
         with self._overlap_means(ErrorKey.EXTEND_CONFLICT):
             self.session.commit()
         return booking
@@ -252,6 +276,24 @@ class BookingService:
         user = self.session.get_one(User, booking.user_id)
         change = apply_trust_rules(user, booking, kind, when, self.settings)
         add_event(self.session, kind, booking, when, trust_change=change)
+
+    @staticmethod
+    def _is_announcement_of(booking_ids: list[int]) -> ColumnElement[bool]:
+        spots = select(Booking.spot_id).where(Booking.id.in_(booking_ids))
+        return and_(
+            Event.spot_id.in_(spots),
+            Event.type == EventType.LEAVING_SOON,
+            Event.meta["booking_id"].astext.in_([str(n) for n in booking_ids]),
+        )
+
+    def _withdraw_announcement(self, booking: Booking) -> None:
+        # Autoflush would send the new period outside of ``_overlap_means``.
+        with self.session.no_autoflush:
+            self.session.execute(
+                delete(Event)
+                .where(self._is_announcement_of([booking.id]))
+                .execution_options(synchronize_session=False)
+            )
 
     def _lock_user(self, user_id: int) -> User:
         return self.session.scalars(

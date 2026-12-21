@@ -44,6 +44,7 @@ class SpotOut(BaseModel):
     x: float
     y: float
     status: SpotStatus
+    leaving_at: datetime | None = Field(description="Only while the status is leaving_soon")
 
 
 class ZoneSpotsOut(BaseModel):
@@ -93,7 +94,7 @@ def list_spots(
 ) -> ZoneSpotsOut:
     """Active spots of a zone with their status at a moment."""
     at = (at or clock.now()).astimezone(clock.tz)
-    status = {s.spot_id: s.status for s in source.get_current_occupancy(at).spots}
+    state = {s.spot_id: s for s in source.get_current_occupancy(at).spots}
     if session.get(Zone, zone_id) is None:
         raise AppError(404, ErrorKey.ZONE_NOT_FOUND)
     spots = session.scalars(select(Spot).where(Spot.zone_id == zone_id).order_by(Spot.code))
@@ -101,8 +102,16 @@ def list_spots(
         zone_id=zone_id,
         at=at,
         spots=[
-            SpotOut(id=s.id, code=s.code, type=s.type, x=s.x, y=s.y, status=status[s.id])
+            SpotOut(
+                id=s.id,
+                code=s.code,
+                type=s.type,
+                x=s.x,
+                y=s.y,
+                status=state[s.id].status,
+                leaving_at=state[s.id].leaving_at,
+            )
             for s in spots
-            if s.id in status
+            if s.id in state
         ],
     )
