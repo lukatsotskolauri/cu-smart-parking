@@ -16,6 +16,12 @@ const PATHS = {
   expand: 'M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5',
   bell: 'M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 5h4',
   scan: 'M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3m0-4h16',
+  route:
+    'M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7',
+  play: 'm8 5 11 7-11 7V5Z',
+  pause: 'M8 5v14M16 5v14',
+  restart: 'M4 4v6h6M4.5 15a8 8 0 1 0 1-8.5L4 10',
+  next: 'm6 5 9 7-9 7V5Zm12 0v14',
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
 } as const;
 

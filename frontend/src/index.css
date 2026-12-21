@@ -17,6 +17,7 @@
   --accent-fg: #ffffff;
   --danger: #b91c1c;
   --map-zone: #e2e8f0;
+  --map-road: #94a3b8;
 
   --status-free: #15803d;
   --status-free-fg: #ffffff;
@@ -38,6 +39,7 @@
   --accent-fg: #0b1120;
   --danger: #f87171;
   --map-zone: #1e293b;
+  --map-road: #475569;
 
   --status-free: #4ade80;
   --status-free-fg: #052e16;
@@ -62,6 +64,7 @@
   --color-accent-fg: var(--accent-fg);
   --color-danger: var(--danger);
   --color-map-zone: var(--map-zone);
+  --color-map-road: var(--map-road);
   --color-status-free: var(--status-free);
   --color-status-free-fg: var(--status-free-fg);
   --color-status-booked: var(--status-booked);

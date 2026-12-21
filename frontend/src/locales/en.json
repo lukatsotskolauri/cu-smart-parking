@@ -141,7 +141,6 @@
   },
   "pages": {
     "forecast": "See how full the zones will be later today and how long a spot will stay free.",
-    "algorithms": "How the assistant finds and recommends a spot, explained step by step.",
     "admin": "Tools for managing zones, spots and users will appear here.",
     "adminOnly": "This page is only for administrators.",
     "loginNeeded": "Log in to see your bookings."
@@ -202,7 +201,9 @@
     "spot_occupied": "The previous driver is still at this spot.",
     "invalid_qr": "This QR code does not belong to the booking.",
     "extend_conflict": "The spot is taken after your booking, so it cannot be extended.",
-    "no_free_spot": "No other spot is free for this time."
+    "no_free_spot": "No other spot is free for this time.",
+    "entrance_not_found": "Entrance not found.",
+    "no_matching_spot": "No free spot matches your wishes."
   },
   "notifications": {
     "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
@@ -242,5 +243,57 @@
       "10": "Nov",
       "11": "Dec"
     }
+  },
+  "search": {
+    "findBest": "Find me the best spot",
+    "recommended": "Recommended spot",
+    "entrance": "Entrance",
+    "entranceName": "Entrance {{number}}",
+    "anyZone": "Any zone",
+    "open": "View and book {{spot}}",
+    "gone": "This spot is no longer free.",
+    "again": "Search again",
+    "title": "Finding a spot",
+    "intro": "Four algorithms look for a way from the entrance to a free spot on the same road network. Spots count if they stay free for the next 2 hours.",
+    "algorithm": "Algorithm",
+    "algorithms": {
+      "bfs": "BFS",
+      "dfs": "DFS",
+      "greedy": "Greedy",
+      "astar": "A*"
+    },
+    "about": {
+      "bfs": "Breadth-first search checks all nearby nodes before going farther. It finds the route with the fewest segments.",
+      "dfs": "Depth-first search follows one road to its end and turns back only at a dead end. The route can be long.",
+      "greedy": "Greedy best-first search always moves to the node closest to a spot in a straight line. It is fast but can be wrong.",
+      "astar": "A* adds the cost of the way so far to the straight-line distance that is left. It always finds the cheapest route."
+    },
+    "play": "Play",
+    "pause": "Pause",
+    "replay": "Replay",
+    "next": "Next node",
+    "speed": "Speed",
+    "slow": "Slow",
+    "medium": "Medium",
+    "fast": "Fast",
+    "step": "Nodes expanded: {{step}} / {{total}}",
+    "graph": "Road network with the progress of the search",
+    "legend": {
+      "start": "Entrance",
+      "goal": "Matching spot",
+      "expanded": "Expanded",
+      "current": "Current",
+      "path": "Route found"
+    },
+    "comparison": "Comparison",
+    "columns": {
+      "spot": "Spot",
+      "cost": "Path cost",
+      "distance": "Distance, m",
+      "segments": "Segments",
+      "nodes": "Nodes expanded",
+      "time": "Time, ms"
+    },
+    "tableHint": "Path cost = distance + a penalty for busy zones. ★ marks the best value in a column."
   }
 }

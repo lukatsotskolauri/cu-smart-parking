@@ -1,6 +1,9 @@
 import type { LiveStatuses } from '../api/live';
 import type { Spot, SpotStatus, Zone, ZoneSpots } from '../api/parking';
 
+/** "x1,y1 x2,y2 …" for an SVG polyline. */
+export const toPoints = (points: Point[]) => points.map(({ x, y }) => `${x},${y}`).join(' ');
+
 /** Size of a parking spot in meters. The API gives the center of each spot. */
 export const SPOT_WIDTH = 2.5;
 export const SPOT_LENGTH = 5;
