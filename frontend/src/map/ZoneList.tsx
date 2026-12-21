@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { zoneLoad, zoneName, type Spot } from '../api/parking';
+import { Countdown } from '../components/Countdown';
 import { TypeGlyph } from './glyphs';
+import { STATUS_STYLE } from './status';
 import type { MapZone } from './geometry';
 
 interface Props {
@@ -9,7 +11,7 @@ interface Props {
   onSelect: (spot: Spot) => void;
 }
 
-/** The map as text: every zone with its free spots, nearest zone first. */
+/** The map as text: every zone with its spots that are or soon become free, nearest zone first. */
 export function ZoneList({ zones, selectedId, onSelect }: Props) {
   const { t, i18n } = useTranslation();
   const nearestFirst = [...zones].sort(
@@ -19,6 +21,7 @@ export function ZoneList({ zones, selectedId, onSelect }: Props) {
     <ul className="grid items-start gap-3 p-3 pb-72 sm:p-4 sm:pb-72 lg:grid-cols-2">
       {nearestFirst.map(({ zone, spots }) => {
         const free = spots.filter((s) => s.status === 'free');
+        const leaving = spots.filter((s) => s.status === 'leaving_soon');
         const load = zoneLoad(zone);
         return (
           <li key={zone.id} className="rounded-xl border border-line bg-surface-raised">
@@ -31,6 +34,7 @@ export function ZoneList({ zones, selectedId, onSelect }: Props) {
                   <span className="font-semibold text-fg">
                     {t('map.free', { count: free.length })}
                   </span>
+                  {leaving.length > 0 && <span>{t('map.leaving', { count: leaving.length })}</span>}
                   <span>{t('map.load', { value: load })}</span>
                   <span>{t('map.distance', { value: Math.round(zone.entrance_distance_m) })}</span>
                 </p>
@@ -38,11 +42,11 @@ export function ZoneList({ zones, selectedId, onSelect }: Props) {
                   <div className="h-full bg-fg-muted" style={{ width: `${load}%` }} />
                 </div>
               </summary>
-              {free.length === 0 ? (
+              {free.length + leaving.length === 0 ? (
                 <p className="px-4 pb-4 text-sm text-fg-muted">{t('map.noFree')}</p>
               ) : (
                 <ul className="grid grid-cols-2 gap-2 px-4 pb-4 sm:grid-cols-3">
-                  {free.map((spot) => (
+                  {[...free, ...leaving].map((spot) => (
                     <li key={spot.id}>
                       <button
                         type="button"
@@ -57,6 +61,13 @@ export function ZoneList({ zones, selectedId, onSelect }: Props) {
                         <span className="block text-xs text-fg-muted">
                           {t(`spot.types.${spot.type}`)}
                         </span>
+                        {spot.leaving_at && (
+                          <span
+                            className={`mt-1 inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold ${STATUS_STYLE.leaving_soon.badge}`}
+                          >
+                            <Countdown until={spot.leaving_at} />
+                          </span>
+                        )}
                       </button>
                     </li>
                   ))}

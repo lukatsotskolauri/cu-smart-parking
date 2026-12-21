@@ -1,5 +1,6 @@
 import { memo, useEffect, useEffectEvent, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useVirtualClock } from '../api/health';
 import { zoneLoad, zoneName, type Spot } from '../api/parking';
 import type { SpotRoute } from '../api/search';
 import { Icon, type IconName } from '../components/Icon';
@@ -122,6 +123,7 @@ export function MapCanvas({ zones, selectedId, onSelect, route }: Props) {
                   className="fill-map-zone stroke-line"
                 />
                 <SpotLayer spots={mapZone.spots} detailed={map.isDetailed} />
+                {map.isDetailed && <CountdownLayer spots={mapZone.spots} />}
                 <ZoneLabel mapZone={mapZone} scale={scale} onOpen={() => zoomToZone(mapZone)} />
               </g>
             ))}
@@ -253,7 +255,9 @@ const SpotLayer = memo(function SpotLayer({
           {detailed && (
             <g className={STATUS_STYLE[spot.status].text}>
               <TypeGlyph type={spot.type} x={-0.6} y={-2.15} size={1.2} />
-              <StatusGlyph status={spot.status} x={-0.7} y={-0.85} size={1.4} />
+              {!spot.leaving_at && (
+                <StatusGlyph status={spot.status} x={-0.7} y={-0.85} size={1.4} />
+              )}
               <text y={1.85} fontSize={0.95} textAnchor="middle" className="fill-current font-bold">
                 {spot.code.split('-')[1]}
               </text>
@@ -264,6 +268,33 @@ const SpotLayer = memo(function SpotLayer({
     </g>
   );
 });
+
+/** The minutes left, instead of the symbol, on spots that become free soon. */
+function CountdownLayer({ spots }: { spots: Spot[] }) {
+  const { now } = useVirtualClock();
+  if (!now) return null;
+  return (
+    <g aria-hidden="true" className={STATUS_STYLE.leaving_soon.text}>
+      {spots.map(({ id, x, y, leaving_at }) => {
+        if (!leaving_at) return null;
+        const minutes = Math.round((Date.parse(leaving_at) - now.getTime()) / 60_000);
+        return (
+          <text
+            key={id}
+            data-minutes
+            x={x}
+            y={y + 0.35}
+            fontSize={1.1}
+            textAnchor="middle"
+            className="fill-current font-bold"
+          >
+            {Math.max(minutes, 0)}′
+          </text>
+        );
+      })}
+    </g>
+  );
+}
 
 /** Outlined, so it stands out from the spots in both themes. */
 function Route({ path, scale }: { path: SpotRoute['path']; scale: number }) {

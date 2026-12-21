@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { ErrorState, LoadingState } from '../components/States';
 import { WishFields } from '../components/WishFields';
 import { PRIMARY_BUTTON } from '../components/buttons';
+import { SpotChance } from './SpotChance';
 import type { MapZone } from './geometry';
 
 interface Props {
@@ -43,6 +44,7 @@ export function RecommendationCard({
         <p role="status" className="text-sm">
           {i18n.language === 'ka' ? data.explanation.ka : data.explanation.en}
         </p>
+        {spot && !isGone && <SpotChance spot={spot} />}
         {isGone && (
           <p role="alert" className="text-sm font-semibold text-danger">
             {t('search.gone')}

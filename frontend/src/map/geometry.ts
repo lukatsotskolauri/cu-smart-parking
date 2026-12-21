@@ -38,8 +38,9 @@ export function buildMapZones(
   const spotsByZone = new Map(zoneSpots.map((z) => [z.zone_id, z.spots]));
   return zones.flatMap((zone) => {
     const spots = (spotsByZone.get(zone.id) ?? []).map((spot) => {
-      const status = live?.get(spot.id) ?? spot.status;
-      return status === spot.status ? spot : { ...spot, status };
+      const now = live?.get(spot.id) ?? spot;
+      const isSame = now.status === spot.status && now.leaving_at === spot.leaving_at;
+      return isSame ? spot : { ...spot, status: now.status, leaving_at: now.leaving_at };
     });
     if (spots.length === 0) return [];
     const count = (status: SpotStatus) => spots.filter((s) => s.status === status).length;

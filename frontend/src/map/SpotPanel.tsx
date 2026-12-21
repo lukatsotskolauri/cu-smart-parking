@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Booking } from '../api/bookings';
 import { zoneName, type Spot, type Zone } from '../api/parking';
+import { Countdown } from '../components/Countdown';
 import { Icon } from '../components/Icon';
 import { PRIMARY_BUTTON } from '../components/buttons';
 import { formatPeriod, formatTime } from '../lib/time';
 import { useSessionStore } from '../stores/session';
 import { BookingForm } from './BookingForm';
+import { SpotChance } from './SpotChance';
 import { StatusGlyph, TypeGlyph } from './glyphs';
 import { STATUS_STYLE } from './status';
 
@@ -85,7 +87,8 @@ export function SpotPanel({ spot, zone, confirmed, onBooked, onClose }: Props) {
           >
             <StatusGlyph status={spot.status} size="1.1em" />
             {t(`status.${spot.status}`)}
-          </span>
+          </span>{' '}
+          {spot.leaving_at && <Countdown until={spot.leaving_at} />}
         </dd>
         <dt className="text-fg-muted">{t('spot.type')}</dt>
         <dd className="flex items-center gap-1.5 font-semibold">
@@ -97,7 +100,10 @@ export function SpotPanel({ spot, zone, confirmed, onBooked, onClose }: Props) {
           {zone.code}, {zoneName(zone, i18n.language)}
         </dd>
       </dl>
-      {action()}
+      <div className="grid gap-4">
+        <SpotChance spot={spot} />
+        {action()}
+      </div>
     </aside>
   );
 }

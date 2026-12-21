@@ -12,10 +12,12 @@ import {
 import { useVirtualClock } from '../api/health';
 import { formatPeriod, formatTime } from '../lib/time';
 import { STATUS_STYLE } from '../map/status';
+import { Countdown } from './Countdown';
 import { Icon } from './Icon';
 import { ErrorState, LoadingState } from './States';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './buttons';
 
+const LEAVING_MINUTES = [5, 10, 15, 20];
 const EXTEND_MINUTES = [15, 30, 60];
 const MINUTE_MS = 60_000;
 
@@ -23,7 +25,8 @@ const MINUTE_MS = 60_000;
 export function BookingCard({ booking }: { booking: Booking }) {
   const { t } = useTranslation();
   const isBooked = booking.status === 'booked';
-  const badge = STATUS_STYLE[isBooked ? 'booked' : 'occupied'].badge;
+  const badge =
+    STATUS_STYLE[isBooked ? 'booked' : booking.leaving_at ? 'leaving_soon' : 'occupied'].badge;
   return (
     <article
       aria-labelledby={`booking-${booking.id}`}
@@ -36,7 +39,11 @@ export function BookingCard({ booking }: { booking: Booking }) {
               {t('spot.title', { code: booking.spot_code })}
             </h3>
             <span role="status" className={`rounded-md px-2 py-0.5 text-sm font-semibold ${badge}`}>
-              {t(`bookings.status.${booking.status}`)}
+              {booking.leaving_at ? (
+                <Countdown until={booking.leaving_at} />
+              ) : (
+                t(`bookings.status.${booking.status}`)
+              )}
             </span>
           </div>
           <p className="font-semibold tabular-nums">
@@ -103,6 +110,29 @@ function Actions({ booking }: { booking: Booking }) {
         >
           {t('bookings.checkOut')}
         </button>
+      )}
+      {!isBooked && (
+        <div className="grid gap-2">
+          <p id="leaving-label" className="text-sm font-semibold">
+            {t('bookings.leavingSoon')}
+          </p>
+          <div role="group" aria-labelledby="leaving-label" className="grid grid-cols-4 gap-2">
+            {LEAVING_MINUTES.map((minutes) => (
+              <button
+                key={minutes}
+                type="button"
+                disabled={isBusy}
+                onClick={() => action.mutate(bookingCalls.leavingSoon(booking.id, minutes))}
+                className={`${SECONDARY_BUTTON} px-1!`}
+              >
+                {t('bookings.inMinutes', { count: minutes })}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-fg-muted">
+            {t(booking.leaving_at ? 'bookings.leavingUndo' : 'bookings.leavingHint')}
+          </p>
+        </div>
       )}
 
       <div className="grid gap-2">
