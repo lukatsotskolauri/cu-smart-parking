@@ -19,7 +19,8 @@ from app.core.errors import error_responses
 from app.core.explanation import Explanation
 from app.core.security import OptionalUser
 from app.datasources import DataSource, get_data_source
-from app.models import GraphEdge, GraphNode, GraphNodeType, UserRole
+from app.models import GraphEdge, GraphNode, GraphNodeType
+from app.services.rules import bookable_types
 from app.services.spot_search import Recommendation, SearchProblem, build_problem, recommend
 
 router = APIRouter(prefix="/search", tags=["search"])
@@ -97,11 +98,10 @@ def get_problem(
     source: Annotated[DataSource, Depends(get_data_source)],
     clock: Annotated[VirtualClock, Depends(get_clock)],
 ) -> SearchProblem:
-    """Without a login the search assumes a student, the role with the fewest rights."""
     return build_problem(
         session,
         source,
-        user.role if user else UserRole.STUDENT,
+        bookable_types(user),
         body.entrance,
         body.preferences.zone,
         clock.now(),

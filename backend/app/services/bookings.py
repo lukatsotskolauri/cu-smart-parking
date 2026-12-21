@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.ai.logic import decide_booking
+from app.ai.knowledge import decide_booking
 from app.core.clock import VirtualClock
 from app.core.config import Settings
 from app.core.errors import AppError, ErrorKey
@@ -119,10 +119,9 @@ class BookingService:
         if spot is None or not spot.is_active:
             raise AppError(404, ErrorKey.SPOT_NOT_FOUND)
         facts = booking_facts(self.session, user, spot.type, start, end, now, self.settings)
-        decision, denied = decide_booking(facts)
-        if denied:
-            params = {name: facts.params[name] for name in denied.params}
-            raise AppError(denied.status, denied.key, decision=decision, **params)
+        decision, refused = decide_booking(facts)
+        if refused:
+            raise AppError(refused.status, refused.key, decision=decision, **refused.params)
         if not available:
             raise AppError(409, ErrorKey.SPOT_TAKEN)
 

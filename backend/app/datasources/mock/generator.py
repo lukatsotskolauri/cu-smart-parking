@@ -17,7 +17,7 @@ from typing import Any
 
 from sqlalchemy.dialects.postgresql import Range
 
-from app.ai.logic import TrustFacts, new_trust_score
+from app.ai.knowledge import TrustFacts, new_trust_score
 from app.core.clock import TBILISI
 from app.datasources.mock.config import MockConfig, ZoneConfig
 from app.datasources.mock.names import FIRST_NAMES, LAST_NAMES, LECTURE_TITLES

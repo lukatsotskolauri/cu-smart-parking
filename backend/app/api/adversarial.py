@@ -17,7 +17,7 @@ from app.core.errors import error_responses
 from app.core.explanation import Explanation
 from app.core.security import OptionalUser
 from app.datasources import DataSource, get_data_source
-from app.models import UserRole
+from app.services.rules import bookable_types
 from app.services.zone_choice import (
     TURN_MINUTES,
     Search,
@@ -106,7 +106,7 @@ def recommend(
     options = zone_options(
         session,
         source,
-        user.role if user else UserRole.STUDENT,
+        bookable_types(user),
         body.preferred_zone,
         now,
         timedelta(hours=body.duration_hours),

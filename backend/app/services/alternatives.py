@@ -9,11 +9,11 @@ from sqlalchemy import exists, select
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.orm import Session
 
-from app.ai.logic import allowed_spot_types
 from app.core.errors import AppError, ErrorKey
 from app.core.explanation import Explanation
 from app.datasources import DataSource, SpotStatus
-from app.models import LIVE_STATUSES, Booking, Spot, SpotType, User, UserRole
+from app.models import LIVE_STATUSES, Booking, Spot, SpotType, User
+from app.services.rules import bookable_types
 
 
 @dataclass(frozen=True)
@@ -21,13 +21,6 @@ class Alternative:
     spot: Spot
     distance_m: float
     explanation: Explanation
-
-
-def bookable_spots(
-    session: Session, source: DataSource, role: UserRole, start: datetime, end: datetime
-) -> list[Spot]:
-    """Spots that are free at ``start`` and that this role may book for all of [start, end)."""
-    return open_spots(session, source, allowed_spot_types(role), start, end)
 
 
 def open_spots(
@@ -64,9 +57,8 @@ def nearest_free_spot(
     wanted = session.get(Spot, spot_id)
     if wanted is None:
         raise AppError(404, ErrorKey.SPOT_NOT_FOUND)
-    candidates = [
-        s for s in bookable_spots(session, source, user.role, start, end) if s.id != spot_id
-    ]
+    types = bookable_types(user)
+    candidates = [s for s in open_spots(session, source, types, start, end) if s.id != spot_id]
     if not candidates:
         raise AppError(404, ErrorKey.NO_FREE_SPOT)
 

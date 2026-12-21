@@ -5,6 +5,7 @@ AI area: Search
 
 import time
 from collections import Counter
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from math import ceil, hypot
@@ -16,8 +17,8 @@ from app.ai.adversarial import GameNode, ParkingGame, ZoneOption, alpha_beta, mi
 from app.core.errors import AppError, ErrorKey
 from app.core.explanation import Explanation
 from app.datasources import DataSource, SpotStatus
-from app.models import UserRole, Zone
-from app.services.alternatives import bookable_spots
+from app.models import SpotType, Zone
+from app.services.alternatives import open_spots
 
 #: One turn of the other drivers stands for this many minutes.
 TURN_MINUTES = 10
@@ -67,7 +68,7 @@ def recent_arrivals(source: DataSource, now: datetime) -> int:
 def zone_options(
     session: Session,
     source: DataSource,
-    role: UserRole,
+    types: Collection[SpotType],
     preferred_zone: str | None,
     start: datetime,
     duration: timedelta,
@@ -77,8 +78,7 @@ def zone_options(
     if preferred_zone is not None and wish is None:
         raise AppError(404, ErrorKey.ZONE_NOT_FOUND)
     free = Counter(
-        zones[s.zone_id].code
-        for s in bookable_spots(session, source, role, start, start + duration)
+        zones[s.zone_id].code for s in open_spots(session, source, types, start, start + duration)
     )
     if not free:
         raise AppError(404, ErrorKey.NO_MATCHING_SPOT)

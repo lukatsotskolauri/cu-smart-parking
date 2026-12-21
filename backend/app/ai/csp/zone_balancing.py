@@ -22,7 +22,7 @@ from datetime import datetime
 from functools import cached_property
 
 from app.ai.csp.solver import Stats, can_all_differ, solve
-from app.ai.logic import allowed_spot_types
+from app.ai.knowledge import allowed_spot_types
 from app.models import SpotType, UserRole
 
 Period = tuple[datetime, datetime]

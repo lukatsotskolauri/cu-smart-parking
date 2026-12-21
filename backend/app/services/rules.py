@@ -1,4 +1,4 @@
-"""Collects the facts for the rules in ``app.ai.logic`` and applies their effects.
+"""Collects the facts for the knowledge base and applies what follows from them.
 
 AI area: Knowledge
 """
@@ -8,9 +8,18 @@ from datetime import datetime, time, timedelta
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.ai.logic import BookingFacts, TrustFacts, new_trust_score
+from app.ai.knowledge import (
+    BookingFacts,
+    TrustFacts,
+    allowed_spot_types,
+    knowledge_base,
+    new_trust_score,
+)
+from app.ai.knowledge.base import Rule
+from app.ai.knowledge.language import Parameter
 from app.core.config import Settings
-from app.models import LIVE_STATUSES, Booking, BookingStatus, EventType, SpotType, User
+from app.core.explanation import Explanation
+from app.models import LIVE_STATUSES, Booking, BookingStatus, EventType, SpotType, User, UserRole
 
 
 def is_peak(start: datetime, end: datetime, settings: Settings) -> bool:
@@ -24,6 +33,17 @@ def is_peak(start: datetime, end: datetime, settings: Settings) -> bool:
             return True
         day += timedelta(days=1)
     return False
+
+
+def peak_hours(settings: Settings) -> str:
+    return f"{settings.peak_start:%H:%M}–{settings.peak_end:%H:%M}"
+
+
+def bookable_types(user: User | None) -> frozenset[SpotType]:
+    """Without a login we assume a student, the role with the fewest rights."""
+    if user is None:
+        return allowed_spot_types(UserRole.STUDENT)
+    return allowed_spot_types(user.role, user.is_vip_member)
 
 
 def booking_facts(
@@ -56,12 +76,23 @@ def booking_facts(
         now=now,
         start=start,
         in_peak=is_peak(start, end, settings),
-        peak_hours=f"{settings.peak_start:%H:%M}–{settings.peak_end:%H:%M}",
+        peak_hours=peak_hours(settings),
         trust_score=user.trust_score,
         active_bookings=active,
         bookings_that_day=that_day,
         max_per_day=settings.booking_max_per_day,
+        is_vip_member=user.is_vip_member,
     )
+
+
+def rule_text(rule: Rule, settings: Settings) -> Explanation:
+    """What a rule says in general, without a concrete case."""
+    given = {
+        "max_per_day": Parameter(settings.booking_max_per_day),
+        "grace_minutes": Parameter(settings.no_show_grace_minutes, "min"),
+        "peak_hours": Parameter(peak_hours(settings)),
+    }
+    return knowledge_base().say(rule.text, given)
 
 
 def apply_trust_rules(

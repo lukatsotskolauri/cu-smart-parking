@@ -24,8 +24,8 @@ from app.ai.search import (
 from app.core.errors import AppError, ErrorKey
 from app.core.explanation import Explanation
 from app.datasources import DataSource, OccupancySnapshot, SpotStatus
-from app.models import GraphEdge, GraphNode, GraphNodeType, Spot, UserRole, Zone
-from app.services.alternatives import bookable_spots
+from app.models import GraphEdge, GraphNode, GraphNodeType, Spot, SpotType, Zone
+from app.services.alternatives import open_spots
 
 #: The searches take about a millisecond, so one measurement would be mostly noise.
 TIMING_RUNS = 5
@@ -81,7 +81,7 @@ def zone_loads(snapshot: OccupancySnapshot) -> dict[str, float]:
 def build_problem(
     session: Session,
     source: DataSource,
-    role: UserRole,
+    types: Collection[SpotType],
     entrance: str,
     zone: str | None,
     start: datetime,
@@ -99,7 +99,7 @@ def build_problem(
         raise AppError(404, ErrorKey.ZONE_NOT_FOUND)
 
     graph = load_graph(session)
-    spots = {s.id for s in bookable_spots(session, source, role, start, start + duration)}
+    spots = {s.id for s in open_spots(session, source, types, start, start + duration)}
     goals = frozenset(
         n.id for n in graph.nodes.values() if n.spot_id in spots and zone in (None, n.zone)
     )

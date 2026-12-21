@@ -1,0 +1,249 @@
+{
+  "parameters": {
+    "max_active": { "value": 1 },
+    "low_trust": { "value": 50 },
+    "low_trust_hours": { "value": 1, "unit": "h" },
+    "free_cancel_minutes": { "value": 30, "unit": "min" }
+  },
+  "given": ["max_per_day", "peak_hours", "grace_minutes"],
+  "vocabulary": {
+    "VIP": {
+      "holds": { "ka": "ადგილი VIP წევრებისთვისაა", "en": "the spot is for VIP members" },
+      "fails": { "ka": "ადგილი არ არის VIP", "en": "the spot is not a VIP spot" }
+    },
+    "DisabledSpot": {
+      "holds": { "ka": "ადგილი შშმ მძღოლებისთვისაა", "en": "the spot is for disabled drivers" },
+      "fails": { "ka": "ადგილი არ არის შშმ მძღოლებისთვის", "en": "the spot is not reserved for disabled drivers" }
+    },
+    "StaffSpot": {
+      "holds": { "ka": "ადგილი თანამშრომლებისთვისაა", "en": "the spot is for staff" },
+      "fails": { "ka": "ადგილი არ არის თანამშრომლებისთვის", "en": "the spot is not reserved for staff" }
+    },
+    "VIPMember": {
+      "holds": { "ka": "მძღოლი VIP წევრია", "en": "the driver is a VIP member" },
+      "fails": { "ka": "მძღოლი არ არის VIP წევრი", "en": "the driver is not a VIP member" }
+    },
+    "DisabledDriver": {
+      "holds": { "ka": "მძღოლი შშმ პირია", "en": "the driver is a disabled driver" },
+      "fails": { "ka": "მძღოლი არ არის შშმ პირი", "en": "the driver is not a disabled driver" }
+    },
+    "Staff": {
+      "holds": { "ka": "მძღოლი თანამშრომელია", "en": "the driver is staff" },
+      "fails": { "ka": "მძღოლი არ არის თანამშრომელი", "en": "the driver is not staff" }
+    },
+    "TrustScore": {
+      "holds": { "ka": "სანდოობის ქულაა {1}", "en": "the trust score is {1}" },
+      "fails": { "ka": "სანდოობის ქულა არ არის {1}", "en": "the trust score is not {1}" },
+      "is_measure": true
+    },
+    "ActiveBookings": {
+      "holds": { "ka": "აქტიური ჯავშნები: {1}", "en": "active bookings: {1}" },
+      "fails": { "ka": "აქტიური ჯავშნების რაოდენობა არ არის {1}", "en": "the number of active bookings is not {1}" },
+      "is_measure": true
+    },
+    "BookingsThatDay": {
+      "holds": { "ka": "ჯავშნები ამ დღეს: {1}", "en": "bookings on that day: {1}" },
+      "fails": { "ka": "ამ დღის ჯავშნების რაოდენობა არ არის {1}", "en": "the number of bookings on that day is not {1}" },
+      "is_measure": true
+    },
+    "Peak": {
+      "holds": { "ka": "ჯავშანი პიკის საათებშია ({peak_hours}, სამუშაო დღეები)", "en": "the booking is in peak hours ({peak_hours}, workdays)" },
+      "fails": { "ka": "ჯავშანი პიკის საათებს არ ემთხვევა ({peak_hours}, სამუშაო დღეები)", "en": "the booking is outside of peak hours ({peak_hours}, workdays)" }
+    },
+    "Advance": {
+      "holds": { "ka": "დაწყებამდე დარჩენილია {1}", "en": "it starts in {1}" },
+      "fails": { "ka": "დაწყებამდე დარჩენილი დრო არ არის {1}", "en": "it does not start in {1}" },
+      "is_measure": true
+    },
+    "LowTrust": {
+      "holds": { "ka": "მძღოლის სანდოობა დაბალია", "en": "the driver has low trust" },
+      "fails": { "ka": "მძღოლის სანდოობა არ არის დაბალი", "en": "the driver does not have low trust" }
+    },
+    "MaxAdvance": {
+      "holds": { "ka": "დაჯავშნა დაწყებამდე მაქსიმუმ {1} ადრეა შესაძლებელი", "en": "the driver can book at most {1} ahead" },
+      "fails": { "ka": "{1} შეზღუდვა დაჯავშნაზე არ მოქმედებს", "en": "booking is not limited to {1} ahead" }
+    },
+    "CanBook": {
+      "holds": { "ka": "მძღოლს შეუძლია ამ ადგილის დაჯავშნა", "en": "the driver can book this spot" },
+      "fails": { "ka": "მძღოლს არ შეუძლია ამ ადგილის დაჯავშნა", "en": "the driver cannot book this spot" }
+    },
+    "NoShow": {
+      "holds": { "ka": "მძღოლი არ მოვიდა", "en": "the driver did not come" },
+      "fails": { "ka": "მოსვლა არ გაცდენილა", "en": "the driver did not miss the booking" }
+    },
+    "Cancelled": {
+      "holds": { "ka": "ჯავშანი გაუქმდა", "en": "the booking was cancelled" },
+      "fails": { "ka": "ჯავშანი არ გაუქმებულა", "en": "the booking was not cancelled" }
+    },
+    "CheckedIn": {
+      "holds": { "ka": "მძღოლმა მოსვლა დაადასტურა", "en": "the driver checked in" },
+      "fails": { "ka": "მძღოლს მოსვლა არ დაუდასტურებია", "en": "the driver did not check in" }
+    },
+    "Notice": {
+      "holds": { "ka": "დაწყებამდე დარჩენილი დრო: {1}", "en": "time left until the start: {1}" },
+      "fails": { "ka": "დაწყებამდე დარჩენილი დრო არ იყო {1}", "en": "the time left until the start was not {1}" },
+      "is_measure": true
+    },
+    "Delay": {
+      "holds": { "ka": "დაგვიანება: {1}", "en": "delay after the start: {1}" },
+      "fails": { "ka": "დაგვიანება არ იყო {1}", "en": "the delay was not {1}" },
+      "is_measure": true
+    },
+    "Penalty": {
+      "holds": { "ka": "მძღოლს აკლდება {1} ქულა", "en": "the driver loses {1} points" },
+      "fails": { "ka": "მძღოლს არ აკლდება {1} ქულა", "en": "the driver does not lose {1} points" }
+    },
+    "Reward": {
+      "holds": { "ka": "მძღოლს ემატება {1} ქულა", "en": "the driver gains {1} points" },
+      "fails": { "ka": "მძღოლს არ ემატება {1} ქულა", "en": "the driver does not gain {1} points" }
+    }
+  },
+  "rules": [
+    {
+      "id": "vip_spots",
+      "topic": "booking",
+      "if": ["VIP(spot)", "¬VIPMember(user)"],
+      "then": "¬CanBook(user, spot)",
+      "text": { "ka": "ამ ადგილის დაჯავშნა მხოლოდ VIP წევრებს შეუძლიათ.", "en": "Only VIP members can book this spot." },
+      "error": { "status": 403, "key": "errors.spot_type_not_allowed" }
+    },
+    {
+      "id": "disabled_spots",
+      "topic": "booking",
+      "if": ["DisabledSpot(spot)", "¬DisabledDriver(user)"],
+      "then": "¬CanBook(user, spot)",
+      "text": { "ka": "ამ ადგილის დაჯავშნა მხოლოდ შშმ მძღოლებს შეუძლიათ.", "en": "Only disabled drivers can book this spot." },
+      "error": { "status": 403, "key": "errors.spot_type_not_allowed" }
+    },
+    {
+      "id": "staff_spots",
+      "topic": "booking",
+      "if": ["StaffSpot(spot)", "¬Staff(user)"],
+      "then": "¬CanBook(user, spot)",
+      "text": { "ka": "ამ ადგილის დაჯავშნა მხოლოდ თანამშრომლებს შეუძლიათ.", "en": "Only staff can book this spot." },
+      "error": { "status": 403, "key": "errors.spot_type_not_allowed" }
+    },
+    {
+      "id": "one_active_booking",
+      "topic": "booking",
+      "if": [
+        "ActiveBookings(user, active)",
+        {
+          "formula": "active ≥ max_active",
+          "text": { "ka": "აქტიური ჯავშნები: {active} (მაქსიმუმ {max_active})", "en": "active bookings: {active} (at most {max_active})" },
+          "otherwise": { "ka": "აქტიური ჯავშნები: {active}, ლიმიტი ({max_active}) არ არის ამოწურული", "en": "active bookings: {active}, the limit of {max_active} is not reached" }
+        }
+      ],
+      "then": "¬CanBook(user, spot)",
+      "text": { "ka": "ერთდროულად მხოლოდ {max_active} აქტიური ჯავშანი შეიძლება გქონდეთ.", "en": "You can have only {max_active} active booking at a time." },
+      "error": { "status": 409, "key": "errors.active_booking_exists" }
+    },
+    {
+      "id": "daily_limit",
+      "topic": "booking",
+      "if": [
+        "BookingsThatDay(user, count)",
+        {
+          "formula": "count ≥ max_per_day",
+          "text": { "ka": "ჯავშნები ამ დღეს: {count} (მაქსიმუმ {max_per_day})", "en": "bookings on that day: {count} (at most {max_per_day})" },
+          "otherwise": { "ka": "ჯავშნები ამ დღეს: {count}, ლიმიტი ({max_per_day}) არ არის ამოწურული", "en": "bookings on that day: {count}, the limit of {max_per_day} is not reached" }
+        }
+      ],
+      "then": "¬CanBook(user, spot)",
+      "text": { "ka": "ერთ დღეს მაქსიმუმ {max_per_day} ჯავშანია შესაძლებელი.", "en": "At most {max_per_day} bookings per day are possible." },
+      "error": { "status": 409, "key": "errors.daily_limit", "params": ["max_per_day"] }
+    },
+    {
+      "id": "low_trust",
+      "topic": "booking",
+      "if": [
+        "TrustScore(user, score)",
+        {
+          "formula": "score < low_trust",
+          "text": { "ka": "სანდოობის ქულა {score} ნაკლებია {low_trust}-ზე", "en": "the trust score {score} is below {low_trust}" },
+          "otherwise": { "ka": "სანდოობის ქულა {score} არ არის {low_trust}-ზე ნაკლები", "en": "the trust score {score} is not below {low_trust}" }
+        }
+      ],
+      "then": "LowTrust(user)",
+      "text": { "ka": "{low_trust}-ზე ნაკლები ქულა დაბალ სანდოობას ნიშნავს.", "en": "A score below {low_trust} means low trust." }
+    },
+    {
+      "id": "low_trust_max_advance",
+      "topic": "booking",
+      "if": ["LowTrust(user)", "Peak(time)"],
+      "then": "MaxAdvance(user, low_trust_hours)",
+      "text": { "ka": "დაბალი სანდოობისას პიკის საათების დაჯავშნა მაქსიმუმ {low_trust_hours} საათით ადრე შეიძლება.", "en": "With low trust, peak hours can be booked at most {low_trust_hours} hour ahead." }
+    },
+    {
+      "id": "low_trust_in_peak_hours",
+      "topic": "booking",
+      "if": [
+        "MaxAdvance(user, limit)",
+        "Advance(time, ahead)",
+        {
+          "formula": "ahead > limit",
+          "text": { "ka": "დაწყებამდე {low_trust_hours} საათზე მეტია", "en": "it starts more than {low_trust_hours} hour from now" },
+          "otherwise": { "ka": "დაწყებამდე {low_trust_hours} საათზე მეტი არ არის", "en": "it starts no more than {low_trust_hours} hour from now" }
+        }
+      ],
+      "then": "¬CanBook(user, spot)",
+      "text": {
+        "ka": "როცა სანდოობის ქულა {low_trust}-ზე ნაკლებია, პიკის საათებში ადგილის დაჯავშნა მაქსიმუმ {low_trust_hours} საათით ადრე შეიძლება.",
+        "en": "With a trust score below {low_trust}, spots in peak hours can be booked at most {low_trust_hours} hour ahead."
+      },
+      "error": { "status": 403, "key": "errors.low_trust_in_peak", "params": ["low_trust", "low_trust_hours"] }
+    },
+    {
+      "id": "no_show",
+      "topic": "trust",
+      "if": ["NoShow(booking)"],
+      "then": "Penalty(user, 10)",
+      "text": { "ka": "დაჯავშნა, მაგრამ არ მოვიდა", "en": "Booked but did not come" }
+    },
+    {
+      "id": "early_cancel",
+      "topic": "trust",
+      "if": [
+        "Cancelled(booking)",
+        "Notice(booking, notice)",
+        {
+          "formula": "notice ≥ free_cancel_minutes",
+          "text": { "ka": "დაწყებამდე სულ მცირე {free_cancel_minutes} წუთით ადრე", "en": "at least {free_cancel_minutes} minutes before the start" },
+          "otherwise": { "ka": "დაწყებამდე {free_cancel_minutes} წუთზე ნაკლებით ადრე", "en": "less than {free_cancel_minutes} minutes before the start" }
+        }
+      ],
+      "then": "Penalty(user, 0)",
+      "text": { "ka": "გაუქმება დაწყებამდე სულ მცირე {free_cancel_minutes} წუთით ადრე", "en": "Cancelled at least {free_cancel_minutes} minutes before the start" }
+    },
+    {
+      "id": "late_cancel",
+      "topic": "trust",
+      "if": [
+        "Cancelled(booking)",
+        "Notice(booking, notice)",
+        {
+          "formula": "notice < free_cancel_minutes",
+          "text": { "ka": "დაწყებამდე {free_cancel_minutes} წუთზე ნაკლებით ადრე", "en": "less than {free_cancel_minutes} minutes before the start" },
+          "otherwise": { "ka": "დაწყებამდე სულ მცირე {free_cancel_minutes} წუთით ადრე", "en": "at least {free_cancel_minutes} minutes before the start" }
+        }
+      ],
+      "then": "Penalty(user, 5)",
+      "text": { "ka": "გაუქმება დაწყებამდე {free_cancel_minutes} წუთზე ნაკლებით ადრე", "en": "Cancelled less than {free_cancel_minutes} minutes before the start" }
+    },
+    {
+      "id": "check_in_on_time",
+      "topic": "trust",
+      "if": [
+        "CheckedIn(booking)",
+        "Delay(booking, delay)",
+        {
+          "formula": "delay ≤ grace_minutes",
+          "text": { "ka": "დაწყებიდან არაუგვიანეს {grace_minutes} წუთისა", "en": "no later than {grace_minutes} minutes after the start" },
+          "otherwise": { "ka": "დაწყებიდან {grace_minutes} წუთზე გვიან", "en": "later than {grace_minutes} minutes after the start" }
+        }
+      ],
+      "then": "Reward(user, 2)",
+      "text": { "ka": "დროულად მოვიდა", "en": "Checked in on time" }
+    }
+  ]
+}

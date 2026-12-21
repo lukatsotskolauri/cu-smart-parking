@@ -12,7 +12,6 @@ from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.ai.logic import allowed_spot_types
 from app.ai.probability.free_soon import conditions_at
 from app.ai.probability.spot_hmm import STATES, SYMBOLS
 from app.core.clock import VirtualClock, get_clock
@@ -22,7 +21,7 @@ from app.core.errors import AppError, ErrorKey, error_responses
 from app.core.explanation import Explanation
 from app.core.security import OptionalUser
 from app.datasources import DataSource, SpotStatus, get_data_source
-from app.models import Spot, UserRole, Zone
+from app.models import Spot, Zone
 from app.services.predictions import (
     MAX_AHEAD,
     Predictor,
@@ -31,6 +30,7 @@ from app.services.predictions import (
     spot_chance,
     spot_histories,
 )
+from app.services.rules import bookable_types
 
 router = APIRouter(prefix="/predict", tags=["predict"])
 
@@ -174,7 +174,7 @@ def chance(
     if at > now + MAX_AHEAD:
         raise AppError(422, ErrorKey.VALIDATION, fields="at")
     spot_type = _get_spot(session, spot_id).type
-    user_id, role = (user.id, user.role) if user else (None, UserRole.STUDENT)
+    user_id, allowed_types = user.id if user else None, bookable_types(user)
     session.commit()  # training may take a while
     _, models = predictor.models(now)
     (history,) = spot_histories(session, now.date(), [spot_id])
@@ -186,7 +186,7 @@ def chance(
         grace=timedelta(minutes=settings.no_show_grace_minutes),
         user_id=user_id,
         spot_type=spot_type,
-        allowed_types=allowed_spot_types(role),
+        allowed_types=allowed_types,
     )
     return ChanceOut(
         spot_id=spot_id,
