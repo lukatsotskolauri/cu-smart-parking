@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     #: How often the background jobs look at the virtual clock, in real seconds.
     job_interval_seconds: float = 1.0
 
+    # --- Live updates (/ws/occupancy), in real seconds ---
+    #: How often the spot statuses are compared while somebody watches the map.
+    live_interval_seconds: float = 0.4
+    #: Longest silence on a healthy connection. The frontend reconnects after 15 seconds.
+    live_heartbeat_seconds: float = 5.0
+
     @model_validator(mode="after")
     def _check(self) -> Self:
         if not self.is_dev and self.jwt_secret == DEV_JWT_SECRET:
