@@ -1,5 +1,26 @@
 # Changelog
 
+## [Step 5] Spot search (2026-12-21)
+
+### Added
+- **`ai/search`:** BFS, DFS, Greedy best-first and A* with one interface. A* cost = distance + a
+  penalty for driving through or parking in zones that are more than half full
+  (`SEARCH_CONGESTION_WEIGHT`, default 0.5; 0 turns it off).
+- **API:** `POST /api/search/best-spot`, `POST /api/search/compare`, `GET /api/search/graph`. They work
+  without a login, then with the rights of a student.
+- **Map:** "Find me the best spot" draws the route from the chosen entrance and explains the choice.
+- **Algorithms page:** replays how each algorithm expands nodes, and compares all four.
+
+### Fixed
+- `/ws/occupancy` could end with an error when a client disconnected.
+
+### Good to know
+- A spot is a match only if it stays free for the next 2 hours (`preferences.duration_hours`), so
+  many spots that look free on the map are left out.
+- A* expands fewer nodes than BFS overall, but not in every single search: with many free spots,
+  BFS sometimes meets one early. The cheapest route is guaranteed only by A*.
+- Costs are driving distances; the walk from the spot to the building is not included.
+
 ## [Step 4] Bookings in the app and live updates (2026-12-21)
 
 After pulling: run `make install` (new npm package `html5-qrcode`) and `make migrate` (migration

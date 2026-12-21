@@ -54,6 +54,8 @@ Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<mod
 - **Changes to bookings in the frontend** go through `useBookingAction` (`src/api/bookings.ts`), and
   buttons use `useBookingBusy` to stay disabled meanwhile. Use `LoadingState`, `EmptyState` and
   `ErrorState` (`src/components/States.tsx`) on every screen.
+- **Spot search:** `ai/search` is pure Python; `app/services/spot_search.py` builds the graph and the goals.
+  Costs may only add to the length of a road, otherwise A* is no longer optimal.
 
 ## 3. Status colors
 
@@ -73,7 +75,7 @@ use the pair together.
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
   app/api/          HTTP routers (mounted under /api) and the /ws/occupancy WebSocket
   app/core/         config (incl. booking rules), db, virtual clock, errors, JWT, Explanation model
-  app/services/     business logic: bookings, alternatives, live statuses, background jobs
+  app/services/     business logic: bookings, alternatives, live statuses, spot search, background jobs
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), generator.py, seed.py, source.py
