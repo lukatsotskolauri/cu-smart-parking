@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useEffectEvent, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { zoneLoad, zoneName, type Spot } from '../api/parking';
 import { Icon, type IconName } from '../components/Icon';
@@ -24,7 +24,7 @@ interface Props {
 }
 
 /** Space the details panel takes from the map (see SpotPanel), in pixels. */
-const PANEL = { width: 340, height: 340 };
+const PANEL = { width: 340, height: 400 };
 const WIDE_SCREEN = '(min-width: 768px)';
 
 export function MapCanvas({ zones, selectedId, onSelect }: Props) {
@@ -56,6 +56,16 @@ export function MapCanvas({ zones, selectedId, onSelect }: Props) {
   };
 
   const zoomToZone = (zone: MapZone) => map.zoomTo(surround([withLabel(zone.box)], 2));
+
+  /** A spot selected outside the map (the alternative of a taken one) may be off the screen. */
+  const reveal = useEffectEvent(() => {
+    const zone = zones.find((z) => z.spots.some((s) => s.id === selectedId));
+    const spot = zone?.spots.find((s) => s.id === selectedId);
+    if (!zone || !spot || map.isWhole) return;
+    const [left, top] = [spot.x * scale + x, spot.y * scale + y];
+    if (left < 0 || top < 0 || left > map.size.width || top > map.size.height) zoomToZone(zone);
+  });
+  useEffect(() => reveal(), [selectedId]);
 
   const onTap = (point: Point) => {
     const spot = map.isDetailed ? spotAt(zones, point) : undefined;

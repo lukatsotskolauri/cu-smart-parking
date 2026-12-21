@@ -1,4 +1,5 @@
-import type { Spot, Zone, ZoneSpots } from '../api/parking';
+import type { LiveStatuses } from '../api/live';
+import type { Spot, SpotStatus, Zone, ZoneSpots } from '../api/parking';
 
 /** Size of a parking spot in meters. The API gives the center of each spot. */
 export const SPOT_WIDTH = 2.5;
@@ -25,18 +26,36 @@ export interface MapZone {
   box: Box;
 }
 
-export function buildMapZones(zones: Zone[], zoneSpots: ZoneSpots[]): MapZone[] {
+/** `live` statuses are newer than those in `zoneSpots`, and the counts follow from them. */
+export function buildMapZones(
+  zones: Zone[],
+  zoneSpots: ZoneSpots[],
+  live: LiveStatuses | null,
+): MapZone[] {
   const spotsByZone = new Map(zoneSpots.map((z) => [z.zone_id, z.spots]));
   return zones.flatMap((zone) => {
-    const spots = spotsByZone.get(zone.id) ?? [];
+    const spots = (spotsByZone.get(zone.id) ?? []).map((spot) => {
+      const status = live?.get(spot.id) ?? spot.status;
+      return status === spot.status ? spot : { ...spot, status };
+    });
     if (spots.length === 0) return [];
+    const count = (status: SpotStatus) => spots.filter((s) => s.status === status).length;
+    const leaving = count('leaving_soon');
+    const counts = {
+      total: spots.length,
+      free: count('free'),
+      booked: count('booked'),
+      occupied: count('occupied') + leaving,
+      leaving_soon: leaving,
+    };
     const xs = spots.map((s) => s.x);
     const ys = spots.map((s) => s.y);
     const left = Math.min(...xs) - SPOT_WIDTH / 2 - ZONE_PADDING;
     const top = Math.min(...ys) - SPOT_LENGTH / 2 - ZONE_PADDING;
     const right = Math.max(...xs) + SPOT_WIDTH / 2 + ZONE_PADDING;
     const bottom = Math.max(...ys) + SPOT_LENGTH / 2 + ZONE_PADDING;
-    return [{ zone, spots, box: { x: left, y: top, width: right - left, height: bottom - top } }];
+    const box = { x: left, y: top, width: right - left, height: bottom - top };
+    return [{ zone: { ...zone, ...counts }, spots, box }];
   });
 }
 

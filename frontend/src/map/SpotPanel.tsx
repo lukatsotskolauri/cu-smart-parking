@@ -1,93 +1,61 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { errorText } from '../api/client';
-import { useVirtualClock } from '../api/health';
-import { useBookSpot, zoneName, type Spot, type Zone } from '../api/parking';
+import type { Booking } from '../api/bookings';
+import { zoneName, type Spot, type Zone } from '../api/parking';
 import { Icon } from '../components/Icon';
-import { formatTime } from '../lib/time';
+import { PRIMARY_BUTTON } from '../components/buttons';
+import { formatPeriod, formatTime } from '../lib/time';
 import { useSessionStore } from '../stores/session';
+import { BookingForm } from './BookingForm';
 import { StatusGlyph, TypeGlyph } from './glyphs';
 import { STATUS_STYLE } from './status';
-
-const DURATIONS = [1, 2, 3, 4, 6];
-const PRIMARY =
-  'flex h-12 items-center justify-center rounded-xl bg-accent font-bold text-accent-fg';
 
 interface Props {
   spot: Spot;
   zone: Zone;
+  /** The booking just made for this spot. */
+  confirmed: Booking | null;
+  onBooked: (booking: Booking) => void;
   onClose: () => void;
 }
 
 /** Bottom sheet on phones, card on the right on larger screens. */
-export function SpotPanel({ spot, zone, onClose }: Props) {
+export function SpotPanel({ spot, zone, confirmed, onBooked, onClose }: Props) {
   const { t, i18n } = useTranslation();
-  const { getNow } = useVirtualClock();
   const isLoggedIn = useSessionStore((s) => s.user !== null);
-  const [hours, setHours] = useState(2);
-  const booking = useBookSpot();
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Tell screen readers and keyboard users that the panel opened.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
-  const book = () => {
-    const start = getNow();
-    const end = new Date(start.getTime() + hours * 3_600_000);
-    booking.mutate({ spot_id: spot.id, start: start.toISOString(), end: end.toISOString() });
-  };
-
   const action = () => {
-    if (booking.data) {
-      const time = formatTime(new Date(booking.data.end));
+    if (confirmed) {
+      const period = formatPeriod(t, new Date(confirmed.start), new Date(confirmed.end));
+      const deadline = confirmed.check_in_deadline;
       return (
-        <p
-          role="status"
-          className={`rounded-lg px-3 py-2 text-sm font-semibold ${STATUS_STYLE.free.badge}`}
-        >
-          {t('spot.booked', { time })}
-        </p>
+        <div className="grid gap-3">
+          <div
+            role="status"
+            className={`rounded-lg px-3 py-2 text-sm font-semibold ${STATUS_STYLE.free.badge}`}
+          >
+            <p>{t('booking.done', { period })}</p>
+            {deadline && <p>{t('booking.checkInBy', { time: formatTime(new Date(deadline)) })}</p>}
+          </div>
+          <Link to="/bookings" className={PRIMARY_BUTTON}>
+            {t('booking.showMine')}
+          </Link>
+        </div>
       );
-    }
-    if (spot.status !== 'free') {
-      return <p className="text-sm text-fg-muted">{t('spot.notFree')}</p>;
     }
     if (!isLoggedIn) {
       return (
-        <Link to="/login" className={PRIMARY}>
+        <Link to="/login" className={PRIMARY_BUTTON}>
           {t('spot.loginToBook')}
         </Link>
       );
     }
-    return (
-      <div className="grid gap-2">
-        <p className="text-sm">{t('spot.duration')}</p>
-        <div role="group" aria-label={t('spot.duration')} className="grid grid-cols-5 gap-1.5">
-          {DURATIONS.map((h) => (
-            <button
-              key={h}
-              type="button"
-              aria-pressed={hours === h}
-              onClick={() => setHours(h)}
-              className={`h-10 rounded-lg border text-sm font-semibold ${
-                hours === h ? 'border-accent bg-accent text-accent-fg' : 'border-line'
-              }`}
-            >
-              {t('spot.hours', { count: h })}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={book}
-          disabled={booking.isPending}
-          className={`${PRIMARY} disabled:opacity-60`}
-        >
-          {t(booking.isPending ? 'spot.booking' : 'spot.book')}
-        </button>
-      </div>
-    );
+    return <BookingForm spot={spot} onBooked={onBooked} />;
   };
 
   return (
@@ -130,11 +98,6 @@ export function SpotPanel({ spot, zone, onClose }: Props) {
         </dd>
       </dl>
       {action()}
-      {booking.error && (
-        <p role="alert" className="mt-2 text-sm font-semibold text-danger">
-          {errorText(t, booking.error)}
-        </p>
-      )}
     </aside>
   );
 }
