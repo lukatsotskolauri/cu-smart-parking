@@ -18,6 +18,7 @@ from app.datasources import get_data_source
 from app.datasources.mock import MockDataSource
 from app.main import create_app
 from app.models import Spot, SpotType, User, UserRole, Zone
+from app.services.predictions import Predictor, get_predictor
 
 TEST_DATABASE = "parking_test"
 #: Users 1..n and as many extra spots (ids from 10) in the ``factory`` fixture.
@@ -95,6 +96,8 @@ def use_database(app, factory, clock) -> None:
     app.dependency_overrides[get_session] = session
     app.dependency_overrides[get_data_source] = lambda: MockDataSource(factory)
     app.dependency_overrides[get_clock] = lambda: clock
+    predictor = Predictor(factory)
+    app.dependency_overrides[get_predictor] = lambda: predictor
 
 
 @pytest.fixture

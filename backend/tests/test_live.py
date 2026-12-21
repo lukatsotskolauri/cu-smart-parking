@@ -133,3 +133,25 @@ def test_a_booking_reaches_other_users_over_the_websocket(live_app, clock):
         assert ws.receive_json()["spots"] == {"1": "booked"}
         client.delete(f"/api/bookings/{booking}", headers=auth(1))
         assert ws.receive_json()["spots"] == {"1": "free"}
+
+
+def test_leaving_soon_reaches_other_users_with_the_time(live_app, clock):
+    start = clock.now()
+    body = {
+        "spot_id": 1,
+        "start": start.isoformat(),
+        "end": (start + timedelta(hours=1)).isoformat(),
+    }
+    with TestClient(live_app) as client, client.websocket_connect("/ws/occupancy") as ws:
+        assert ws.receive_json()["leaving"] == {}
+        booking = client.post("/api/bookings", json=body, headers=auth(1)).json()["id"]
+        path = f"/api/bookings/{booking}"
+        client.post(f"{path}/check-in", json={"method": "button"}, headers=auth(1))
+        while ws.receive_json()["spots"] != {"1": "occupied"}:
+            pass
+
+        for minutes in (10, 5):  # the second time only the countdown changes
+            client.post(f"{path}/leaving-soon", json={"minutes": minutes}, headers=auth(1))
+            update = ws.receive_json()
+            assert update["spots"] == {"1": "leaving_soon"}
+            assert update["leaving"] == {"1": (start + timedelta(minutes=minutes)).isoformat()}
