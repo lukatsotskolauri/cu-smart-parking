@@ -1,7 +1,7 @@
 # Caucasus University Parking System — dev tasks
 # Requires: Docker, uv (https://docs.astral.sh/uv/), Node 20+.
 
-.PHONY: install db migrate dev dev-backend dev-frontend test seed occupancy lint fmt down
+.PHONY: install db migrate dev dev-backend dev-frontend test seed occupancy evaluate lint fmt down
 
 install:
 	cd backend && uv sync
@@ -34,6 +34,10 @@ seed: migrate
 ## Print occupancy of one weekday, overall and per zone
 occupancy:
 	cd backend && uv run python -m scripts.hourly_occupancy
+
+## Accuracy and calibration of the predictions on the last two weeks, which they have not seen
+evaluate:
+	cd backend && uv run python -m scripts.evaluate_predictions
 
 lint:
 	cd backend && uv run ruff check . && uv run ruff format --check .
