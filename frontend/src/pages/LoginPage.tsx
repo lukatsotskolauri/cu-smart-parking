@@ -2,7 +2,7 @@ import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { useDevLogin, useDevUsers } from '../api/auth';
-import { errorText } from '../api/client';
+import { ErrorState, LoadingState } from '../components/States';
 import type { Role } from '../stores/session';
 
 const ROLES: (Role | null)[] = [null, 'student', 'staff', 'disabled', 'admin'];
@@ -48,14 +48,14 @@ export function LoginPage() {
       />
 
       {error && (
-        <p
-          role="alert"
-          className="mb-4 rounded-lg bg-status-occupied px-3 py-2 text-sm font-semibold text-status-occupied-fg"
-        >
-          {errorText(t, error)}
-        </p>
+        <div className="mb-4">
+          <ErrorState
+            error={error}
+            onRetry={login.error ? undefined : () => void users.refetch()}
+          />
+        </div>
       )}
-      {users.isPending && <p className="text-fg-muted">{t('common.loading')}</p>}
+      {users.isPending && <LoadingState />}
       {users.data?.length === 0 && <p className="text-fg-muted">{t('auth.empty')}</p>}
       <ul className="grid gap-2 sm:grid-cols-2">
         {users.data?.map((user) => (

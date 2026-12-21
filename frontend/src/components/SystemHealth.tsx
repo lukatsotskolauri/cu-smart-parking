@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { errorText } from '../api/client';
 import { useHealth } from '../api/health';
 import { formatDay, formatTime } from '../lib/time';
+import { ErrorState, LoadingState } from './States';
 
 export function SystemHealth() {
   const { t } = useTranslation();
@@ -12,20 +12,11 @@ export function SystemHealth() {
     <section className="rounded-xl border border-line bg-surface-raised p-4 sm:p-6">
       <h2 className="mb-3 text-base font-semibold">{t('health.title')}</h2>
       {error && (
-        <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
-          <p role="alert" className="font-semibold text-danger">
-            {errorText(t, error)}
-          </p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="min-h-10 rounded-lg border border-line px-3 font-semibold"
-          >
-            {t('common.retry')}
-          </button>
+        <div className="mb-3">
+          <ErrorState error={error} onRetry={() => void refetch()} />
         </div>
       )}
-      {!data && !error && <p className="text-fg-muted">{t('common.loading')}</p>}
+      {!data && !error && <LoadingState />}
       {data && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-fg-muted">{t('health.status')}</dt>

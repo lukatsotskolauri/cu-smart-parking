@@ -6,6 +6,7 @@ import { useSessionStore } from '../stores/session';
 import { useTheme, useUiStore } from '../stores/ui';
 import { ClockWidget } from './ClockWidget';
 import { Icon } from './Icon';
+import { NotificationBell } from './NotificationBell';
 import { Popover } from './Popover';
 
 const ICON_BUTTON =
@@ -64,6 +65,7 @@ export function TopBar() {
       >
         <Icon name={theme === 'dark' ? 'moon' : 'sun'} />
       </button>
+      <NotificationBell />
       <UserMenu />
     </header>
   );
