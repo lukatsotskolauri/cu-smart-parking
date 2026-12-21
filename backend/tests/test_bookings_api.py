@@ -119,7 +119,7 @@ def test_one_active_booking_per_user(api):
 
 @pytest.mark.parametrize(
     ("user", "allowed"),
-    [(1, {1, 4}), (101, {1, 3, 4}), (102, {1, 2, 4}), (103, {1, 3, 4})],
+    [(1, {1, 4}), (101, {1, 3, 4}), (102, {1, 2, 4}), (103, {1, 4})],
 )
 def test_spot_types_by_role(api, user, allowed):
     for spot in (1, 2, 3, 4):
@@ -188,7 +188,12 @@ def test_alternative_rejects_bad_requests(api):
 
 
 def test_booking_rules_are_public(api):
-    rules = {"max_hours": 6, "start_tolerance_minutes": 1, "check_in_early_minutes": 15}
+    rules = {
+        "max_hours": 6,
+        "start_tolerance_minutes": 1,
+        "check_in_early_minutes": 15,
+        "free_cancel_minutes": 30,
+    }
     assert api.get("/api/bookings/rules").json() == rules
 
 
