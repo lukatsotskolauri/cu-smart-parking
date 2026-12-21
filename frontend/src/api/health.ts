@@ -22,6 +22,9 @@ export const useHealth = () =>
     retry: 1,
   });
 
+/** Whether the cars, bookings and history come from the generator instead of real sensors. */
+export const useIsMockData = () => useHealth().data?.data_source === 'mock';
+
 /** The server's virtual time, running on between two requests at the server's speed. */
 export function useVirtualClock() {
   const { data, dataUpdatedAt } = useHealth();

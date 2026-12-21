@@ -455,5 +455,20 @@
     "transition": "Transition within 5 minutes (from row to column)",
     "emission": "Probability of an observation in each state",
     "matrixHint": "Counted in the history, with Laplace smoothing. Every row of the transitions and every column of the observations adds up to 1."
+  },
+  "aiAreas": {
+    "label": "AI area",
+    "search": "Search",
+    "knowledge": "Knowledge",
+    "uncertainty": "Uncertainty",
+    "optimization": "Optimization",
+    "machine_learning": "Machine Learning",
+    "neural_networks": "Neural Networks",
+    "nlp": "NLP"
+  },
+  "simulated": {
+    "badge": "Simulated",
+    "data": "The cars and their history are generated. The algorithms really run.",
+    "requests": "The requests are invented; the algorithm really computes the plan."
   }
 }
