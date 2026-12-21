@@ -1,11 +1,5 @@
-import {
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-  type UseQueryResult,
-} from '@tanstack/react-query';
-import { apiGet, apiPost } from './client';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { apiGet } from './client';
 
 export type SpotType = 'regular' | 'disabled' | 'staff' | 'ev';
 export type SpotStatus = 'free' | 'booked' | 'occupied' | 'leaving_soon';
@@ -41,46 +35,31 @@ export interface ZoneSpots {
   spots: Spot[];
 }
 
-export interface Booking {
-  id: number;
-  spot_code: string;
-  start: string;
-  end: string;
-}
+/** Without a live connection the map falls back to asking regularly. */
+const refresh = (isLive: boolean) => ({
+  refetchInterval: isLive ? (false as const) : 10_000,
+  retry: 1,
+});
 
-const REFRESH = { refetchInterval: 10_000, retry: 1 };
-
-export const useZones = () =>
-  useQuery({ queryKey: ['zones'], queryFn: () => apiGet<Zone[]>('/zones'), ...REFRESH });
+export const useZones = (isLive: boolean) =>
+  useQuery({ queryKey: ['zones'], queryFn: () => apiGet<Zone[]>('/zones'), ...refresh(isLive) });
 
 const combineSpots = (results: UseQueryResult<ZoneSpots>[]) => ({
   zoneSpots: results.flatMap((r) => (r.data ? [r.data] : [])),
   error: results.find((r) => r.error)?.error ?? null,
+  refetch: () => void Promise.all(results.map((r) => r.refetch())),
 });
 
 /** The spots of every zone with their current status. */
-export const useAllSpots = (zones: Zone[] | undefined) =>
+export const useAllSpots = (zones: Zone[] | undefined, isLive: boolean) =>
   useQueries({
     queries: (zones ?? []).map((zone) => ({
       queryKey: ['spots', zone.id],
       queryFn: () => apiGet<ZoneSpots>(`/zones/${zone.id}/spots`),
-      ...REFRESH,
+      ...refresh(isLive),
     })),
     combine: combineSpots,
   });
-
-export function useBookSpot() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: { spot_id: number; start: string; end: string }) =>
-      apiPost<Booking>('/bookings', body),
-    // Also after an error: "spot taken" means the map is out of date.
-    onSettled: () =>
-      Promise.all(
-        ['zones', 'spots', 'me'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
-      ),
-  });
-}
 
 /** How full a zone is, in percent. Booked spots count, because nobody else can use them. */
 export const zoneLoad = (zone: Zone) =>

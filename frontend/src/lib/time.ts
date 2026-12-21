@@ -25,6 +25,13 @@ export function formatDay(t: TFunction, date: Date): string {
 /** "2026-12-18 09:45" */
 export const toInputValue = (date: Date) => localIso(date).slice(0, 16).replace('T', ' ');
 
+/** "Fri, 18 Dec, 09:45–11:45"; the second day is shown only if it is another one. */
+export function formatPeriod(t: TFunction, start: Date, end: Date): string {
+  const [from, to] = [formatDay(t, start), formatDay(t, end)];
+  const until = from === to ? formatTime(end) : ` ${to}, ${formatTime(end)}`;
+  return `${from}, ${formatTime(start)}–${until}`;
+}
+
 /** The reverse of `toInputValue`; null if the text is not a real date. */
 export function fromInputValue(text: string): string | null {
   const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})$/.exec(text.trim());

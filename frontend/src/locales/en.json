@@ -56,7 +56,10 @@
     "free": "{{count}} free",
     "distance": "{{value}} m from the entrance",
     "noFree": "No free spots right now.",
-    "area": "Interactive parking map. The list view offers the same information as text."
+    "area": "Interactive parking map. The list view offers the same information as text.",
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
+    "empty": "No parking zones have been added yet."
   },
   "spot": {
     "title": "Spot {{code}}",
@@ -69,13 +72,65 @@
       "staff": "Staff",
       "ev": "Electric cars"
     },
-    "duration": "Book from now for",
+    "loginToBook": "Log in to book"
+  },
+  "booking": {
+    "date": "Date",
+    "startTime": "Start time",
+    "startNow": "Start now",
+    "duration": "Duration (hours)",
     "hours": "{{count}} h",
     "book": "Book",
-    "booking": "Booking…",
-    "booked": "Booked until {{time}}. Check in within 15 minutes.",
-    "loginToBook": "Log in to book",
-    "notFree": "This spot cannot be booked right now."
+    "sending": "Booking…",
+    "tryAgain": "Try this spot again",
+    "invalidStart": "Enter a date and a time.",
+    "minDuration": "A booking must last at least {{hours}} hours.",
+    "notFreeNow": "This spot is not free right now. You can choose a later time.",
+    "justBooked": "This spot was just booked.",
+    "searching": "Looking for the nearest free spot…",
+    "bookInstead": "Book {{spot}} instead",
+    "done": "Booked: {{period}}.",
+    "checkInBy": "Check in before {{time}}.",
+    "showMine": "My bookings"
+  },
+  "bookings": {
+    "active": "Current booking",
+    "history": "History",
+    "noActive": "You have no active booking.",
+    "noHistory": "No earlier bookings.",
+    "findSpot": "Find a spot",
+    "checkIn": "Check in",
+    "checkOut": "Check out",
+    "scan": "Scan QR code",
+    "opensAt": "Check-in opens at {{time}}.",
+    "extend": "Extend the booking",
+    "cancel": "Cancel booking",
+    "cancelQuestion": "Cancel this booking?",
+    "cancelYes": "Yes, cancel",
+    "cancelNo": "No, keep it",
+    "qrAlt": "QR code of the booking for spot {{spot}}",
+    "qrHint": "Scan it to check in.",
+    "status": {
+      "booked": "Booked",
+      "checked_in": "Checked in",
+      "checked_out": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    }
+  },
+  "scan": {
+    "title": "QR check-in",
+    "loginNeeded": "Log in to check in.",
+    "for": "Check in at spot {{spot}}",
+    "hint": "Point the camera at the QR code of the booking.",
+    "noCamera": "The camera is not available. Allow access to it in the browser settings and try again.",
+    "checking": "Checking…",
+    "again": "Scan again",
+    "simulate": "Simulate scan",
+    "simulateHint": "Mock mode: check in without a camera.",
+    "done": "You are checked in at spot {{spot}}.",
+    "already": "You have already checked in.",
+    "noBooking": "Book a spot first, then check in here."
   },
   "status": {
     "legend": "Spot status",
@@ -85,7 +140,6 @@
     "leaving_soon": "Leaving soon"
   },
   "pages": {
-    "bookings": "Your current booking and your parking history will appear here.",
     "forecast": "See how full the zones will be later today and how long a spot will stay free.",
     "algorithms": "How the assistant finds and recommends a spot, explained step by step.",
     "admin": "Tools for managing zones, spots and users will appear here.",
@@ -147,14 +201,18 @@
     "check_in_too_late": "The time to check in has passed.",
     "spot_occupied": "The previous driver is still at this spot.",
     "invalid_qr": "This QR code does not belong to the booking.",
-    "extend_conflict": "The spot is taken after your booking, so it cannot be extended."
+    "extend_conflict": "The spot is taken after your booking, so it cannot be extended.",
+    "no_free_spot": "No other spot is free for this time."
   },
   "notifications": {
     "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
     "actions": {
       "extend": "Extend",
       "release": "Release"
-    }
+    },
+    "title": "Notifications",
+    "unread": "Notifications, {{count}} unread",
+    "empty": "No notifications."
   },
   "notFound": {
     "title": "Page not found",

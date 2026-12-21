@@ -17,7 +17,14 @@ interface ErrorBody {
   params?: Record<string, unknown>;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** A request that changes something; `path` starts after /api. */
+export interface ApiCall {
+  method: 'POST' | 'DELETE';
+  path: string;
+  body?: unknown;
+}
+
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const { token, signOut } = useSessionStore.getState();
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -36,11 +43,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     const key = typeof error?.detail === 'string' ? error.detail : 'errors.request_failed';
     throw new ApiError(res.status, key, error?.params);
   }
-  return res.json() as Promise<T>;
+  return res;
 }
 
-export const apiGet = <T>(path: string) => request<T>('GET', path);
-export const apiPost = <T>(path: string, body: unknown) => request<T>('POST', path, body);
+const json = async <T>(response: Promise<Response>) => (await response).json() as Promise<T>;
+
+export const apiGet = <T>(path: string) => json<T>(send('GET', path));
+export const apiGetText = async (path: string) => (await send('GET', path)).text();
+export const apiPost = <T>(path: string, body: unknown) => json<T>(send('POST', path, body));
+export const apiCall = <T>({ method, path, body }: ApiCall) => json<T>(send(method, path, body));
 
 /** Text of any error in the current language. */
 export function errorText(t: TFunction, error: unknown): string {

@@ -9,7 +9,10 @@ import './i18n';
 import './index.css';
 import './stores/ui';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  // Offline requests must fail with a message instead of waiting silently.
+  defaultOptions: { queries: { networkMode: 'always' }, mutations: { networkMode: 'always' } },
+});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
