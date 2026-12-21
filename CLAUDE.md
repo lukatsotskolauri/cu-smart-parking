@@ -61,6 +61,9 @@ Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<mod
   `tests/test_rules.py`. Lock the user before the spot and the booking when a score may change.
 - **CSP and Minimax** (`ai/csp`, `ai/adversarial`) are generic solvers plus one parking model each. Their
   endpoints only plan or advise; they book nothing.
+- **Probability** (`ai/probability`): `naive_bayes` and `hmm` are generic; `chance` combines them. The mock data
+  contains the future of the demo clock, so predictions read the past only through `SpotHistory.as_of(now)`.
+  After changing a model, run `make evaluate` and compare the Brier score and the calibration error.
 
 ## 3. Status colors
 
@@ -80,7 +83,7 @@ use the pair together.
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
   app/api/          HTTP routers (mounted under /api) and the /ws/occupancy WebSocket
   app/core/         config (incl. booking rules), db, virtual clock, errors, JWT, Explanation model
-  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, background jobs
+  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, history, predictions, background jobs
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), generator.py, seed.py, source.py
@@ -97,4 +100,5 @@ docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT 
 - `make lint` / `make fmt`: runs ruff, eslint, tsc and prettier
 - `make seed`: **replaces all data** in the DB with the synthetic data set. The history covers
   2026-09-20 to 2026-12-19. In dev mode the virtual clock starts at 09:45 on the last workday in it
+- `make evaluate`: tests the predictions on the last two weeks of the seeded history (held out)
 - `make occupancy`: prints the occupancy of one weekday, overall and per zone

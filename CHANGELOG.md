@@ -1,5 +1,27 @@
 # Changelog
 
+## [Step 7] Probability: Bayes, HMM and leaving soon (2026-12-21)
+
+### Added
+- **`ai/probability`:** Naive Bayes with Laplace smoothing (will a taken spot become free within 15 or 30
+  minutes?) and an HMM per spot (free, occupied, leaving soon) with the forward algorithm and Viterbi.
+- **API:** `GET /api/predict/free-soon`, `GET /api/predict/chance`, `GET /api/predict/hmm`.
+- **"98% chance it will be free for you at 10:00"** in the spot panel and in the search result.
+- **"I am leaving soon"** (`POST /api/bookings/{id}/leaving-soon`, 5, 10, 15 or 20 minutes): the spot turns blue
+  with a countdown on every map. Pressing again changes the time; extending the booking takes it back.
+- **Algorithms page:** tabs for Bayes (calculator with the counts) and HMM (timeline of a spot).
+- **`make evaluate`:** accuracy and calibration on the last two weeks, which the models have not seen.
+
+### Changed
+- `/ws/occupancy` messages have a new field `leaving`: the expected time by spot id.
+
+### Good to know
+- The server trains when it starts, in the background, for about 10 seconds. The first prediction may wait for it.
+- If the driver of a parked car has a booking or pressed the button, the chance uses how punctual drivers were
+  in the past. On held-out weeks this was better than any mix with Bayes and the HMM, which are used otherwise.
+- HMM observations are reported once, when they happen. Repeating them in every step made it far too sure.
+- Bayes treats the conditions as independent. At unusual times it is too low even after the button was pressed.
+
 ## [Step 6] Rules, zone balancing and Minimax (2026-12-21)
 
 After pulling: run `make seed` to get varied trust scores (it **replaces all data**). Without it
