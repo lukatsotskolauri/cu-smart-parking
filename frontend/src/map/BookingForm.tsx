@@ -14,7 +14,7 @@ import {
 import { ApiError, errorText } from '../api/client';
 import { useVirtualClock } from '../api/health';
 import type { Spot } from '../api/parking';
-import { FiredRules } from '../components/FiredRules';
+import { ProofView } from '../components/ProofView';
 import { ErrorState, LoadingState } from '../components/States';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
 import { fromInputValue, toInputValue } from '../lib/time';
@@ -193,7 +193,7 @@ export function BookingForm({ spot, onBooked }: Props) {
         <div className="grid gap-1 text-sm">
           <ErrorState error={booking.error} />
           {booking.error instanceof ApiError && booking.error.decision && (
-            <FiredRules decision={booking.error.decision} />
+            <ProofView proof={booking.error.decision.proof} />
           )}
           {errorKey === 'errors.active_booking_exists' && (
             <Link to="/bookings" className="font-semibold text-accent underline">

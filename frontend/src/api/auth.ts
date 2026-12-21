@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useSessionStore, type Role, type User } from '../stores/session';
 import { apiGet, apiPost } from './client';
 
-export const useDevUsers = (role: Role | null, search: string) =>
+export const useDevUsers = (role: Role | null, search: string, enabled = true) =>
   useQuery({
     queryKey: ['dev-users', role, search],
     queryFn: () => {
@@ -10,6 +10,7 @@ export const useDevUsers = (role: Role | null, search: string) =>
       if (role) params.set('role', role);
       return apiGet<User[]>(`/auth/dev-users?${params}`);
     },
+    enabled,
     placeholderData: keepPreviousData,
     retry: 1,
   });

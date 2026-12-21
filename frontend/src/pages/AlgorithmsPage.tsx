@@ -4,16 +4,15 @@ import { useSearchParams } from 'react-router';
 import { BayesSection } from '../algorithms/BayesSection';
 import { CspSection } from '../algorithms/CspSection';
 import { HmmSection } from '../algorithms/HmmSection';
+import { KnowledgeSection } from '../algorithms/KnowledgeSection';
 import { MinimaxSection } from '../algorithms/MinimaxSection';
-import { RulesSection } from '../algorithms/RulesSection';
 import { PageShell } from '../components/PageShell';
 import { SimulatedData } from '../components/badges';
 import { SearchSection } from '../search/SearchSection';
 
-/** `isPersonal`: works with the driver's own request, not with the generated parking data. */
-const TOPICS: { id: string; Section: ComponentType; isPersonal?: boolean }[] = [
+const TOPICS: { id: string; Section: ComponentType }[] = [
   { id: 'search', Section: SearchSection },
-  { id: 'rules', Section: RulesSection, isPersonal: true },
+  { id: 'knowledge', Section: KnowledgeSection },
   { id: 'csp', Section: CspSection },
   { id: 'minimax', Section: MinimaxSection },
   { id: 'bayes', Section: BayesSection },
@@ -23,8 +22,7 @@ const TOPICS: { id: string; Section: ComponentType; isPersonal?: boolean }[] = [
 export function AlgorithmsPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const { id, Section, isPersonal } =
-    TOPICS.find((topic) => topic.id === params.get('topic')) ?? TOPICS[0];
+  const { id, Section } = TOPICS.find((topic) => topic.id === params.get('topic')) ?? TOPICS[0];
   return (
     <PageShell title={t('nav.algorithms')}>
       <div
@@ -47,7 +45,7 @@ export function AlgorithmsPage() {
       <div className="grid gap-1">
         <h2 className="text-lg font-bold">{t(`${id}.title`)}</h2>
         <p className="max-w-2xl text-sm text-fg-muted">{t(`${id}.intro`)}</p>
-        {!isPersonal && <SimulatedData />}
+        <SimulatedData />
       </div>
       <Section />
     </PageShell>

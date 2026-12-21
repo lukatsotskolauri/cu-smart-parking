@@ -10,6 +10,7 @@ const STATUS_PATHS: Record<SpotStatus, string> = {
 
 const TYPE_PATHS: Record<SpotType, string | null> = {
   regular: null,
+  vip: 'M4 18 3 7l5 4 4-7 4 7 5-4-1 11H4Z', // crown
   disabled: 'M10 4h.01M10 8v6h6l3 6M10 11h5M8 11.5a5 5 0 1 0 6 7', // wheelchair
   staff: 'M4 8h16v11H4V8Zm5 0V5h6v3M4 13h16', // briefcase
   ev: 'M13 3 5 14h6l-1 7 8-11h-6l1-7Z', // lightning

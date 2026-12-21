@@ -14,11 +14,33 @@ export interface RuleResult {
   explanation: Explanation;
 }
 
+/** A fact or a conclusion, in words and as a formula such as ¬VIPMember(user). */
+export interface Statement {
+  formula: string;
+  text: Explanation;
+}
+
+export interface ProofStep {
+  rule_id: string;
+  premises: Statement[];
+  conclusion: Statement;
+  explanation: Explanation;
+}
+
+export interface Proof {
+  facts: Statement[];
+  steps: ProofStep[];
+  /** For a permission: why each rule that could forbid it did not fire. */
+  not_fired: { rule_id: string; because: Statement }[];
+  conclusion: Statement;
+}
+
 /** How the booking rules were judged. */
 export interface Decision {
   allowed: boolean;
   explanation: Explanation;
   rules: RuleResult[];
+  proof: Proof;
 }
 
 /** An API error: `key` is an i18n key and `params` are the values for its text. */

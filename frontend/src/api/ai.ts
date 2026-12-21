@@ -1,31 +1,85 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { Role } from '../stores/session';
-import { apiGet, apiPost, type Decision, type Explanation } from './client';
+import {
+  apiGet,
+  apiPost,
+  type Decision,
+  type Explanation,
+  type Proof,
+  type ProofStep,
+  type Statement,
+} from './client';
 import type { SpotType } from './parking';
 
 const HOUR_MS = 3_600_000;
 
-// --- Rules ---
+// --- Knowledge base ---
 
-export interface RuleEvaluation {
-  trust_score: number;
-  decision: Decision;
-  trust_rules: { id: string; points: number; text: Explanation }[];
+export interface CanBookQuestion {
+  user_id: number;
+  spot_id: number;
+  /** What if the spot had another type or the driver was a member; null = as it really is. */
+  spot_type: SpotType | null;
+  is_vip_member: boolean | null;
 }
 
-/** What the rules say about a booking of the current user; asked again every few seconds. */
-export const useRuleEvaluation = (spotType: SpotType, hoursAhead: number, getNow: () => Date) =>
+export interface CanBookAnswer {
+  decision: Decision;
+  facts: Statement[];
+  /** All rules that fired, in that order. */
+  fired: ProofStep[];
+  model_check: {
+    answer: boolean | null;
+    agrees: boolean;
+    propositions: number;
+    visited: number;
+    models: number;
+  };
+  spot_is_free: boolean;
+}
+
+/** Can this user book this spot for an hour? Asked again every few seconds. */
+export const useCanBook = (question: CanBookQuestion, hoursAhead: number, getNow: () => Date) =>
   useQuery({
-    queryKey: ['me', 'rules', spotType, hoursAhead],
+    queryKey: ['me', 'can-book', question, hoursAhead],
     queryFn: () => {
       const start = getNow().getTime() + hoursAhead * HOUR_MS;
-      return apiPost<RuleEvaluation>('/rules/evaluate', {
-        spot_type: spotType,
+      return apiPost<CanBookAnswer>('/knowledge/can-book', {
+        ...question,
         start: new Date(start).toISOString(),
         end: new Date(start + HOUR_MS).toISOString(),
       });
     },
+    placeholderData: keepPreviousData,
     refetchInterval: 5_000,
+    retry: 1,
+  });
+
+export interface TrustQuestion {
+  event: 'no_show' | 'cancel' | 'enter';
+  minutes: number;
+}
+
+/** What a behaviour would do to the trust score of the current user. */
+export const useTrustProof = ({ event, minutes }: TrustQuestion) =>
+  useQuery({
+    queryKey: ['me', 'trust-proof', event, minutes],
+    queryFn: () =>
+      apiGet<{ before: number; after: number; proofs: Proof[] }>(
+        `/knowledge/trust?event=${event}&minutes=${minutes}`,
+      ),
+    retry: 1,
+  });
+
+export interface KnownRulesData {
+  rules: { id: string; formula: string; text: Explanation; points: number | null }[];
+  parameters: Record<string, string>;
+}
+
+export const useKnownRules = () =>
+  useQuery({
+    queryKey: ['known-rules'],
+    queryFn: () => apiGet<KnownRulesData>('/knowledge/rules'),
     retry: 1,
   });
 

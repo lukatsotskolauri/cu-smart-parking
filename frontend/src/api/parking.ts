@@ -1,7 +1,7 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { apiGet } from './client';
 
-export type SpotType = 'regular' | 'disabled' | 'staff' | 'ev';
+export type SpotType = 'regular' | 'vip' | 'disabled' | 'staff' | 'ev';
 export type SpotStatus = 'free' | 'booked' | 'occupied' | 'leaving_soon';
 
 /** Coordinates are meters; y grows downwards. */
