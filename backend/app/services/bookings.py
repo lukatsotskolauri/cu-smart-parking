@@ -1,6 +1,6 @@
 """Booking life cycle: book, check in, extend, check out, cancel.
 
-Locking: every change first locks the spot row and then the booking row, so requests for one
+Locking: every change locks the user, then the spot, then the booking, so requests for one
 spot run one after another and cannot deadlock. The exclusion constraint in the database
 remains the final authority on double bookings.
 """
@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.ai.logic import decide_booking
 from app.core.clock import VirtualClock
 from app.core.config import Settings
 from app.core.errors import AppError, ErrorKey
@@ -28,19 +29,9 @@ from app.models import (
     Event,
     EventType,
     Spot,
-    SpotType,
     User,
-    UserRole,
 )
-
-#: Who may book which spots. EV spots are open to everyone for now, because we do not know
-#: which users drive an electric car.
-ALLOWED_SPOT_TYPES: dict[UserRole, frozenset[SpotType]] = {
-    UserRole.STUDENT: frozenset({SpotType.REGULAR, SpotType.EV}),
-    UserRole.STAFF: frozenset({SpotType.REGULAR, SpotType.EV, SpotType.STAFF}),
-    UserRole.DISABLED: frozenset({SpotType.REGULAR, SpotType.EV, SpotType.DISABLED}),
-    UserRole.ADMIN: frozenset({SpotType.REGULAR, SpotType.EV, SpotType.STAFF}),
-}
+from app.services.rules import apply_trust_rules, booking_facts
 
 
 def add_event(
@@ -122,20 +113,16 @@ class BookingService:
         self._check_duration(start, end)
 
         available = self._ask_source(spot_id, start, end)
-        # Serialises requests of one user, so parallel ones cannot both pass the check below.
-        self.session.execute(
-            select(User.id).where(User.id == user.id).with_for_update(key_share=True)
-        )
+        # Serialises requests of one user, so parallel ones cannot both pass the rules below.
+        user = self._lock_user(user.id)
         spot = self._lock_spot(spot_id)
         if spot is None or not spot.is_active:
             raise AppError(404, ErrorKey.SPOT_NOT_FOUND)
-        if spot.type not in ALLOWED_SPOT_TYPES[user.role]:
-            raise AppError(403, ErrorKey.SPOT_TYPE_NOT_ALLOWED)
-        has_live_booking = select(Booking.id).where(
-            Booking.user_id == user.id, Booking.status.in_(LIVE_STATUSES)
-        )
-        if self.session.scalar(has_live_booking.limit(1)) is not None:
-            raise AppError(409, ErrorKey.ACTIVE_BOOKING_EXISTS)
+        facts = booking_facts(self.session, user, spot.type, start, end, now, self.settings)
+        decision, denied = decide_booking(facts)
+        if denied:
+            params = {name: facts.params[name] for name in denied.params}
+            raise AppError(denied.status, denied.key, decision=decision, **params)
         if not available:
             raise AppError(409, ErrorKey.SPOT_TAKEN)
 
@@ -156,7 +143,7 @@ class BookingService:
         booking = self._lock(self.get_own(user, booking_id))
         self._require_status(booking, BookingStatus.BOOKED)
         booking.status = BookingStatus.CANCELLED
-        add_event(self.session, EventType.CANCEL, booking, self.clock.now())
+        self._add_judged_event(EventType.CANCEL, booking, self.clock.now())
         self.session.commit()
         return booking
 
@@ -195,6 +182,8 @@ class BookingService:
             finish(self.session, other, now, auto=True)
         self.session.flush()
 
+        # Before the start moves to the check-in time.
+        self._add_judged_event(EventType.ENTER, booking, now)
         booking.status = BookingStatus.CHECKED_IN
         booking.checked_in_at = now
         booking.check_in_method = method
@@ -203,9 +192,7 @@ class BookingService:
             # constraint refuses the earlier start.
             booking.period = Range(now, end, bounds="[)")
         with self._overlap_means(ErrorKey.SPOT_OCCUPIED):
-            self.session.flush()
-        add_event(self.session, EventType.ENTER, booking, now)
-        self.session.commit()
+            self.session.commit()
         return booking
 
     def check_out(self, user: User, booking_id: int) -> Booking:
@@ -260,13 +247,28 @@ class BookingService:
         self.session.commit()
         return self.source.is_spot_available(spot_id, start, end)
 
+    def _add_judged_event(self, kind: EventType, booking: Booking, when: datetime) -> None:
+        """An event that counts for the trust score of the driver."""
+        user = self.session.get_one(User, booking.user_id)
+        change = apply_trust_rules(user, booking, kind, when, self.settings)
+        add_event(self.session, kind, booking, when, trust_change=change)
+
+    def _lock_user(self, user_id: int) -> User:
+        return self.session.scalars(
+            select(User)
+            .where(User.id == user_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        ).one()
+
     def _lock_spot(self, spot_id: int) -> Spot | None:
         return self.session.scalar(
             select(Spot).where(Spot.id == spot_id).with_for_update(key_share=True)
         )
 
     def _lock(self, booking: Booking) -> Booking:
-        """Lock the spot and the booking, and reload the booking's current state."""
+        """Lock the user, the spot and the booking, and reload their current state."""
+        self._lock_user(booking.user_id)
         self._lock_spot(booking.spot_id)
         return self.session.scalars(
             select(Booking)

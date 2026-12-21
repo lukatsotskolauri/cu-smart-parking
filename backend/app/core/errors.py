@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SerializeAsAny
 from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
 
@@ -34,6 +34,8 @@ class ErrorKey(StrEnum):
     MAX_DURATION = "errors.max_duration"
     ACTIVE_BOOKING_EXISTS = "errors.active_booking_exists"
     SPOT_TYPE_NOT_ALLOWED = "errors.spot_type_not_allowed"
+    DAILY_LIMIT = "errors.daily_limit"
+    LOW_TRUST_IN_PEAK = "errors.low_trust_in_peak"
     SPOT_TAKEN = "errors.spot_taken"
     BOOKING_WRONG_STATUS = "errors.booking_wrong_status"
     CHECK_IN_TOO_EARLY = "errors.check_in_too_early"
@@ -50,14 +52,20 @@ class ErrorKey(StrEnum):
 class ErrorResponse(BaseModel):
     detail: ErrorKey = Field(description="i18n key of the message")
     params: dict[str, Any] = Field(default_factory=dict, description="Values for the message")
+    decision: SerializeAsAny[BaseModel] | None = Field(
+        None, description="How the booking rules were judged, if one of them forbids this"
+    )
 
 
 class AppError(Exception):
-    def __init__(self, status: int, key: ErrorKey, **params: Any) -> None:
+    def __init__(
+        self, status: int, key: ErrorKey, *, decision: BaseModel | None = None, **params: Any
+    ) -> None:
         super().__init__(key.value)
         self.status = status
         self.key = key
         self.params = params
+        self.decision = decision
 
 
 def error_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -66,9 +74,14 @@ def error_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
 
 
 def _response(
-    status: int, key: ErrorKey, params: dict[str, Any], headers: Any = None
+    status: int,
+    key: ErrorKey,
+    params: dict[str, Any],
+    headers: Any = None,
+    decision: BaseModel | None = None,
 ) -> JSONResponse:
-    body = ErrorResponse(detail=key, params=params).model_dump(mode="json")
+    error = ErrorResponse(detail=key, params=params, decision=decision)
+    body = error.model_dump(mode="json", exclude_none=True)
     return JSONResponse(body, status_code=status, headers=headers)
 
 
@@ -76,7 +89,7 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error(_: Request, exc: AppError) -> JSONResponse:
         headers = {"WWW-Authenticate": "Bearer"} if exc.status == 401 else None
-        return _response(exc.status, exc.key, exc.params, headers)
+        return _response(exc.status, exc.key, exc.params, headers, exc.decision)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:

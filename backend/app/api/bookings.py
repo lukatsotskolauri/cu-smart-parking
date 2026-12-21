@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.logic import FREE_CANCEL_MINUTES
 from app.core.clock import VirtualClock, get_clock
 from app.core.config import Settings, get_settings
 from app.core.db import get_session
@@ -55,6 +56,7 @@ class BookingRules(BaseModel):
     max_hours: int
     start_tolerance_minutes: int
     check_in_early_minutes: int
+    free_cancel_minutes: int = Field(description="A later cancellation costs trust points")
 
 
 class QrTokenOut(BaseModel):
@@ -114,6 +116,7 @@ def booking_rules(settings: Annotated[Settings, Depends(get_settings)]) -> Booki
         max_hours=settings.booking_max_hours,
         start_tolerance_minutes=settings.booking_start_tolerance_minutes,
         check_in_early_minutes=settings.check_in_early_minutes,
+        free_cancel_minutes=FREE_CANCEL_MINUTES,
     )
 
 

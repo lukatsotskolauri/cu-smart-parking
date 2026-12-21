@@ -1,3 +1,4 @@
+from datetime import time
 from functools import lru_cache
 from typing import Literal, Self
 
@@ -29,6 +30,10 @@ class Settings(BaseSettings):
 
     # --- Booking rules ---
     booking_max_hours: int = 6
+    booking_max_per_day: int = Field(3, ge=1)
+    #: Peak hours on workdays: low trust scores are restricted, high ones pick first.
+    peak_start: time = time(9, 0)
+    peak_end: time = time(13, 0)
     #: A start this far in the past still counts as "now" (slow networks, fast demo clocks).
     booking_start_tolerance_minutes: int = 1
     check_in_early_minutes: int = 15
@@ -48,6 +53,10 @@ class Settings(BaseSettings):
     #: meter in a completely full zone costs as much as two on a free road.
     search_congestion_weight: float = Field(0.5, ge=0)
 
+    # --- Zone balancing ---
+    #: No zone is filled above this share while another zone has space.
+    zone_load_limit: float = Field(0.9, gt=0, le=1)
+
     # --- Live updates (/ws/occupancy), in real seconds ---
     #: How often the spot statuses are compared while somebody watches the map.
     live_interval_seconds: float = 0.4
@@ -60,6 +69,8 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET must be set when APP_ENV is not 'dev'")
         if not 0 < self.check_in_reminder_minutes < self.no_show_grace_minutes:
             raise ValueError("CHECK_IN_REMINDER_MINUTES must be between 0 and the grace period")
+        if self.peak_end <= self.peak_start:
+            raise ValueError("PEAK_END must be after PEAK_START")
         return self
 
     @property

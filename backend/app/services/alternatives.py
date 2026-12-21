@@ -1,5 +1,6 @@
 """Which spots can be booked, and the nearest one instead of a spot that is taken."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from math import hypot
@@ -8,11 +9,11 @@ from sqlalchemy import exists, select
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.orm import Session
 
+from app.ai.logic import allowed_spot_types
 from app.core.errors import AppError, ErrorKey
 from app.core.explanation import Explanation
 from app.datasources import DataSource, SpotStatus
-from app.models import LIVE_STATUSES, Booking, Spot, User, UserRole
-from app.services.bookings import ALLOWED_SPOT_TYPES
+from app.models import LIVE_STATUSES, Booking, Spot, SpotType, User, UserRole
 
 
 @dataclass(frozen=True)
@@ -26,14 +27,23 @@ def bookable_spots(
     session: Session, source: DataSource, role: UserRole, start: datetime, end: datetime
 ) -> list[Spot]:
     """Spots that are free at ``start`` and that this role may book for all of [start, end)."""
+    return open_spots(session, source, allowed_spot_types(role), start, end)
+
+
+def open_spots(
+    session: Session,
+    source: DataSource,
+    types: Collection[SpotType],
+    start: datetime,
+    end: datetime,
+) -> list[Spot]:
+    """Spots of these types that are free at ``start`` and stay free for all of [start, end)."""
     booked = exists().where(
         Booking.spot_id == Spot.id,
         Booking.status.in_(LIVE_STATUSES),
         Booking.period.op("&&")(Range(start, end, bounds="[)")),
     )
-    spots = session.scalars(
-        select(Spot).where(Spot.is_active, Spot.type.in_(ALLOWED_SPOT_TYPES[role]), ~booked)
-    ).all()
+    spots = session.scalars(select(Spot).where(Spot.is_active, Spot.type.in_(types), ~booked)).all()
     # End our transaction: the source may need a database connection of its own.
     session.commit()
 

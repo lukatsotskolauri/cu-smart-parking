@@ -16,8 +16,16 @@ from sqlalchemy.orm import Session
 from app.core.clock import get_clock
 from app.core.config import Settings, get_settings
 from app.core.db import SessionLocal
-from app.models import Booking, BookingStatus, EventType, Notification, NotificationType
+from app.models import (
+    Booking,
+    BookingStatus,
+    EventType,
+    Notification,
+    NotificationType,
+    User,
+)
 from app.services.bookings import add_event, finish
+from app.services.rules import apply_trust_rules
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +45,19 @@ def run_due_jobs(session: Session, now: datetime, settings: Settings) -> JobRepo
         query = select(Booking).where(Booking.status == status, *conditions)
         return list(session.scalars(query.with_for_update(skip_locked=True)))
 
-    no_shows = lock_due(BookingStatus.BOOKED, Booking.check_in_deadline <= now)
-    for booking in no_shows:
+    # The driver is locked too, because a no-show changes their trust score.
+    no_shows = session.execute(
+        select(Booking, User)
+        .join(User, User.id == Booking.user_id)
+        .where(Booking.status == BookingStatus.BOOKED, Booking.check_in_deadline <= now)
+        .with_for_update(of=[Booking, User], skip_locked=True, key_share=True)
+        .execution_options(populate_existing=True)
+    ).all()
+    for booking, user in no_shows:
+        deadline = booking.check_in_deadline
         booking.status = BookingStatus.NO_SHOW
-        add_event(session, EventType.NO_SHOW, booking, booking.check_in_deadline)
+        change = apply_trust_rules(user, booking, EventType.NO_SHOW, deadline, settings)
+        add_event(session, EventType.NO_SHOW, booking, deadline, trust_change=change)
     session.flush()
 
     notice = timedelta(minutes=settings.no_show_grace_minutes - settings.check_in_reminder_minutes)
