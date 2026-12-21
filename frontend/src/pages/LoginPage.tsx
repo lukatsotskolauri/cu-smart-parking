@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { useDevLogin, useDevUsers } from '../api/auth';
 import { ErrorState, LoadingState } from '../components/States';
+import { SimulatedBadge } from '../components/badges';
 import type { Role } from '../stores/session';
 
 const ROLES: (Role | null)[] = [null, 'student', 'staff', 'disabled', 'admin'];
@@ -19,7 +20,10 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
-      <h1 className="text-xl font-bold">{t('auth.chooseUser')}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-xl font-bold">{t('auth.chooseUser')}</h1>
+        <SimulatedBadge />
+      </div>
       <p className="mb-4 text-sm text-fg-muted">{t('auth.devHint')}</p>
 
       <div role="group" aria-label={t('auth.roleFilter')} className="mb-3 flex flex-wrap gap-2">

@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Booking } from '../api/bookings';
+import { useIsMockData } from '../api/health';
 import { useLiveStatuses } from '../api/live';
 import { useAllSpots, useZones } from '../api/parking';
 import { useBestSpot, useRoadGraph, type Wish } from '../api/search';
 import { Icon } from '../components/Icon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON } from '../components/buttons';
 import { Legend } from '../map/Legend';
 import { MapCanvas } from '../map/MapCanvas';
@@ -22,6 +24,7 @@ const VIEWS = [
 export function MapPage() {
   const { t } = useTranslation();
   const live = useLiveStatuses();
+  const isMockData = useIsMockData();
   const zones = useZones(live !== null);
   const {
     zoneSpots,
@@ -69,6 +72,11 @@ export function MapPage() {
                   />
                   {t(live ? 'map.live' : 'map.reconnecting')}
                 </span>
+                {isMockData && (
+                  <span title={t('simulated.data')}>
+                    <SimulatedBadge />
+                  </span>
+                )}
               </p>
             )}
           </div>

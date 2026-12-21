@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { errorText } from '../api/client';
 import { useSetClock, useVirtualClock, type ClockUpdate } from '../api/health';
 import { formatDay, formatTime, fromInputValue, toInputValue } from '../lib/time';
+import { SimulatedBadge } from './badges';
 import { Icon } from './Icon';
 import { Popover } from './Popover';
 
@@ -62,7 +63,10 @@ function ClockControls() {
   return (
     <div className="grid gap-4 text-sm">
       <div>
-        <h2 className="text-base font-bold">{t('clock.title')}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-base font-bold">{t('clock.title')}</h2>
+          <SimulatedBadge />
+        </div>
         {now && (
           <p className="font-semibold tabular-nums">
             {formatDay(t, now)}, {formatTime(now)}

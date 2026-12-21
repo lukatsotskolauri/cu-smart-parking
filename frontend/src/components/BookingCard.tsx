@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
   bookingCalls,
+  isSimulated,
   useBookingAction,
   useBookingBusy,
   useBookingRules,
@@ -12,6 +13,7 @@ import {
 import { useVirtualClock } from '../api/health';
 import { formatPeriod, formatTime } from '../lib/time';
 import { STATUS_STYLE } from '../map/status';
+import { SimulatedBadge } from './badges';
 import { Countdown } from './Countdown';
 import { Icon } from './Icon';
 import { ErrorState, LoadingState } from './States';
@@ -45,6 +47,7 @@ export function BookingCard({ booking }: { booking: Booking }) {
                 t(`bookings.status.${booking.status}`)
               )}
             </span>
+            {isSimulated(booking) && <SimulatedBadge />}
           </div>
           <p className="font-semibold tabular-nums">
             {formatPeriod(t, new Date(booking.start), new Date(booking.end))}

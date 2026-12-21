@@ -7,11 +7,13 @@ import { HmmSection } from '../algorithms/HmmSection';
 import { MinimaxSection } from '../algorithms/MinimaxSection';
 import { RulesSection } from '../algorithms/RulesSection';
 import { PageShell } from '../components/PageShell';
+import { SimulatedData } from '../components/badges';
 import { SearchSection } from '../search/SearchSection';
 
-const TOPICS: { id: string; Section: ComponentType }[] = [
+/** `isPersonal`: works with the driver's own request, not with the generated parking data. */
+const TOPICS: { id: string; Section: ComponentType; isPersonal?: boolean }[] = [
   { id: 'search', Section: SearchSection },
-  { id: 'rules', Section: RulesSection },
+  { id: 'rules', Section: RulesSection, isPersonal: true },
   { id: 'csp', Section: CspSection },
   { id: 'minimax', Section: MinimaxSection },
   { id: 'bayes', Section: BayesSection },
@@ -21,7 +23,8 @@ const TOPICS: { id: string; Section: ComponentType }[] = [
 export function AlgorithmsPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const { id, Section } = TOPICS.find((topic) => topic.id === params.get('topic')) ?? TOPICS[0];
+  const { id, Section, isPersonal } =
+    TOPICS.find((topic) => topic.id === params.get('topic')) ?? TOPICS[0];
   return (
     <PageShell title={t('nav.algorithms')}>
       <div
@@ -41,9 +44,10 @@ export function AlgorithmsPage() {
           </button>
         ))}
       </div>
-      <div>
+      <div className="grid gap-1">
         <h2 className="text-lg font-bold">{t(`${id}.title`)}</h2>
         <p className="max-w-2xl text-sm text-fg-muted">{t(`${id}.intro`)}</p>
+        {!isPersonal && <SimulatedData />}
       </div>
       <Section />
     </PageShell>

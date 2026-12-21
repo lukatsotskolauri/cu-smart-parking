@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { isActive, useBookingBusy, useMyBookings, useScanCheckIn } from '../api/bookings';
-import { useHealth } from '../api/health';
+import { useIsMockData } from '../api/health';
 import { PageShell } from '../components/PageShell';
 import { QrCamera } from '../components/QrCamera';
 import { EmptyState, ErrorState, LoadingState, LoginNeeded } from '../components/States';
+import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
 import { useSessionStore } from '../stores/session';
 
@@ -21,7 +22,7 @@ export function ScanPage() {
 function Scanner() {
   const { t } = useTranslation();
   const { data: bookings, error, refetch } = useMyBookings();
-  const isMock = useHealth().data?.data_source === 'mock';
+  const isMock = useIsMockData();
   const checkIn = useScanCheckIn();
   const isBusy = useBookingBusy();
   const booking = bookings?.find((b) => b.status === 'booked');
@@ -81,6 +82,7 @@ function Scanner() {
       )}
       {isMock && (
         <div className="grid justify-items-center gap-1 border-t border-line pt-4 text-center">
+          <SimulatedBadge />
           <button
             type="button"
             disabled={isBusy}

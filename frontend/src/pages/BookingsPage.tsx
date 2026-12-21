@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { isActive, useMyBookings, type Booking } from '../api/bookings';
+import { isActive, isSimulated, useMyBookings, type Booking } from '../api/bookings';
 import { BookingCard } from '../components/BookingCard';
 import { PageShell } from '../components/PageShell';
 import { EmptyState, ErrorState, LoadingState, LoginNeeded } from '../components/States';
+import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON } from '../components/buttons';
 import { formatPeriod } from '../lib/time';
 import { useSessionStore } from '../stores/session';
@@ -64,8 +65,11 @@ function HistoryRow({ booking: b }: { booking: Booking }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
       <span className="font-semibold">{t('spot.title', { code: b.spot_code })}</span>
-      <span className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold text-fg-muted">
-        {t(`bookings.status.${b.status}`)}
+      <span className="flex items-center gap-2">
+        {isSimulated(b) && <SimulatedBadge />}
+        <span className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold text-fg-muted">
+          {t(`bookings.status.${b.status}`)}
+        </span>
       </span>
       <span className="w-full text-sm text-fg-muted tabular-nums">{formatPeriod(t, from, to)}</span>
     </li>

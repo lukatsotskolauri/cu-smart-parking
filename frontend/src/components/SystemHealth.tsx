@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useHealth } from '../api/health';
 import { formatDay, formatTime } from '../lib/time';
+import { SimulatedBadge } from './badges';
 import { ErrorState, LoadingState } from './States';
 
 export function SystemHealth() {
@@ -34,10 +35,13 @@ export function SystemHealth() {
           <dt className="text-fg-muted">{t('health.database')}</dt>
           <dd>{value(data.database)}</dd>
           <dt className="text-fg-muted">{t('health.dataSource')}</dt>
-          <dd>{value(data.data_source)}</dd>
+          <dd>
+            {value(data.data_source)} {data.data_source === 'mock' && <SimulatedBadge />}
+          </dd>
           <dt className="text-fg-muted">{t('health.time')}</dt>
           <dd>
-            {formatDay(t, new Date(data.virtual_time))}, {formatTime(new Date(data.virtual_time))}
+            {formatDay(t, new Date(data.virtual_time))}, {formatTime(new Date(data.virtual_time))}{' '}
+            {data.dev_mode && <SimulatedBadge />}
           </dd>
           <dt className="text-fg-muted">{t('health.timezone')}</dt>
           <dd>{data.timezone}</dd>
