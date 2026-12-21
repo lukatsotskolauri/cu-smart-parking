@@ -20,7 +20,7 @@ The course requires all of them. Every AI feature belongs to **exactly one** are
 | Area (docstring tag) | UI key | Content | Module in `backend/app/ai` |
 |---|---|---|---|
 | Search | `search` | BFS, DFS, Greedy best-first, A*, Minimax / Alpha-Beta | `search`, `adversarial` |
-| Knowledge | `knowledge` | knowledge representation, knowledge base: facts and rules | `logic` |
+| Knowledge | `knowledge` | knowledge representation, knowledge base: facts and rules, forward chaining, model checking | `knowledge` (`logic`: old names) |
 | Uncertainty | `uncertainty` | Bayes, HMM | `probability` |
 | Optimization | `optimization` | CSP, zone balancing | `csp` |
 | Machine Learning | `machine_learning` | regression, clustering | `ml` (not built yet) |
@@ -53,8 +53,8 @@ within that time.
   sees it: payment, simulated QR scan, mock OCR fallback, simulation engine, mock data source, demo login, virtual
   clock. Features that really work, such as the algorithms and scanning with the camera, have **no** badge. If real
   work uses simulated data, say so next to the badge (`SimulatedData`).
-- **Spot types:** `regular | vip | disabled | staff | ev`. `vip` is required but not built yet: it needs a
-  migration, a booking rule, generated spots, an icon and texts.
+- **Spot types:** `regular | vip | disabled | staff | ev`. Only users with `is_vip_member` may book `vip` spots. The
+  mock data has no VIP spots and no members yet.
 - **Every new piece of logic gets pytest tests** (`backend/tests`).
 - **Virtual clock:** all time-dependent logic uses `app.core.clock.get_clock().now()` (or the
   `get_clock` FastAPI dependency), **never `datetime.now()`** directly. It supports freezing,
@@ -72,9 +72,12 @@ within that time.
   `ErrorState` (`src/components/States.tsx`) on every screen.
 - **Spot search:** `ai/search` is pure Python; `app/services/spot_search.py` builds the graph and the goals.
   Costs may only add to the length of a road, otherwise A* is no longer optimal.
-- **Booking and trust rules** are tables in `ai/logic` (`BOOKING_RULES`, `TRUST_RULES`), never `if`s in the
-  services. Spot types per role come from `allowed_spot_types()`. A new rule needs its own cases in
-  `tests/test_rules.py`. Lock the user before the spot and the booking when a score may change.
+- **Knowledge base** (`ai/knowledge`): booking and trust rules are logical implications in `rules.json`, never
+  `if`s in the services. A new predicate needs words (ka/en) there, and its facts come from `parking.py`. A rule that
+  forbids a booking concludes `¬CanBook(user, spot)` and has an `error`. New rules need cases in
+  `tests/test_knowledge.py`. Decisions carry a `proof`; show it with `ProofView`. Spot types of a driver come from
+  `bookable_types()`. Lock the user before the spot and the booking when a score may change.
+- **`ai/logic`** only keeps the old names for `tests/test_rules.py`; do not import it in new code.
 - **CSP and Minimax** (`ai/csp`, `ai/adversarial`) are generic solvers plus one parking model each. Their
   endpoints only plan or advise; they book nothing.
 - **Probability** (`ai/probability`): `naive_bayes` and `hmm` are generic; `chance` combines them. The mock data
@@ -104,9 +107,10 @@ backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (manag
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), generator.py, seed.py, source.py
   scripts/          small command-line reports
-  app/ai/           search, logic, csp, adversarial, probability, ml, nlp, vision
+  app/ai/           search, knowledge, logic, csp, adversarial, probability, ml, nlp, vision
   alembic/          migrations (0001 enables btree_gist, 0002 creates the tables, 0003 adds
-                    deadlines and notifications, 0004 adds the read state)
+                    deadlines and notifications, 0004 adds the read state, 0005 adds VIP spots
+                    and members)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```

@@ -1,5 +1,30 @@
 # Changelog
 
+## [Step 6.1] Knowledge base (2026-12-21)
+
+After pulling: run `make migrate` (or `make dev`), because users have a new column.
+
+### Added
+- **`ai/knowledge`:** facts and rules as logical implications, for example
+  `LowTrust(user) ∧ Peak(time) → MaxAdvance(user, 1h)`. The rules, their limits and all words (ka/en) are data in
+  `rules.json`; the file is checked when it is loaded.
+- **Two inference engines, written from scratch:** forward chaining, and propositional model checking for "can user X
+  book spot Y at time T?". Tests compare them for every combination of facts and on random rules.
+- **Proofs:** every decision says which facts and rules led to it. A permission says why no rule forbids it.
+- **API:** `POST /api/knowledge/can-book`, `GET /api/knowledge/trust`, `GET /api/knowledge/rules`.
+- **VIP:** spot type `vip`, `users.is_vip_member` and the rule that only members can book VIP spots (migration 0005).
+- **Algorithms page:** the tab "Knowledge base" replaces "Rules": facts, fired rules in order, conclusion.
+
+### Changed
+- The rules engine of step 6 is gone; the trust rules moved to the knowledge base too. `/api/rules/evaluate` and the
+  403/409 answers to bookings are the same, plus `proof` and the VIP rule. A denied booking shows the proof.
+
+### Good to know
+- Whether a spot is free is not a rule; the page says it separately.
+- Model checking needs the closed-world assumption: a conclusion is true only if a rule gives a reason for it.
+- The mock data has no VIP spots or members yet. The "What if" fields on the page show the rule.
+- `ai/logic` still offers the old names, so that the tests of step 6 run unchanged.
+
 ## [Step 1.2] Official course requirements (2026-12-21)
 
 Numbered 1.2 because it extends the project rules of step 1; it was made after step 7.
