@@ -1,4 +1,4 @@
-"""The nearest spot that can be booked instead of one that is taken."""
+"""Which spots can be booked, and the nearest one instead of a spot that is taken."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError, ErrorKey
 from app.core.explanation import Explanation
 from app.datasources import DataSource, SpotStatus
-from app.models import LIVE_STATUSES, Booking, Spot, User
+from app.models import LIVE_STATUSES, Booking, Spot, User, UserRole
 from app.services.bookings import ALLOWED_SPOT_TYPES
 
 
@@ -22,25 +22,17 @@ class Alternative:
     explanation: Explanation
 
 
-def nearest_free_spot(
-    session: Session, source: DataSource, user: User, spot_id: int, start: datetime, end: datetime
-) -> Alternative:
-    """Straight-line distance; only spots this user may book for the whole period."""
-    wanted = session.get(Spot, spot_id)
-    if wanted is None:
-        raise AppError(404, ErrorKey.SPOT_NOT_FOUND)
+def bookable_spots(
+    session: Session, source: DataSource, role: UserRole, start: datetime, end: datetime
+) -> list[Spot]:
+    """Spots that are free at ``start`` and that this role may book for all of [start, end)."""
     booked = exists().where(
         Booking.spot_id == Spot.id,
         Booking.status.in_(LIVE_STATUSES),
         Booking.period.op("&&")(Range(start, end, bounds="[)")),
     )
     spots = session.scalars(
-        select(Spot).where(
-            Spot.is_active,
-            Spot.id != spot_id,
-            Spot.type.in_(ALLOWED_SPOT_TYPES[user.role]),
-            ~booked,
-        )
+        select(Spot).where(Spot.is_active, Spot.type.in_(ALLOWED_SPOT_TYPES[role]), ~booked)
     ).all()
     # End our transaction: the source may need a database connection of its own.
     session.commit()
@@ -52,7 +44,19 @@ def nearest_free_spot(
     available = source.find_available_spots(
         [s.id for s in spots if s.id in free_at_start], start, end
     )
-    candidates = [s for s in spots if s.id in available]
+    return [s for s in spots if s.id in available]
+
+
+def nearest_free_spot(
+    session: Session, source: DataSource, user: User, spot_id: int, start: datetime, end: datetime
+) -> Alternative:
+    """Straight-line distance; only spots this user may book for the whole period."""
+    wanted = session.get(Spot, spot_id)
+    if wanted is None:
+        raise AppError(404, ErrorKey.SPOT_NOT_FOUND)
+    candidates = [
+        s for s in bookable_spots(session, source, user.role, start, end) if s.id != spot_id
+    ]
     if not candidates:
         raise AppError(404, ErrorKey.NO_FREE_SPOT)
 

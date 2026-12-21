@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_JWT_SECRET = "dev-only-secret-change-me-in-production"
@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     auto_check_out_minutes: int = 15
     #: How often the background jobs look at the virtual clock, in real seconds.
     job_interval_seconds: float = 1.0
+
+    # --- Spot search ---
+    #: How much busy zones count against a route (0 = only the distance matters). With 1, a
+    #: meter in a completely full zone costs as much as two on a free road.
+    search_congestion_weight: float = Field(0.5, ge=0)
 
     # --- Live updates (/ws/occupancy), in real seconds ---
     #: How often the spot statuses are compared while somebody watches the map.

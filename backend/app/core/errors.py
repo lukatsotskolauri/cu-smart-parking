@@ -42,6 +42,9 @@ class ErrorKey(StrEnum):
     INVALID_QR = "errors.invalid_qr"
     EXTEND_CONFLICT = "errors.extend_conflict"
     NO_FREE_SPOT = "errors.no_free_spot"
+    # Search
+    ENTRANCE_NOT_FOUND = "errors.entrance_not_found"
+    NO_MATCHING_SPOT = "errors.no_matching_spot"
 
 
 class ErrorResponse(BaseModel):
