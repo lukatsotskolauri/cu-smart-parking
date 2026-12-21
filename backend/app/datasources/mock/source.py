@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, String, and_, case, cast, exists, func, or_, select, true
@@ -38,7 +39,9 @@ class MockDataSource(DataSource):
     def get_demo_start(self) -> datetime:
         return DEFAULT_CONFIG.demo_start
 
-    def is_spot_available(self, spot_id: int, start: datetime, end: datetime) -> bool:
+    def find_available_spots(
+        self, spot_ids: Collection[int], start: datetime, end: datetime
+    ) -> set[int]:
         """Simulated cars do not know about app bookings, so look ahead in their history.
 
         A spot that ``get_current_occupancy`` shows as taken at some moment in [start, end)
@@ -48,39 +51,38 @@ class MockDataSource(DataSource):
             cast(Booking.id, String) == Event.meta["booking_id"].astext,
             Booking.status.in_(LIVE_STATUSES),
         )
-        movements = select(Event.type).where(Event.spot_id == spot_id, not_in_app)
+        movements = select(Event.type).where(Event.spot_id == Spot.id, not_in_app)
         parked_at_start = (
             movements.where(Event.timestamp <= start, Event.type.in_(MOVEMENTS))
             .order_by(Event.timestamp.desc(), Event.id.desc())
             .limit(1)
+            .scalar_subquery()
         )
         arrives_later = movements.where(
             Event.type == EventType.ENTER, Event.timestamp > start, Event.timestamp < end
-        ).limit(1)
-        held_by_booking = (
-            select(Booking.id)
-            .where(
-                Booking.spot_id == spot_id,
-                func.lower(Booking.period) < end,
-                or_(
-                    and_(
-                        Booking.status == BookingStatus.CHECKED_OUT,
-                        Booking.checked_out_at > start,
-                    ),
-                    and_(
-                        Booking.status == BookingStatus.NO_SHOW,
-                        _released_after(start),
-                    ),
+        )
+        held_by_booking = exists().where(
+            Booking.spot_id == Spot.id,
+            func.lower(Booking.period) < end,
+            or_(
+                and_(
+                    Booking.status == BookingStatus.CHECKED_OUT,
+                    Booking.checked_out_at > start,
                 ),
-            )
-            .limit(1)
+                and_(
+                    Booking.status == BookingStatus.NO_SHOW,
+                    _released_after(start),
+                ),
+            ),
+        )
+        query = select(Spot.id).where(
+            Spot.id.in_(spot_ids),
+            or_(parked_at_start.is_(None), parked_at_start == EventType.EXIT),
+            ~arrives_later.exists(),
+            ~held_by_booking,
         )
         with self._session_factory() as session:
-            return (
-                session.scalar(parked_at_start) in (None, EventType.EXIT)
-                and session.scalar(arrives_later) is None
-                and session.scalar(held_by_booking) is None
-            )
+            return set(session.scalars(query))
 
     def get_current_occupancy(self, at: datetime) -> OccupancySnapshot:
         if at.tzinfo is None:

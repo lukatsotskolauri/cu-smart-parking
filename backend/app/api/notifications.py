@@ -3,7 +3,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.clock import VirtualClock, get_clock
@@ -32,7 +32,16 @@ class NotificationOut(BaseModel):
     message_key: str = Field(description="i18n key")
     params: dict[str, Any] = Field(description="Values for the message")
     created_at: datetime
+    read: bool
     actions: list[NotificationAction] = Field(description="Empty once the booking has moved on")
+
+
+class ReadRequest(BaseModel):
+    up_to_id: int = Field(description="Newest notification the user has seen")
+
+
+class ReadResponse(BaseModel):
+    updated: int
 
 
 def _reminder_actions(booking_id: int, extend_minutes: int) -> list[NotificationAction]:
@@ -58,7 +67,7 @@ def my_notifications(
 ) -> list[NotificationOut]:
     """Own notifications, newest first."""
     rows = session.execute(
-        select(Notification, Booking.status, Spot.code)
+        select(Notification, Booking, Spot.code)
         .join(Booking, Booking.id == Notification.booking_id)
         .join(Spot, Spot.id == Booking.spot_id)
         .where(Notification.user_id == user.id)
@@ -73,9 +82,32 @@ def my_notifications(
             message_key=f"notifications.{n.type.value}",
             params={"spot": spot_code},
             created_at=n.created_at.astimezone(clock.tz),
+            read=n.read_at is not None,
             actions=_reminder_actions(n.booking_id, settings.reminder_extend_minutes)
-            if status == BookingStatus.BOOKED
+            # An extension answers the reminder: it clears `reminder_sent_at`.
+            if booking.status == BookingStatus.BOOKED and booking.reminder_sent_at == n.created_at
             else [],
         )
-        for n, status, spot_code in rows
+        for n, booking, spot_code in rows
     ]
+
+
+@router.post("/me/read", response_model=ReadResponse)
+def mark_as_read(
+    body: ReadRequest,
+    user: CurrentUser,
+    session: Annotated[Session, Depends(get_session)],
+    clock: Annotated[VirtualClock, Depends(get_clock)],
+) -> ReadResponse:
+    """Mark own notifications as read, except any that arrived after ``up_to_id``."""
+    result = session.execute(
+        update(Notification)
+        .where(
+            Notification.user_id == user.id,
+            Notification.id <= body.up_to_id,
+            Notification.read_at.is_(None),
+        )
+        .values(read_at=clock.now())
+    )
+    session.commit()
+    return ReadResponse(updated=result.rowcount)

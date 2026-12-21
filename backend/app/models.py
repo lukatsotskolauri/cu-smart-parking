@@ -206,6 +206,7 @@ class Notification(Base):
     booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"), index=True)
     type: Mapped[NotificationType] = mapped_column(_pg_enum(NotificationType, "notification_type"))
     created_at: Mapped[datetime] = mapped_column(TimestampTZ)
+    read_at: Mapped[datetime | None] = mapped_column(TimestampTZ)
 
 
 class Lecture(Base):

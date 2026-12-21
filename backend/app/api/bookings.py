@@ -14,7 +14,7 @@ from app.core.db import get_session
 from app.core.errors import AppError, ErrorKey, error_responses
 from app.core.security import CurrentUser, create_qr_token
 from app.datasources import DataSource, get_data_source
-from app.models import LIVE_STATUSES, Booking, BookingStatus, CheckInMethod, Spot
+from app.models import LIVE_STATUSES, Booking, BookingStatus, CheckInMethod, Spot, User
 from app.services.bookings import BookingService
 
 router = APIRouter(prefix="/bookings", tags=["bookings"], responses=error_responses(401))
@@ -47,6 +47,18 @@ class BookingOut(BaseModel):
     checked_in_at: datetime | None
     checked_out_at: datetime | None
     check_in_method: CheckInMethod | None
+
+
+class BookingRules(BaseModel):
+    """What the booking form checks before it asks the server."""
+
+    max_hours: int
+    start_tolerance_minutes: int
+    check_in_early_minutes: int
+
+
+class QrTokenOut(BaseModel):
+    token: str
 
 
 def get_booking_service(
@@ -96,6 +108,15 @@ def create_booking(body: BookingCreate, user: CurrentUser, service: ServiceDep) 
     return _to_out(service, [service.create(user, body.spot_id, body.start, body.end)])[0]
 
 
+@router.get("/rules", response_model=BookingRules)
+def booking_rules(settings: Annotated[Settings, Depends(get_settings)]) -> BookingRules:
+    return BookingRules(
+        max_hours=settings.booking_max_hours,
+        start_tolerance_minutes=settings.booking_start_tolerance_minutes,
+        check_in_early_minutes=settings.check_in_early_minutes,
+    )
+
+
 @router.get("/me", response_model=list[BookingOut])
 def my_bookings(
     user: CurrentUser,
@@ -139,6 +160,21 @@ def extend_booking(
     return _to_out(service, [service.extend(user, booking_id, body.minutes)])[0]
 
 
+def _own_qr_token(booking_id: int, user: User, service: BookingService) -> str:
+    booking = service.get_own(user, booking_id)
+    if booking.status not in LIVE_STATUSES:
+        raise AppError(409, ErrorKey.BOOKING_WRONG_STATUS)
+    return create_qr_token(booking.id)
+
+
+@router.get(
+    "/{booking_id}/qr-token", response_model=QrTokenOut, responses=error_responses(404, 409)
+)
+def booking_qr_token(booking_id: int, user: CurrentUser, service: ServiceDep) -> QrTokenOut:
+    """The content of the QR code, for the "Simulate scan" button."""
+    return QrTokenOut(token=_own_qr_token(booking_id, user, service))
+
+
 @router.get(
     "/{booking_id}/qr",
     response_class=Response,
@@ -146,12 +182,10 @@ def extend_booking(
 )
 def booking_qr(booking_id: int, user: CurrentUser, service: ServiceDep) -> Response:
     """QR code (SVG) with a signed token that identifies the booking."""
-    booking = service.get_own(user, booking_id)
-    if booking.status not in LIVE_STATUSES:
-        raise AppError(409, ErrorKey.BOOKING_WRONG_STATUS)
+    token = _own_qr_token(booking_id, user, service)
     svg = io.BytesIO()
     # Always dark on white with a margin, so it scans in the dark theme too.
-    segno.make(create_qr_token(booking.id), error="m", micro=False).save(
+    segno.make(token, error="m", micro=False).save(
         svg, kind="svg", scale=4, dark="#000", light="#fff"
     )
     return Response(

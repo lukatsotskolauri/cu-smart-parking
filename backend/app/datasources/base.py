@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from collections import Counter
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -63,13 +64,18 @@ class DataSource(ABC):
         """Where the virtual clock should start in dev mode; None means the real time."""
         return None
 
-    def is_spot_available(self, spot_id: int, start: datetime, end: datetime) -> bool:
-        """Whether no car outside the app's live bookings needs the spot in [start, end).
+    def find_available_spots(
+        self, spot_ids: Collection[int], start: datetime, end: datetime
+    ) -> set[int]:
+        """The spots that no car outside the app's live bookings needs in [start, end).
 
         Live bookings are guarded by the database constraint. Sources that cannot look ahead
         keep this default.
         """
-        return True
+        return set(spot_ids)
+
+    def is_spot_available(self, spot_id: int, start: datetime, end: datetime) -> bool:
+        return spot_id in self.find_available_spots([spot_id], start, end)
 
     @abstractmethod
     def get_current_occupancy(self, at: datetime) -> OccupancySnapshot:
