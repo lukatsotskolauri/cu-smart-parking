@@ -3,10 +3,13 @@ import { useTranslation } from 'react-i18next';
 import type { Booking } from '../api/bookings';
 import { useLiveStatuses } from '../api/live';
 import { useAllSpots, useZones } from '../api/parking';
+import { useBestSpot, useRoadGraph, type Wish } from '../api/search';
 import { Icon } from '../components/Icon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { PRIMARY_BUTTON } from '../components/buttons';
 import { Legend } from '../map/Legend';
 import { MapCanvas } from '../map/MapCanvas';
+import { RecommendationCard } from '../map/RecommendationCard';
 import { SpotPanel } from '../map/SpotPanel';
 import { ZoneList } from '../map/ZoneList';
 import { buildMapZones } from '../map/geometry';
@@ -28,6 +31,12 @@ export function MapPage() {
   const [view, setView] = useState<'map' | 'list'>('map');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState<Booking | null>(null);
+
+  /** What to search for; null = no recommendation on the map. */
+  const [wish, setWish] = useState<Wish | null>(null);
+  const entrances = useRoadGraph().data?.nodes.filter((n) => n.type === 'entrance');
+  const best = useBestSpot(wish);
+  const route = (wish && !best.error && best.data) || null;
 
   const mapZones = useMemo(
     () => buildMapZones(zones.data ?? [], zoneSpots, live),
@@ -84,8 +93,27 @@ export function MapPage() {
             ))}
           </div>
         </div>
+        {isComplete && mapZones.length > 0 && (
+          <button
+            type="button"
+            disabled={!entrances?.length || best.isFetching}
+            onClick={() => {
+              setView('map');
+              setSelectedId(null);
+              if (wish) void best.refetch();
+              else if (entrances) setWish({ entrance: entrances[0].code, zone: null });
+            }}
+            className={`${PRIMARY_BUTTON} sm:justify-self-start ${wish ? 'max-md:hidden' : ''}`}
+          >
+            <Icon name="route" />
+            {t('search.findBest')}
+          </button>
+        )}
         {view === 'map' && (
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+          // On phones the recommendation needs this space.
+          <div
+            className={`${wish ? 'hidden md:flex' : 'flex'} flex-wrap items-center justify-between gap-x-4 gap-y-1.5`}
+          >
             <Legend />
             <p className="hidden text-xs text-fg-muted md:block">
               {t('map.hint')} <span className="hidden xl:inline">{t('map.loadHint')}</span>
@@ -95,7 +123,7 @@ export function MapPage() {
         {error && <ErrorState error={error} onRetry={retry} />}
       </div>
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         {!isComplete ? (
           !error && <LoadingState />
         ) : mapZones.length === 0 ? (
@@ -107,6 +135,7 @@ export function MapPage() {
             zones={mapZones}
             selectedId={selectedId}
             onSelect={(spot) => setSelectedId(spot?.id ?? null)}
+            route={route}
           />
         ) : (
           <div className="h-full overflow-y-auto">
@@ -116,6 +145,17 @@ export function MapPage() {
               onSelect={(spot) => setSelectedId(spot.id)}
             />
           </div>
+        )}
+        {wish && !selectedSpot && view === 'map' && (
+          <RecommendationCard
+            wish={wish}
+            onWish={setWish}
+            entrances={entrances ?? []}
+            zones={mapZones}
+            search={best}
+            onOpen={setSelectedId}
+            onClose={() => setWish(null)}
+          />
         )}
         {selectedZone && selectedSpot && (
           <SpotPanel
@@ -130,6 +170,8 @@ export function MapPage() {
             }}
             onClose={() => {
               setSelectedId(null);
+              // The booked spot is not free any more, so its recommendation is done.
+              if (confirmed) setWish(null);
               setConfirmed(null);
             }}
           />

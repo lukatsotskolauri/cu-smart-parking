@@ -1,6 +1,7 @@
 import { memo, useEffect, useEffectEvent, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { zoneLoad, zoneName, type Spot } from '../api/parking';
+import type { SpotRoute } from '../api/search';
 import { Icon, type IconName } from '../components/Icon';
 import {
   LABEL_HEIGHT,
@@ -8,6 +9,7 @@ import {
   SPOT_WIDTH,
   spotAt,
   surround,
+  toPoints,
   withLabel,
   zoneAt,
   type MapZone,
@@ -21,13 +23,15 @@ interface Props {
   zones: MapZone[];
   selectedId: number | null;
   onSelect: (spot: Spot | null) => void;
+  /** The way from an entrance to the recommended spot. */
+  route: SpotRoute | null;
 }
 
 /** Space the details panel takes from the map (see SpotPanel), in pixels. */
 const PANEL = { width: 340, height: 400 };
 const WIDE_SCREEN = '(min-width: 768px)';
 
-export function MapCanvas({ zones, selectedId, onSelect }: Props) {
+export function MapCanvas({ zones, selectedId, onSelect, route }: Props) {
   const { t } = useTranslation();
   // The layout never changes while the app runs, so a refresh of the statuses must not create
   // new bounds: that would redo the whole view.
@@ -37,7 +41,11 @@ export function MapCanvas({ zones, selectedId, onSelect }: Props) {
     width: bw,
     height: bh,
   } = surround(
-    zones.map((z) => withLabel(z.box)),
+    [
+      ...zones.map((z) => withLabel(z.box)),
+      // The entrances are outside of all zones.
+      ...(route?.path.slice(0, 1) ?? []).map(({ x, y }) => ({ x, y, width: 0, height: 0 })),
+    ],
     3,
   );
   const bounds = useMemo(() => ({ x: bx, y: by, width: bw, height: bh }), [bx, by, bw, bh]);
@@ -66,6 +74,12 @@ export function MapCanvas({ zones, selectedId, onSelect }: Props) {
     if (left < 0 || top < 0 || left > map.size.width || top > map.size.height) zoomToZone(zone);
   });
   useEffect(() => reveal(), [selectedId]);
+
+  const showAll = useEffectEvent(map.showAll);
+  const routeSpotId = route?.spot_id;
+  useEffect(() => {
+    if (routeSpotId !== undefined) showAll();
+  }, [routeSpotId]);
 
   const onTap = (point: Point) => {
     const spot = map.isDetailed ? spotAt(zones, point) : undefined;
@@ -111,7 +125,12 @@ export function MapCanvas({ zones, selectedId, onSelect }: Props) {
                 <ZoneLabel mapZone={mapZone} scale={scale} onOpen={() => zoomToZone(mapZone)} />
               </g>
             ))}
-            <SelectionFrame zones={zones} selectedId={selectedId} scale={scale} />
+            {route && <Route path={route.path} scale={scale} />}
+            <SelectionFrame
+              zones={zones}
+              selectedId={selectedId ?? route?.spot_id ?? null}
+              scale={scale}
+            />
           </g>
         )}
       </svg>
@@ -130,7 +149,7 @@ export function MapCanvas({ zones, selectedId, onSelect }: Props) {
           disabled={map.isWhole}
         />
       </div>
-      {map.isWhole && (
+      {map.isWhole && !route && (
         <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-fg-muted md:hidden">
           {t('map.hint')}
         </p>
@@ -245,6 +264,39 @@ const SpotLayer = memo(function SpotLayer({
     </g>
   );
 });
+
+/** Outlined, so it stands out from the spots in both themes. */
+function Route({ path, scale }: { path: SpotRoute['path']; scale: number }) {
+  const [start, end] = [path[0], path[path.length - 1]];
+  const width = Math.min(1.6, 6 / scale);
+  const line = {
+    points: toPoints(path),
+    fill: 'none',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  } as const;
+  return (
+    <g data-route pointerEvents="none">
+      <polyline {...line} strokeWidth={width * 1.8} className="stroke-surface-raised" />
+      <polyline {...line} strokeWidth={width} className="stroke-accent" />
+      <circle
+        cx={start.x}
+        cy={start.y}
+        r={width * 1.6}
+        strokeWidth={width * 0.6}
+        className="fill-surface-raised stroke-accent"
+      />
+      <circle
+        cx={end.x}
+        cy={end.y}
+        r={Math.max(3, 14 / scale)}
+        fill="none"
+        strokeWidth={width * 0.7}
+        className="stroke-accent"
+      />
+    </g>
+  );
+}
 
 function SelectionFrame({
   zones,
