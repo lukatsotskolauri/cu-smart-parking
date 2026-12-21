@@ -1,5 +1,34 @@
 # Changelog
 
+## [Step 4] Bookings in the app and live updates (2026-12-21)
+
+After pulling: run `make install` (new npm package `html5-qrcode`) and `make migrate` (migration
+0004; `make dev` runs it too). If you copied `.env.example` before, check that `DATA_SOURCE=mock` and
+`TIMEZONE=Asia/Tbilisi` are on separate lines in your `.env`.
+
+### Added
+- **Live map:** `/ws/occupancy` sends every spot status once and then only the changes, checked
+  every 0.4 s while somebody is watching. The map reconnects by itself and asks every 10 s meanwhile.
+- **Booking form:** date, start time and duration, checked before sending. If somebody was faster, it
+  says so and offers the nearest spot that is free for the same time
+  (`GET /api/spots/{id}/alternative`, with an `explanation`).
+- **My bookings:** QR code, check-in, check-out, extend, cancel, and the history.
+- **QR check-in** at `/scan` with the camera; "Simulate scan" in mock mode.
+- **Notifications:** bell with the unread count; "Extend" and "Release" work right there.
+- `GET /api/bookings/rules`, `GET /api/bookings/{id}/qr-token`, `POST /api/notifications/me/read`.
+
+### Changed
+- Each browser tab remembers its own login, so two windows can be two users. A new tab starts with
+  the last login.
+- A reminder loses its buttons once the booking was extended; the next reminder has new ones.
+- `DataSource.find_available_spots()` checks many spots at once.
+
+### Good to know
+- Phones allow the camera only on https pages (or localhost).
+- "This spot was just booked" also appears when a simulated car needs the spot during the requested
+  time, although the map still shows it as free.
+- "Nearest" is the straight-line distance from the spot that was taken.
+
 ## [Step 3] Frontend foundation and parking map (2026-12-20)
 
 After pulling: run `make install` (new npm packages for the fonts).

@@ -49,6 +49,11 @@ Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<mod
   and create the app with `run_jobs=False`.
 - **Data access:** code talks only to `app.datasources.DataSource` via `get_data_source()`,
   never to `MockDataSource` directly.
+- **Live spot statuses** come from `/ws/occupancy` (`app/services/live.py`), which compares occupancy
+  snapshots. Code that changes a spot does not have to announce it.
+- **Changes to bookings in the frontend** go through `useBookingAction` (`src/api/bookings.ts`), and
+  buttons use `useBookingBusy` to stay disabled meanwhile. Use `LoadingState`, `EmptyState` and
+  `ErrorState` (`src/components/States.tsx`) on every screen.
 
 ## 3. Status colors
 
@@ -66,21 +71,21 @@ use the pair together.
 
 ```
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
-  app/api/          HTTP routers (mounted under /api)
+  app/api/          HTTP routers (mounted under /api) and the /ws/occupancy WebSocket
   app/core/         config (incl. booking rules), db, virtual clock, errors, JWT, Explanation model
-  app/services/     business logic: bookings, background jobs
+  app/services/     business logic: bookings, alternatives, live statuses, background jobs
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), generator.py, seed.py, source.py
   scripts/          small command-line reports
   app/ai/           search, logic, csp, adversarial, probability, ml, nlp, vision
   alembic/          migrations (0001 enables btree_gist, 0002 creates the tables, 0003 adds
-                    deadlines and notifications)
+                    deadlines and notifications, 0004 adds the read state)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```
 
-- `make dev`: starts the DB, migrates, and runs the backend (:8000) and frontend (:5173, proxies `/api`)
+- `make dev`: starts the DB, migrates, and runs the backend (:8000) and frontend (:5173, proxies `/api` and `/ws`)
 - `make test`: runs pytest and the i18n parity check (DB tests use a separate `parking_test` database)
 - `make lint` / `make fmt`: runs ruff, eslint, tsc and prettier
 - `make seed`: **replaces all data** in the DB with the synthetic data set. The history covers
