@@ -132,6 +132,11 @@ function Actions({ booking }: { booking: Booking }) {
       {isBooked && (
         <CancelButton
           isBusy={isBusy}
+          isLate={
+            rules !== undefined &&
+            now !== undefined &&
+            start - now.getTime() < rules.free_cancel_minutes * MINUTE_MS
+          }
           onCancel={() => action.mutate(bookingCalls.cancel(booking.id))}
         />
       )}
@@ -140,8 +145,15 @@ function Actions({ booking }: { booking: Booking }) {
   );
 }
 
+interface CancelProps {
+  isBusy: boolean;
+  /** So late that it costs trust points. */
+  isLate: boolean;
+  onCancel: () => void;
+}
+
 /** Asks once more, because a cancelled spot may be gone at once. */
-function CancelButton({ isBusy, onCancel }: { isBusy: boolean; onCancel: () => void }) {
+function CancelButton({ isBusy, isLate, onCancel }: CancelProps) {
   const { t } = useTranslation();
   const [isAsking, setIsAsking] = useState(false);
   if (!isAsking) {
@@ -161,6 +173,7 @@ function CancelButton({ isBusy, onCancel }: { isBusy: boolean; onCancel: () => v
       <p id="cancel-label" className="text-sm font-semibold">
         {t('bookings.cancelQuestion')}
       </p>
+      {isLate && <p className="text-sm">{t('bookings.lateCancel')}</p>}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"

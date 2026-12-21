@@ -14,6 +14,7 @@ import {
 import { ApiError, errorText } from '../api/client';
 import { useVirtualClock } from '../api/health';
 import type { Spot } from '../api/parking';
+import { FiredRules } from '../components/FiredRules';
 import { ErrorState, LoadingState } from '../components/States';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
 import { fromInputValue, toInputValue } from '../lib/time';
@@ -191,6 +192,9 @@ export function BookingForm({ spot, onBooked }: Props) {
       {booking.error && !isTaken && (
         <div className="grid gap-1 text-sm">
           <ErrorState error={booking.error} />
+          {booking.error instanceof ApiError && booking.error.decision && (
+            <FiredRules decision={booking.error.decision} />
+          )}
           {errorKey === 'errors.active_booking_exists' && (
             <Link to="/bookings" className="font-semibold text-accent underline">
               {t('booking.showMine')}
