@@ -1,4 +1,5 @@
-from collections.abc import Iterable
+import heapq
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
 
@@ -38,3 +39,19 @@ class RoadGraph:
 
     def edges_from(self, node_id: int) -> list[Edge]:
         return self._edges[node_id]
+
+
+def distances_from(graph: RoadGraph, starts: Collection[int]) -> dict[int, float]:
+    """Driving distance in meters from the nearest start to every node (Dijkstra)."""
+    best = dict.fromkeys(starts, 0.0)
+    queue = [(0.0, node_id) for node_id in starts]
+    while queue:
+        distance, node_id = heapq.heappop(queue)
+        if distance > best[node_id]:
+            continue
+        for edge in graph.edges_from(node_id):
+            candidate = distance + edge.length_m
+            if candidate < best.get(edge.target.id, float("inf")):
+                best[edge.target.id] = candidate
+                heapq.heappush(queue, (candidate, edge.target.id))
+    return best
