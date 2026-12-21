@@ -116,7 +116,8 @@
       "checked_out": "Completed",
       "cancelled": "Cancelled",
       "no_show": "No-show"
-    }
+    },
+    "lateCancel": "The start is close, so cancelling now lowers your trust score."
   },
   "scan": {
     "title": "QR check-in",
@@ -203,7 +204,9 @@
     "extend_conflict": "The spot is taken after your booking, so it cannot be extended.",
     "no_free_spot": "No other spot is free for this time.",
     "entrance_not_found": "Entrance not found.",
-    "no_matching_spot": "No free spot matches your wishes."
+    "no_matching_spot": "No free spot matches your wishes.",
+    "daily_limit": "You can book at most {{max_per_day}} times per day.",
+    "low_trust_in_peak": "Your trust score is low, so in peak hours you can book at most {{low_trust_hours}} hour ahead."
   },
   "notifications": {
     "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
@@ -295,5 +298,77 @@
       "time": "Time, ms"
     },
     "tableHint": "Path cost = distance + a penalty for busy zones. ★ marks the best value in a column."
+  },
+  "algorithms": {
+    "topics": "Topics",
+    "search": "Search",
+    "rules": "Rules",
+    "csp": "CSP",
+    "minimax": "Minimax",
+    "start": "Start",
+    "now": "Now",
+    "inHours": "In {{hours}} h"
+  },
+  "rules": {
+    "title": "Booking rules",
+    "intro": "Every booking is checked with these rules. If all conditions of a rule hold, the rule fires and the booking is denied. Nothing is booked here.",
+    "loginNeeded": "Log in to see what the rules say about you.",
+    "trust": "trust score: {{score}}",
+    "allowed": "Allowed",
+    "denied": "Denied",
+    "fired": "Fired",
+    "notFired": "Not fired",
+    "holds": "Holds",
+    "holdsNot": "Does not hold",
+    "firedTitle": "Rules that fired",
+    "trustTitle": "How the trust score changes",
+    "trustHint": "The score goes from 0 to 150. In peak hours, drivers with a higher score choose first in zones without enough spots (see CSP)."
+  },
+  "csp": {
+    "title": "Zone balancing (CSP)",
+    "intro": "Requests are variables and the allowed spots are their values. Backtracking with MRV and forward checking assigns them all together. The drivers are invented, but the free spots are those of the map. Nothing is booked.",
+    "count": "Number of requests",
+    "before": "Before",
+    "after": "After",
+    "limit": "Limit {{value}}%",
+    "loadHint": "Load = spots that are not free for the whole requested time.",
+    "effort": "Values tried: {{nodes}}, backtracks: {{backtracks}}.",
+    "notProven": "The search stopped at its limit, so a better plan may exist.",
+    "assignments": "Assignments",
+    "waiting": "Waiting",
+    "columns": {
+      "request": "Request",
+      "role": "Role",
+      "trust": "Trust",
+      "time": "Time",
+      "wish": "Wish",
+      "spot": "Spot",
+      "reason": "Reason"
+    }
+  },
+  "minimax": {
+    "title": "Choosing a zone at peak time (Minimax)",
+    "intro": "Our driver picks a zone, and the other drivers take the most attractive spots. This is a simplified worst-case model, not a true two-player game.",
+    "wish": "Preferred zone",
+    "rivals": "Other drivers per turn",
+    "observed": "As observed lately",
+    "cars": "{{count}} cars",
+    "depth": "Depth (turns)",
+    "recommended": "Recommended zone",
+    "risk": "Risk of ending up without a spot",
+    "minimaxNodes": "Nodes: Minimax",
+    "alphaBetaNodes": "Nodes: Alpha-Beta",
+    "free": "Free",
+    "value": "Value",
+    "worstRisk": "Risk",
+    "turnHint": "Value = chance of finding a spot × convenience, in the worst case. One turn = {{minutes}} minutes, other cars per turn: {{count}}.",
+    "tree": "Game tree",
+    "treeLabel": "Game tree that shows the branches skipped by Alpha-Beta",
+    "legend": {
+      "max": "Our driver (MAX)",
+      "min": "Other drivers (MIN)",
+      "best": "Best moves",
+      "pruned": "Skipped by Alpha-Beta"
+    }
   }
 }

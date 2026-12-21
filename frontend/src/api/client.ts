@@ -1,12 +1,34 @@
 import type { TFunction } from 'i18next';
 import { useSessionStore } from '../stores/session';
 
+/** The reason for a decision; show it with `useExplain`. */
+export interface Explanation {
+  ka: string;
+  en: string;
+}
+
+export interface RuleResult {
+  id: string;
+  fired: boolean;
+  conditions: { text: Explanation; holds: boolean }[];
+  explanation: Explanation;
+}
+
+/** How the booking rules were judged. */
+export interface Decision {
+  allowed: boolean;
+  explanation: Explanation;
+  rules: RuleResult[];
+}
+
 /** An API error: `key` is an i18n key and `params` are the values for its text. */
 export class ApiError extends Error {
   constructor(
     public status: number,
     public key: string,
     public params: Record<string, unknown> = {},
+    /** Only if a booking rule forbids the request. */
+    public decision?: Decision,
   ) {
     super(key);
   }
@@ -15,6 +37,7 @@ export class ApiError extends Error {
 interface ErrorBody {
   detail?: unknown;
   params?: Record<string, unknown>;
+  decision?: Decision;
 }
 
 /** A request that changes something; `path` starts after /api. */
@@ -41,7 +64,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
     // A proxy in front of the API may answer with something other than our JSON.
     const error = (await res.json().catch(() => null)) as ErrorBody | null;
     const key = typeof error?.detail === 'string' ? error.detail : 'errors.request_failed';
-    throw new ApiError(res.status, key, error?.params);
+    throw new ApiError(res.status, key, error?.params, error?.decision);
   }
   return res;
 }

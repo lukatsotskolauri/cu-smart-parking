@@ -20,6 +20,7 @@ export interface BookingRules {
   max_hours: number;
   start_tolerance_minutes: number;
   check_in_early_minutes: number;
+  free_cancel_minutes: number;
 }
 
 export interface BookingRequest {
