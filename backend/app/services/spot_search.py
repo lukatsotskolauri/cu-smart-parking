@@ -1,4 +1,7 @@
-"""Finds the best free spot from an entrance with the algorithms in ``app.ai.search``."""
+"""Finds the best free spot from an entrance with the algorithms in ``app.ai.search``.
+
+AI area: Search
+"""
 
 import time
 from collections import Counter

@@ -1,4 +1,7 @@
-"""How good are predicted probabilities?"""
+"""How good are predicted probabilities?
+
+AI area: Uncertainty
+"""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

@@ -1,4 +1,7 @@
-"""Reads the parking history and the timetable for the models in ``app.ai.probability``."""
+"""Reads the parking history and the timetable for the models in ``app.ai.probability``.
+
+AI area: Uncertainty
+"""
 
 from collections import Counter, defaultdict
 from collections.abc import Collection

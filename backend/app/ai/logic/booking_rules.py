@@ -1,4 +1,7 @@
-"""Who may book what and when. To change a rule, edit the table, not the booking code."""
+"""Who may book what and when. To change a rule, edit the table, not the booking code.
+
+AI area: Knowledge
+"""
 
 from dataclasses import dataclass, fields
 from datetime import datetime, timedelta

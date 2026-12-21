@@ -1,6 +1,8 @@
 """Search algorithms: BFS, DFS, Greedy best-first and A* (route to the best spot).
 
 Pure Python without a database: ``app.services.spot_search`` builds the graph and picks the goals.
+
+AI area: Search
 """
 
 from app.ai.search.algorithms import SEARCHES, Algorithm, SearchResult

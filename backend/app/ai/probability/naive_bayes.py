@@ -1,4 +1,7 @@
-"""Naive Bayes for a yes/no question, with Laplace smoothing."""
+"""Naive Bayes for a yes/no question, with Laplace smoothing.
+
+AI area: Uncertainty
+"""
 
 from collections import Counter
 from collections.abc import Mapping, Sequence

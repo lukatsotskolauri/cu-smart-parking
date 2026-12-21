@@ -1,6 +1,8 @@
 """Assigns a batch of booking requests with the solver in ``app.ai.csp``.
 
 The result is a plan: nothing is booked.
+
+AI area: Optimization
 """
 
 from collections.abc import Sequence

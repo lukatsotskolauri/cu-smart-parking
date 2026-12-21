@@ -1,4 +1,7 @@
-"""A discrete Hidden Markov Model: supervised estimation, forward algorithm, Viterbi."""
+"""A discrete Hidden Markov Model: supervised estimation, forward algorithm, Viterbi.
+
+AI area: Uncertainty
+"""
 
 from collections import Counter
 from collections.abc import Iterable, Sequence

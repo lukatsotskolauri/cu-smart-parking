@@ -3,6 +3,8 @@
 All four are the same loop: take a node from the frontier, stop if it is a goal, otherwise add
 its neighbours. Only the order in which the frontier returns nodes differs. Every algorithm
 tests for the goal when it takes a node out, so the numbers of expanded nodes are comparable.
+
+AI area: Search
 """
 
 import heapq

@@ -1,4 +1,7 @@
-"""Edge costs and the heuristic for routes to a parking spot."""
+"""Edge costs and the heuristic for routes to a parking spot.
+
+AI area: Search
+"""
 
 from collections.abc import Callable, Collection, Mapping
 from math import hypot

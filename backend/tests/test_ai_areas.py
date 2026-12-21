@@ -1,0 +1,67 @@
+"""The course has 7 AI areas, and every AI feature belongs to exactly one of them."""
+
+import ast
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).parents[2]
+APP = ROOT / "backend" / "app"
+
+#: Package in ``app/ai`` -> area.
+PACKAGES = {
+    "search": "Search",
+    "adversarial": "Search",
+    "logic": "Knowledge",
+    "probability": "Uncertainty",
+    "csp": "Optimization",
+    "ml": "Machine Learning",
+    "vision": "Neural Networks",
+    "nlp": "NLP",
+}
+#: The rest of the code of each feature.
+FEATURES = {
+    "services/spot_search.py": "Search",
+    "services/zone_choice.py": "Search",
+    "services/rules.py": "Knowledge",
+    "services/assignment.py": "Optimization",
+    "services/predictions.py": "Uncertainty",
+    "services/history.py": "Uncertainty",
+    "api/search.py": "Search",
+    "api/adversarial.py": "Search",
+    "api/rules.py": "Knowledge",
+    "api/csp.py": "Optimization",
+    "api/predict.py": "Uncertainty",
+}
+MODULES = [
+    (path.relative_to(APP).as_posix(), path.relative_to(APP).parts[1])
+    for path in sorted((APP / "ai").glob("*/**/*.py"))
+]
+
+
+def areas_of(module: str) -> list[str]:
+    tree = ast.parse((APP / module).read_text(encoding="utf-8"))
+    return re.findall(r"^AI area: (.+)$", ast.get_docstring(tree) or "", re.MULTILINE)
+
+
+@pytest.mark.parametrize(("module", "package"), MODULES)
+def test_every_ai_module_names_its_area(module, package):
+    assert areas_of(module) == [PACKAGES[package]]
+
+
+@pytest.mark.parametrize(("module", "area"), FEATURES.items())
+def test_services_and_endpoints_name_the_area(module, area):
+    assert areas_of(module) == [area]
+
+
+@pytest.mark.parametrize("language", ["ka", "en"])
+def test_the_ui_knows_the_same_areas(language):
+    locale = ROOT / "frontend" / "src" / "locales" / f"{language}.json"
+    texts = json.loads(locale.read_text(encoding="utf-8"))["aiAreas"]
+    keys = {area.lower().replace(" ", "_") for area in PACKAGES.values()}
+    assert len(keys) == 7
+    assert set(texts) - {"label"} == keys
+    if language == "en":
+        assert {texts[key] for key in keys} == set(PACKAGES.values())

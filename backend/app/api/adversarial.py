@@ -1,3 +1,8 @@
+"""Recommends a zone with Minimax and Alpha-Beta.
+
+AI area: Search
+"""
+
 from datetime import timedelta
 from typing import Annotated
 

@@ -1,4 +1,7 @@
-"""How the behaviour of a driver changes their trust score."""
+"""How the behaviour of a driver changes their trust score.
+
+AI area: Knowledge
+"""
 
 from dataclasses import dataclass, fields
 from datetime import datetime, timedelta

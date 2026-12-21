@@ -2,6 +2,8 @@
 
 The engine knows nothing about parking. Facts are any object with a ``params`` dict, whose
 values fill the ``{placeholders}`` in the texts of conditions and rules.
+
+AI area: Knowledge
 """
 
 from collections.abc import Callable, Iterable

@@ -2,6 +2,8 @@
 
 solver.py          backtracking + MRV + forward checking, for any "all neighbours differ" problem
 zone_balancing.py  variables, domains and constraints of the parking lot
+
+AI area: Optimization
 """
 
 from app.ai.csp.solver import Stats, solve

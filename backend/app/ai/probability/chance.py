@@ -5,6 +5,8 @@ It multiplies three things that have to go well:
 1. a car that is on the spot now has left,
 2. nobody else's booking holds the spot,
 3. nobody has taken the spot in the meantime.
+
+AI area: Uncertainty
 """
 
 from bisect import bisect_right

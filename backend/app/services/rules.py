@@ -1,4 +1,7 @@
-"""Collects the facts for the rules in ``app.ai.logic`` and applies their effects."""
+"""Collects the facts for the rules in ``app.ai.logic`` and applies their effects.
+
+AI area: Knowledge
+"""
 
 from datetime import datetime, time, timedelta
 

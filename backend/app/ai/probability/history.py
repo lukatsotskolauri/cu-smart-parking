@@ -2,6 +2,8 @@
 
 ``SpotHistory.as_of`` hides everything after a moment. The mock database also contains the
 "future" of the demo clock, so every prediction has to look at the history through it.
+
+AI area: Uncertainty
 """
 
 from bisect import bisect_right

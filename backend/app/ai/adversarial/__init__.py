@@ -2,6 +2,8 @@
 
 game_search.py   Minimax and Alpha-Beta pruning for any game
 parking_game.py  our driver against "the other drivers", a simplified worst case
+
+AI area: Search
 """
 
 from app.ai.adversarial.game_search import GameNode, alpha_beta, minimax

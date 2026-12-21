@@ -1,3 +1,8 @@
+"""Tries the booking rules without booking.
+
+AI area: Knowledge
+"""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends

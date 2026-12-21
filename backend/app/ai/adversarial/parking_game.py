@@ -7,6 +7,8 @@ happen to go where it hurts most?
 Turns alternate. Our driver chooses a zone, and later may stay with it or switch to the best
 other one, which costs a detour. Then a group of other drivers fills up one of the most
 attractive zones.
+
+AI area: Search
 """
 
 from dataclasses import dataclass, replace

@@ -5,6 +5,8 @@
 
 The second one looks at half hours, because arrivals change much between 9:00 and 9:30. It does
 not use the end of the lectures: that says nothing about arrivals.
+
+AI area: Uncertainty
 """
 
 from bisect import bisect_right

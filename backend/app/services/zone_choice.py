@@ -1,4 +1,7 @@
-"""Recommends a zone for the peak hour with the game in ``app.ai.adversarial``."""
+"""Recommends a zone for the peak hour with the game in ``app.ai.adversarial``.
+
+AI area: Search
+"""
 
 import time
 from collections import Counter

@@ -1,3 +1,8 @@
+"""Predictions about spots: Naive Bayes, the HMM and the chance of a free spot.
+
+AI area: Uncertainty
+"""
+
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal

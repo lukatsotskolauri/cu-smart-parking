@@ -3,6 +3,8 @@
 engine.py         IF conditions THEN effect; reports how every condition was judged
 booking_rules.py  allow or deny a booking
 trust_rules.py    points for good and bad behaviour
+
+AI area: Knowledge
 """
 
 from app.ai.logic.booking_rules import (

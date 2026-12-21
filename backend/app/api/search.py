@@ -1,3 +1,8 @@
+"""Finds and compares routes to a free spot.
+
+AI area: Search
+"""
+
 from datetime import timedelta
 from typing import Annotated
 

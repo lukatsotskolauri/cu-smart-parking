@@ -1,3 +1,8 @@
+"""Plans spots for a batch of requests.
+
+AI area: Optimization
+"""
+
 from datetime import datetime, timedelta
 from typing import Annotated, Self
 

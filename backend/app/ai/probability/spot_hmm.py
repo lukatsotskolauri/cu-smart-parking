@@ -3,6 +3,8 @@
 Hidden is what the driver is about to do: ``leaving_soon`` means that the car will be gone
 within 15 minutes, whether or not the driver pressed the button. The history tells the true
 states, so the matrices are simply counted.
+
+AI area: Uncertainty
 """
 
 from collections.abc import Iterable, Sequence

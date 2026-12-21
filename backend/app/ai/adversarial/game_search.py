@@ -1,4 +1,7 @@
-"""Plain Minimax and Alpha-Beta pruning for any two-player game with a depth limit."""
+"""Plain Minimax and Alpha-Beta pruning for any two-player game with a depth limit.
+
+AI area: Search
+"""
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field

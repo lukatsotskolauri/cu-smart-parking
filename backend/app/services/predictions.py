@@ -1,4 +1,7 @@
-"""Trains the models of ``app.ai.probability`` on the past and answers questions with them."""
+"""Trains the models of ``app.ai.probability`` on the past and answers questions with them.
+
+AI area: Uncertainty
+"""
 
 import logging
 from collections.abc import Collection

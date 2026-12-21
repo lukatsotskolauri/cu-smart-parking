@@ -11,6 +11,8 @@ Soft constraints (the order in which values are tried)
 
 If not everybody can get a spot, some requests go to the waiting list: the later ones, and in
 peak hours those with a lower trust score.
+
+AI area: Optimization
 """
 
 from collections import defaultdict

@@ -1,3 +1,8 @@
+"""The road network of the parking lot.
+
+AI area: Search
+"""
+
 import heapq
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass

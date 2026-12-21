@@ -3,6 +3,8 @@ must take different values (as in list colouring).
 
 Requests are variables, spots are values, and two requests are neighbours if they overlap in
 time. The solver itself knows nothing about parking.
+
+AI area: Optimization
 """
 
 from collections import Counter

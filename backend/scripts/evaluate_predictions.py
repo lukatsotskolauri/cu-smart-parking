@@ -1,6 +1,8 @@
 """Test the predictions on days they were not trained on: ``make evaluate``.
 
 The last two weeks of the seeded history are held out; the models learn from the rest.
+
+AI area: Uncertainty
 """
 
 import random
