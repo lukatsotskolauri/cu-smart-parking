@@ -1,5 +1,24 @@
 # Changelog
 
+## [Step 1.2] Official course requirements (2026-12-21)
+
+Numbered 1.2 because it extends the project rules of step 1; it was made after step 7.
+
+### Added
+- **`CLAUDE.md`:** the 7 required AI areas (Search, Knowledge, Uncertainty, Optimization, Machine Learning, Neural
+  Networks, NLP), the rule to separate simulated from real, the spot types and the 8-minute limit for the demo.
+- **AI area tags:** every AI module, service and router names its area in the docstring
+  (`tests/test_ai_areas.py` checks it), and every AI explanation in the app shows it as a badge.
+- **"Simulated / სიმულირებული" badge** on the map (mock data source), the Algorithms page (generated data, invented
+  CSP requests), "Simulate scan", the demo login, the virtual clock, generated bookings in the history and the
+  system health page. The real camera scan and bookings made in the app have no badge.
+
+### Good to know
+- Minimax counts as Search (adversarial search).
+- The "nearest free spot" offered when a spot is taken has no area badge: it only compares distances.
+- Still missing: the spot type `vip`, and the areas Machine Learning, Neural Networks and NLP. Payment, OCR and a
+  simulation engine do not exist yet either; they need the badge when they are added.
+
 ## [Step 7] Probability: Bayes, HMM and leaving soon (2026-12-21)
 
 ### Added

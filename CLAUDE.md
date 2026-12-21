@@ -13,19 +13,26 @@ In a large parking area, show drivers:
 - **how long** they will stay free,
 - **which spot is most convenient** for them.
 
-Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<module>`):
+### The 7 required AI areas
 
-| Topic | Module |
-|---|---|
-| AI agents (the parking assistant as an agent; perceive → decide → act) | across modules |
-| Search: BFS, DFS, Greedy best-first, A* | `ai/search` |
-| Minimax / Alpha-Beta pruning | `ai/adversarial` |
-| Logic and rules | `ai/logic` |
-| Probability: Bayes, HMM | `ai/probability` |
-| Optimization and CSP | `ai/csp` |
-| ML: regression, clustering | `ai/ml` |
-| Neural networks: CNN, RNN/LSTM | `ai/vision` |
-| NLP (Georgian + English) | `ai/nlp` |
+The course requires all of them. Every AI feature belongs to **exactly one** area.
+
+| Area (docstring tag) | UI key | Content | Module in `backend/app/ai` |
+|---|---|---|---|
+| Search | `search` | BFS, DFS, Greedy best-first, A*, Minimax / Alpha-Beta | `search`, `adversarial` |
+| Knowledge | `knowledge` | knowledge representation, knowledge base: facts and rules | `logic` |
+| Uncertainty | `uncertainty` | Bayes, HMM | `probability` |
+| Optimization | `optimization` | CSP, zone balancing | `csp` |
+| Machine Learning | `machine_learning` | regression, clustering | `ml` (not built yet) |
+| Neural Networks | `neural_networks` | CNN, RNN/LSTM | `vision` (not built yet) |
+| NLP | `nlp` | Georgian and English | `nlp` (not built yet) |
+
+The parking assistant as an agent (perceive → decide → act) connects the areas; it is not an area itself.
+
+### Defense
+
+The defense takes **10 minutes, so the demo script must fit in 8**. Check that a new feature can be shown
+within that time.
 
 ## 2. Rules
 
@@ -39,6 +46,15 @@ Syllabus topics the project must demonstrate (each lives in `backend/app/ai/<mod
 - **Time zone: `Asia/Tbilisi`** for display, DB session (`PGTZ`) and formatting.
 - **Every AI decision returns an `explanation`** — `app.core.explanation.Explanation`
   `{ka, en}`, a short human-readable reason, so the UI can show why the algorithm chose something.
+- **AI area tag:** every module of an AI feature (in `app/ai`, and its service and router) has one line
+  `AI area: <area>` in its docstring, and its explanations in the UI show the same area: use `AiExplanation` or
+  `AreaBadge` (`src/components/badges.tsx`). New packages and features go into `tests/test_ai_areas.py`.
+- **Simulated or real:** everything simulated shows `SimulatedBadge` ("Simulated / სიმულირებული") where the user
+  sees it: payment, simulated QR scan, mock OCR fallback, simulation engine, mock data source, demo login, virtual
+  clock. Features that really work, such as the algorithms and scanning with the camera, have **no** badge. If real
+  work uses simulated data, say so next to the badge (`SimulatedData`).
+- **Spot types:** `regular | vip | disabled | staff | ev`. `vip` is required but not built yet: it needs a
+  migration, a booking rule, generated spots, an icon and texts.
 - **Every new piece of logic gets pytest tests** (`backend/tests`).
 - **Virtual clock:** all time-dependent logic uses `app.core.clock.get_clock().now()` (or the
   `get_clock` FastAPI dependency), **never `datetime.now()`** directly. It supports freezing,
