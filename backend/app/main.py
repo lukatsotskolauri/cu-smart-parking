@@ -1,4 +1,5 @@
 import asyncio
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
@@ -14,6 +15,7 @@ from app.api import (
     health,
     live,
     notifications,
+    predict,
     rules,
     search,
     spots,
@@ -22,10 +24,13 @@ from app.api import (
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.services.jobs import job_loop
+from app.services.predictions import get_predictor
 
 
 @asynccontextmanager
 async def _run_jobs(_: FastAPI) -> AsyncIterator[None]:
+    # A daemon, so stopping the server does not wait for the training.
+    threading.Thread(target=get_predictor().warm_up, daemon=True).start()
     task = asyncio.create_task(job_loop())
     yield
     task.cancel()
@@ -59,6 +64,7 @@ def create_app(*, run_jobs: bool = True) -> FastAPI:
         rules,
         csp,
         adversarial,
+        predict,
     ):
         app.include_router(module.router, prefix="/api")
     app.include_router(live.router)
