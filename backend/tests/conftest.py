@@ -105,10 +105,7 @@ def api(app, client, session_factory, clock):
 
 
 def add_parking(db, users: int = 3) -> None:
-    """One zone with a spot of every type (ids 1-4), one more regular spot (5), and users.
-
-    Users 1..n are students; 101 is staff, 102 disabled, 103 admin.
-    """
+    """One zone with a spot of every type (ids 1-4), one more regular spot (5), and users."""
     db.add(
         Zone(id=1, code="A", name_ka="ა", name_en="A", x=0, y=0, entrance_distance_m=1, capacity=5)
     )
@@ -118,6 +115,11 @@ def add_parking(db, users: int = 3) -> None:
         Spot(id=n, zone_id=1, code=f"A-{n:03d}", type=kind, x=n, y=0)
         for n, kind in enumerate(types, start=1)
     )
+    add_users(db, users)
+
+
+def add_users(db, users: int = 3) -> None:
+    """Users 1..n are students; 101 is staff, 102 disabled, 103 admin."""
     roles = dict.fromkeys(range(1, users + 1), UserRole.STUDENT)
     roles |= {101: UserRole.STAFF, 102: UserRole.DISABLED, 103: UserRole.ADMIN}
     db.add_all(
