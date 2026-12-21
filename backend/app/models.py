@@ -31,6 +31,7 @@ from app.core.db import Base
 
 class SpotType(StrEnum):
     REGULAR = "regular"
+    VIP = "vip"
     DISABLED = "disabled"
     STAFF = "staff"
     EV = "ev"
@@ -132,6 +133,7 @@ class User(Base):
     role: Mapped[UserRole] = mapped_column(_pg_enum(UserRole, "user_role"))
     plate_number: Mapped[str] = mapped_column(String(9), unique=True)
     trust_score: Mapped[int] = mapped_column(default=100, server_default=text("100"))
+    is_vip_member: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     #: Filled in later by the clustering module.
     driver_cluster: Mapped[int | None]
 
