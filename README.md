@@ -4,7 +4,8 @@ AI course project: a smart parking assistant. It is currently in the **mock data
 
 ## Quick start
 
-Prerequisites: Docker, [uv](https://docs.astral.sh/uv/), Node 20+, GNU make.
+Prerequisites: Docker, [uv](https://docs.astral.sh/uv/), Node 20+, GNU make..
+
 
 ```bash
 cp .env.example .env    # optional; defaults work out of the box
