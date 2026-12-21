@@ -1,7 +1,7 @@
-import asyncio
-from contextlib import aclosing
+from contextlib import aclosing, suppress
 from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from app.services.live import OccupancyFeed, get_occupancy_feed
@@ -20,22 +20,19 @@ async def occupancy(
     """
     await websocket.accept()
 
-    async def send() -> None:
-        async with aclosing(feed.updates()) as updates:
-            async for update in updates:
-                await websocket.send_json({"at": update.at.isoformat(), "spots": update.changes})
+    # Whichever ends first, sending or the connection, stops the other.
+    async with anyio.create_task_group() as tasks:
 
-    async def wait_for_disconnect() -> None:
+        async def send() -> None:
+            with suppress(WebSocketDisconnect):
+                async with aclosing(feed.updates()) as updates:
+                    async for update in updates:
+                        await websocket.send_json(
+                            {"at": update.at.isoformat(), "spots": update.changes}
+                        )
+            tasks.cancel_scope.cancel()
+
+        tasks.start_soon(send)
         async for _ in websocket.iter_text():
             pass  # clients have nothing to say
-
-    tasks = [asyncio.create_task(send()), asyncio.create_task(wait_for_disconnect())]
-    try:
-        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-    finally:
-        for task in tasks:
-            task.cancel()
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-    for result in results:
-        if isinstance(result, Exception) and not isinstance(result, WebSocketDisconnect):
-            raise result
+        tasks.cancel_scope.cancel()
