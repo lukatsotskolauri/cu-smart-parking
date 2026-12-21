@@ -14,6 +14,7 @@ APP = ROOT / "backend" / "app"
 PACKAGES = {
     "search": "Search",
     "adversarial": "Search",
+    "knowledge": "Knowledge",
     "logic": "Knowledge",
     "probability": "Uncertainty",
     "csp": "Optimization",
@@ -32,6 +33,7 @@ FEATURES = {
     "api/search.py": "Search",
     "api/adversarial.py": "Search",
     "api/rules.py": "Knowledge",
+    "api/knowledge.py": "Knowledge",
     "api/csp.py": "Optimization",
     "api/predict.py": "Uncertainty",
 }
