@@ -14,6 +14,7 @@ export interface Booking {
   check_in_deadline: string | null;
   checked_in_at: string | null;
   checked_out_at: string | null;
+  leaving_at: string | null;
 }
 
 export interface BookingRules {
@@ -117,6 +118,11 @@ export const bookingCalls = {
   extend: (id: number, minutes: number): ApiCall => ({
     method: 'POST',
     path: `/bookings/${id}/extend`,
+    body: { minutes },
+  }),
+  leavingSoon: (id: number, minutes: number): ApiCall => ({
+    method: 'POST',
+    path: `/bookings/${id}/leaving-soon`,
     body: { minutes },
   }),
   cancel: (id: number): ApiCall => ({ method: 'DELETE', path: `/bookings/${id}` }),

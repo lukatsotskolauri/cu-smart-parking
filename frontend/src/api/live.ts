@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { SpotStatus, ZoneSpots } from './parking';
 
 /** Current status by spot id. */
-export type LiveStatuses = ReadonlyMap<number, SpotStatus>;
+export type LiveStatuses = ReadonlyMap<number, { status: SpotStatus; leaving_at: string | null }>;
 
 /** The server sends something at least every 5 seconds; after this silence it is gone. */
 const SILENCE_MS = 15_000;
@@ -42,7 +42,7 @@ export function useLiveStatuses(): LiveStatuses | null {
           (zone) =>
             zone && {
               ...zone,
-              spots: zone.spots.map((s) => ({ ...s, status: last.get(s.id) ?? s.status })),
+              spots: zone.spots.map((s) => ({ ...s, ...last.get(s.id) })),
             },
         );
         current = null;
@@ -69,11 +69,16 @@ export function useLiveStatuses(): LiveStatuses | null {
         failures = 0;
         expectMessage();
         // The first message of a connection contains every spot, later ones only the changes.
-        const { spots } = JSON.parse(event.data) as { spots: Record<string, SpotStatus> };
+        const { spots, leaving } = JSON.parse(event.data) as {
+          spots: Record<string, SpotStatus>;
+          leaving: Record<string, string>;
+        };
         const changes = Object.entries(spots);
         if (changes.length === 0) return;
         const next = new Map(current);
-        for (const [id, status] of changes) next.set(Number(id), status);
+        for (const [id, status] of changes) {
+          next.set(Number(id), { status, leaving_at: leaving[id] ?? null });
+        }
         current = next;
         setStatuses(next);
       };

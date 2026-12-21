@@ -27,6 +27,8 @@ export interface Spot {
   x: number;
   y: number;
   status: SpotStatus;
+  /** Only while the status is leaving_soon. */
+  leaving_at: string | null;
 }
 
 export interface ZoneSpots {

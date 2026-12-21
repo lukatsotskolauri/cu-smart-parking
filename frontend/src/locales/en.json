@@ -59,7 +59,8 @@
     "area": "Interactive parking map. The list view offers the same information as text.",
     "live": "Live",
     "reconnecting": "Reconnecting…",
-    "empty": "No parking zones have been added yet."
+    "empty": "No parking zones have been added yet.",
+    "leaving": "{{count}} leaving soon"
   },
   "spot": {
     "title": "Spot {{code}}",
@@ -72,7 +73,9 @@
       "staff": "Staff",
       "ev": "Electric cars"
     },
-    "loginToBook": "Log in to book"
+    "loginToBook": "Log in to book",
+    "leavesIn": "Leaves in {{time}}",
+    "leavesNow": "Leaves any moment"
   },
   "booking": {
     "date": "Date",
@@ -117,7 +120,11 @@
       "cancelled": "Cancelled",
       "no_show": "No-show"
     },
-    "lateCancel": "The start is close, so cancelling now lowers your trust score."
+    "lateCancel": "The start is close, so cancelling now lowers your trust score.",
+    "leavingSoon": "I am leaving soon",
+    "inMinutes": "{{count}} min",
+    "leavingHint": "Other drivers will see on the map when the spot becomes free.",
+    "leavingUndo": "Press again to change the time. Extending the booking takes it back."
   },
   "scan": {
     "title": "QR check-in",
@@ -307,7 +314,9 @@
     "minimax": "Minimax",
     "start": "Start",
     "now": "Now",
-    "inHours": "In {{hours}} h"
+    "inHours": "In {{hours}} h",
+    "bayes": "Bayes",
+    "hmm": "HMM"
   },
   "rules": {
     "title": "Booking rules",
@@ -370,5 +379,81 @@
       "best": "Best moves",
       "pruned": "Skipped by Alpha-Beta"
     }
+  },
+  "chance": {
+    "label": "Chance that the spot will be free",
+    "text": "{{percent}}% chance it will be free for you at {{time}}",
+    "loading": "Working out the chance…"
+  },
+  "bayes": {
+    "title": "Will a spot become free soon? (Naive Bayes)",
+    "intro": "Pick conditions and see how likely a parked car is to leave in time. The probability comes from counts in the history, with Laplace smoothing.",
+    "horizon": "Becomes free",
+    "within": "within {{count}} minutes",
+    "features": {
+      "zone": "Zone",
+      "weekday": "Weekday",
+      "hour": "Time of day",
+      "lecture": "Until the next lecture ends",
+      "leaving_soon": "\"Leaving soon\" button"
+    },
+    "lecture": {
+      "just_ended": "just ended",
+      "0-15": "0–15 minutes",
+      "15-30": "15–30 minutes",
+      "30-60": "30–60 minutes",
+      "60+": "more than 60 minutes",
+      "none": "no more lectures"
+    },
+    "pressed": "pressed",
+    "notPressed": "not pressed",
+    "useNow": "Use this moment",
+    "zoneNow": "Zone {{zone}} has {{cars}} cars now, {{leaving}} of them announced that they leave soon. In this time {{expected}} spots become free on average; the chance of at least one is {{any}}.",
+    "counts": "The counts behind it",
+    "condition": "Condition",
+    "left": "Left in time",
+    "stayed": "Stayed",
+    "factor": "Effect",
+    "prior": "All observations",
+    "resultOdds": "Final odds",
+    "hint": "The percentage shows how common a condition is in each group, with its count below. The first odds are multiplied by every effect; probability = odds / (1 + odds). Naive Bayes treats the conditions as independent, which is only an approximation."
+  },
+  "hmm": {
+    "title": "The hidden state of a spot (HMM)",
+    "intro": "The system only sees events and bookings. From them, a Hidden Markov Model works out whether the spot is free, occupied, or its car will be gone within 15 minutes.",
+    "spot": "Spot",
+    "time": "Time",
+    "observation": "Observation",
+    "actual": "What really happened",
+    "scrub": "Choose a time",
+    "states": {
+      "free": "Free",
+      "occupied": "Occupied",
+      "leaving_soon": "Leaving soon"
+    },
+    "symbols": {
+      "arrived": "a car arrived",
+      "left": "the car left",
+      "empty": "empty",
+      "booked": "empty, booked",
+      "announced": "\"leaving soon\" pressed",
+      "booking_ending": "30 min of the booking left",
+      "booking_over": "the booking is over",
+      "parked_1h": "parked for 1 h",
+      "parked_3h": "parked for 3 h",
+      "parked_5h": "parked for 5 h",
+      "nothing_new": "nothing new"
+    },
+    "legend": {
+      "belief": "Height: probability at that moment (forward)",
+      "viterbi": "Most likely sequence (Viterbi)",
+      "actual": "What really happened"
+    },
+    "news": "Events of the day",
+    "noNews": "Nothing happened on this spot that day.",
+    "matrices": "Matrices",
+    "transition": "Transition within 5 minutes (from row to column)",
+    "emission": "Probability of an observation in each state",
+    "matrixHint": "Counted in the history, with Laplace smoothing. Every row of the transitions and every column of the observations adds up to 1."
   }
 }
