@@ -78,8 +78,16 @@ within that time.
 - **Changes to bookings in the frontend** go through `useBookingAction` (`src/api/bookings.ts`), and
   buttons use `useBookingBusy` to stay disabled meanwhile. Use `LoadingState`, `EmptyState` and
   `ErrorState` (`src/components/States.tsx`) on every screen.
+- **Campus layout:** lot → sections (table `zones`, codes like `W1`) → spots: West 40 (entered through the guard
+  booth in its middle, spots to the left and right, none in the middle), Central 16, North-east 26. The geometry is
+  traced in pixels of `frontend/src/map/docs/img_6.png` in `app/datasources/mock/campus.py` and scaled with its
+  scale bar (0.347 m/px, origin at the image's top-left); street photos `img_1.png` to `img_5.png` show the West and
+  Central lots; spot counts are in `mock/config.py`. One gate (`ENT-1`) on Pata Saakadze street is the only way in
+  and out; the campus road ends at the Central lot. The map draws `GET /api/campus` without any tiles or images.
 - **Spot search:** `ai/search` is pure Python; `app/services/spot_search.py` builds the graph and the goals.
-  Costs may only add to the length of a road, otherwise A* is no longer optimal.
+  Costs may only add to the length of a road, otherwise A* is no longer optimal: driving + congestion in busy
+  sections + two-way traffic on campus roads + the weighted walk to the main building (`spots.walk_m`). The
+  heuristic includes the walk of the goal; edge lengths are rounded up.
 - **Knowledge base** (`ai/knowledge`): booking and trust rules are logical implications in `rules.json`, never
   `if`s in the services. A new predicate needs words (ka/en) there, and its facts come from `parking.py`. A rule that
   forbids a booking concludes `¬CanBook(user, spot)` and has an `error`. New rules need cases in
@@ -87,7 +95,7 @@ within that time.
   `bookable_types()`. Lock the user before the spot and the booking when a score may change.
 - **`ai/logic`** only keeps the old names for `tests/test_rules.py`; do not import it in new code.
 - **CSP and Minimax** (`ai/csp`, `ai/adversarial`) are generic solvers plus one parking model each. Their
-  endpoints only plan or advise; they book nothing.
+  endpoints only plan or advise; they book nothing. The CSP keeps both lots and sections below the load limit.
 - **Probability** (`ai/probability`): `naive_bayes` and `hmm` are generic; `chance` combines them. The mock data
   contains the future of the demo clock, so predictions read the past only through `SpotHistory.as_of(now)`.
   After changing a model, run `make evaluate` and compare the Brier score and the calibration error.
@@ -113,12 +121,14 @@ backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (manag
   app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, history, predictions, background jobs, pricing, tariffs, payments, punctuality
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
-    mock/           config.py (all generator parameters), generator.py, seed.py, source.py
+    mock/           config.py (all generator parameters), campus.py (traced geometry), generator.py,
+                    seed.py, source.py
   scripts/          small command-line reports
   app/ai/           search, knowledge, logic, csp, adversarial, probability, ml, nlp, vision
   alembic/          migrations (0001 enables btree_gist, 0002 creates the tables, 0003 adds
                     deadlines and notifications, 0004 adds the read state, 0005 adds VIP spots
-                    and members, 0006 adds tariffs, payments, punctuality and costs)
+                    and members, 0006 adds tariffs, payments, punctuality and costs, 0007 adds lots,
+                    walking distances and the campus map)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```

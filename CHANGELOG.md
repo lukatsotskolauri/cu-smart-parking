@@ -1,5 +1,64 @@
 # Changelog
 
+## [Step 1.3] The real campus: three lots, one gate (2026-12-22)
+
+After pulling: run `make seed` (it **replaces all data**: the old zones A–F are gone). It also needs migration 0007,
+which `make seed` and `make dev` run.
+
+### Added
+- **Lots above zones:** lot → sections → spots. Table `lots` (code, names, outline); `zones` are now the sections
+  of a lot (`lot_id`, `outline`, codes like `W1`); `spots.walk_m` is the walking distance to the main building.
+  Table `campus_features` holds the roads, buildings and the entrance for the map. Migration 0007.
+- **The campus as traced from the map** (`app/datasources/mock/campus.py`): traced in pixels of the wider map
+  `frontend/src/map/docs/img_6.png` and turned into meters with its scale bar (50 m = 144 px, **0.347 m per pixel**),
+  origin at the image's top-left. The layout of the West and Central lots follows street-level photos (`img_1.png`
+  to `img_5.png`); the counts live in `config.py`, **82 spots** in all.
+  - **Gate** on Pata Saakadze street, just west of Aspindza Turn: the only way in and out.
+  - **West lot** (W1, W2), 40 spots: a strip between the main building and Aspindza Turn, fenced off from the road.
+    Cars enter through the barrier with the guard booth in its middle; from there the spots are on the left (W1,
+    north) and on the right (W2, south), two rows of 10 on each aisle. Nothing is parked in the middle.
+  - **Central lot** (C1), 16 spots: the yard behind a barrier next to the shop, one aisle straight in from Aspindza
+    Turn with a row of 8 on either side. The campus road ends here; there is no exit to the south.
+  - **North-east lot** (NE1, NE2), 26 spots: along the side road, joined to it at both ends; estimated from the map
+    (2.5 × 5 m spots, an aisle of about 33 m with a row on each side).
+  - The wider map also gives the streets around the campus (Pata Saakadze street, Aspindza Turn to the south and the
+    north-east, Akhalarsenali I St). They are drawn, but the map's overview is the campus itself.
+- **`GET /api/campus`:** the lots with their live load and sections, the roads, buildings, the gate and the bounds.
+  `/api/zones` returns `lot_id` and `outline`, the spots `walk_m`.
+- **Campus map:** roads, buildings and the gate; the lots are colored by load (green below 50%, yellow up to 85%,
+  red above, with the matching text color). Tapping a lot zooms into it and shows its spots, turned along their
+  aisle. On phones the labels are shorter. The list view groups the sections by lot. The spot panel shows the lot
+  and the walk to the main building.
+- **Punctuality by lot:** `GET /api/stats/punctuality` has `by_lot` (arrivals, on-time %, late arrivals, no-shows).
+- **CSP balances lots and sections:** a spot counts towards its section and its lot, and nobody is put in a lot or a
+  section above the load limit while another one has room. `/api/csp/assign` returns `lots` next to `zones`.
+
+### Changed
+- **Search cost:** driving distance + congestion penalty in busy sections + **walk to the main building** (weight
+  `SEARCH_WALKING_WEIGHT` = 2) + **two-way traffic on the campus roads**: since cars come in and leave through the
+  same gate, the roads cost more when the whole campus is busy. All of it only adds to the road length.
+- **A* heuristic:** the straight line to a spot plus that spot's weighted walk (still admissible and consistent),
+  which halves the nodes A* expands. On this small graph BFS can expand fewer nodes, because it stops at the spot
+  with the fewest road segments; but that spot is often not the cheapest. The tests check that A* is always the
+  cheapest and expands fewer nodes than DFS, and fewer than BFS in the West lot.
+- **Edge lengths are rounded up**, so no road is shorter than the straight line on the diagonal North-east lot.
+- **Explanations** name the lot and the walk. At 09:47 on the demo day, with West and Central nearly full: "Chose
+  NE1-002 (North-east lot): 178 m from the entrance, 88 m on foot to the main building. The lot is 65% full, section
+  NE1 69%."
+- **Seeded history**, smaller for the smaller campus: 106 users, 4 994 bookings (was 610 and about 30 800). At the
+  weekday peak the campus is about 89% full; the West lot fills most (96%), then Central (90%), the North-east lot
+  least (78%). Single days range from 77% to 95%: with 82 spots one car is more than 1%. 4 VIP spots (5%), the best
+  by drive plus walk, all in the West lot by the guard booth; 8 VIP members. One EV charger per section.
+- Texts say "section" instead of "zone"; the entrance select shows "Gate on Pata Saakadze street".
+
+### Good to know
+- The knowledge base rules and the tariffs did not need changes: none of them depends on the layout.
+- Minimax and the Bayes / HMM models still work per section.
+- `make evaluate` on the new history (the models did not change, only the data). Chance shown to drivers, free in
+  15 / 30 / 60 minutes: Brier score 0.014 / 0.025 / 0.037, calibration error 0.6% / 0.6% / 1.3%. Bayes alone, free
+  within 15 / 30 minutes: 0.040 / 0.077, calibration 0.7% / 1.3%. Viterbi finds the right state in 98.7% of steps.
+- The North-east count is the least certain: no photo of it yet.
+
 ## [Step 6.5] VIP spots, tariffs, simulated payment and punctuality (2026-12-22)
 
 After pulling: run `make seed` (it **replaces all data**). It also needs `make migrate` (migration 0006, which
