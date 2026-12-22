@@ -21,6 +21,11 @@ const PATHS = {
   restart: 'M4 4v6h6M4.5 15a8 8 0 1 0 1-8.5L4 10',
   next: 'm6 5 9 7-9 7V5Zm12 0v14',
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+  chat: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm3 5h8m-8 3h5',
+  send: 'M4 12 20 4l-4 16-4-7-8-1Zm8 1 8-9',
+  camera:
+    'M4 8a1 1 0 0 1 1-1h3l1.5-2h5L16 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+  upload: 'M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
 } as const;
 
 export type IconName = keyof typeof PATHS;

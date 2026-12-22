@@ -138,7 +138,7 @@
     "leavingUndo": "Press again to change the time. Extending the booking takes it back."
   },
   "scan": {
-    "title": "QR check-in",
+    "title": "Check-in",
     "loginNeeded": "Log in to check in.",
     "for": "Check in at spot {{spot}}",
     "hint": "Point the camera at the QR code of the booking.",
@@ -149,7 +149,33 @@
     "simulateHint": "Mock mode: check in without a camera.",
     "done": "You are checked in at spot {{spot}}.",
     "already": "You have already checked in.",
-    "noBooking": "Book a spot first, then check in here."
+    "noBooking": "Book a spot first, then check in here.",
+    "tabs": {
+      "qr": "QR code",
+      "plate": "Recognize plate"
+    },
+    "plate": {
+      "hint": "Take a photo of your car's number plate, or choose one from the gallery. The booking that waits for the car is checked in.",
+      "camera": "Take a photo",
+      "upload": "Choose a photo",
+      "again": "Take another photo",
+      "clear": "Clear",
+      "photo": "The photo of the plate",
+      "reading": "Reading the plate...",
+      "sample": "Try a test photo of my plate",
+      "sampleHint": "A generated photo of the plate in your profile, for trying it without a car.",
+      "method": {
+        "easyocr": "EasyOCR",
+        "cnn": "Our CNN",
+        "mock": "Simulated reading"
+      },
+      "reader": {
+        "easyocr": "Plates are read by EasyOCR, a pretrained neural network.",
+        "cnn": "Plates are read by our own CNN, trained on synthetic Georgian plates.",
+        "mock": "No OCR is installed and the CNN is not trained: plates are read in a simulated way."
+      },
+      "cnnAccuracy": "Our CNN on {{count}} synthetic test plates: {{chars}} of characters and {{plates}} of whole plates right."
+    }
   },
   "status": {
     "legend": "Spot status",
@@ -230,7 +256,9 @@
     "nothing_to_pay": "There is nothing to pay.",
     "tariff_gap": "The bands leave a gap on day {{weekday}} (0 = Monday) at {{time}}.",
     "tariff_overlap": "Two bands overlap on day {{weekday}} (0 = Monday) at {{time}}.",
-    "models_not_trained": "The models are not trained yet. Run make train."
+    "models_not_trained": "The models are not trained yet. Run make train.",
+    "invalid_image": "This file is not a photo. Choose a JPEG or PNG image.",
+    "image_too_large": "The photo is too large: at most {{megabytes}} MB."
   },
   "notifications": {
     "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
@@ -410,5 +438,45 @@
     "kHint": "The silhouette score (from -1 to 1) says how much closer drivers are to their own cluster than to the next one; the highest one chose k. The inertia always falls with more clusters: where it stops falling fast is the elbow.",
     "inertia": "Inertia",
     "silhouette": "Silhouette"
+  },
+  "nlp": {
+    "title": "Book in your own words",
+    "placeholder": "Type your request… e.g. tomorrow at 11 for 2 hours",
+    "send": "Send",
+    "understood": "Your request",
+    "none": "—",
+    "any": "Any",
+    "now": "Now",
+    "confidence": "Confidence",
+    "fields": {
+      "date": "Day",
+      "time": "Start",
+      "duration": "For",
+      "zone": "Section",
+      "spotType": "Spot type"
+    },
+    "lots": {
+      "west": "West lot",
+      "central": "Central lot",
+      "north_east": "North-east lot"
+    },
+    "unknownZone": "{{zone}} (no such section)",
+    "hours": "{{count}} h",
+    "minutes": "{{count}} min",
+    "ask": {
+      "date": "Which day?",
+      "start_time": "From what time?",
+      "duration": "For how long?"
+    },
+    "example": {
+      "date": "e.g. tomorrow",
+      "start_time": "e.g. at 11",
+      "duration": "e.g. 2 hours"
+    },
+    "answer": "Answer",
+    "price": "Price",
+    "book": "Book {{spot}}",
+    "prepay": "Prepay and book {{spot}}",
+    "change": "Change the details"
   }
 }

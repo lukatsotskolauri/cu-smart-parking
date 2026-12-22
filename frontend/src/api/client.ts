@@ -73,11 +73,14 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   const { token, signOut } = useSessionStore.getState();
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // A form (a file upload) sets its own content type with the boundary.
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: JSON.stringify(body) });
+    const payload = isForm ? body : JSON.stringify(body);
+    res = await fetch(`/api${path}`, { method, headers, body: payload });
   } catch {
     throw new ApiError(0, 'errors.network');
   }
@@ -95,6 +98,7 @@ const json = async <T>(response: Promise<Response>) => (await response).json() a
 
 export const apiGet = <T>(path: string) => json<T>(send('GET', path));
 export const apiGetText = async (path: string) => (await send('GET', path)).text();
+export const apiGetBlob = async (path: string) => (await send('GET', path)).blob();
 export const apiPost = <T>(path: string, body: unknown) => json<T>(send('POST', path, body));
 export const apiCall = <T>({ method, path, body }: ApiCall) => json<T>(send(method, path, body));
 

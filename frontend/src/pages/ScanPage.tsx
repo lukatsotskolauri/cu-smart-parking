@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { isActive, useBookingBusy, useMyBookings, useScanCheckIn } from '../api/bookings';
 import { useIsMockData } from '../api/health';
+import { Icon } from '../components/Icon';
 import { PageShell } from '../components/PageShell';
 import { QrCamera } from '../components/QrCamera';
 import { EmptyState, ErrorState, LoadingState, LoginNeeded } from '../components/States';
 import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
+import { PlateReader } from '../scan/PlateReader';
 import { useSessionStore } from '../stores/session';
 
 export function ScanPage() {
@@ -14,8 +17,55 @@ export function ScanPage() {
   const isLoggedIn = useSessionStore((s) => s.user !== null);
   return (
     <PageShell title={t('scan.title')}>
-      {isLoggedIn ? <Scanner /> : <LoginNeeded from="/scan" text={t('scan.loginNeeded')} />}
+      {isLoggedIn ? <Tabs /> : <LoginNeeded from="/scan" text={t('scan.loginNeeded')} />}
     </PageShell>
+  );
+}
+
+const TABS = [
+  { key: 'qr', icon: 'scan' },
+  { key: 'plate', icon: 'camera' },
+] as const;
+
+/** Check in with the booking's QR code, or with a photo of the car's plate. */
+function Tabs() {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<'qr' | 'plate'>('qr');
+  return (
+    <div className="grid gap-4">
+      <div
+        role="tablist"
+        aria-label={t('scan.title')}
+        className="flex rounded-lg border border-line p-0.5"
+      >
+        {TABS.map(({ key, icon }) => (
+          <button
+            key={key}
+            id={`scan-tab-${key}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            aria-controls="scan-panel"
+            onClick={() => setTab(key)}
+            className={`flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-semibold ${
+              tab === key ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'
+            }`}
+          >
+            <Icon name={icon} className="size-4" />
+            {t(`scan.tabs.${key}`)}
+          </button>
+        ))}
+      </div>
+      <div id="scan-panel" role="tabpanel" aria-labelledby={`scan-tab-${tab}`}>
+        {tab === 'qr' ? (
+          <Scanner />
+        ) : (
+          <section className="rounded-xl border border-line bg-surface-raised p-4 sm:p-6">
+            <PlateReader />
+          </section>
+        )}
+      </div>
+    </div>
   );
 }
 

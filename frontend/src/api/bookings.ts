@@ -107,7 +107,10 @@ export const useAlternative = (request: BookingRequest | null) =>
 /** All changes to bookings share this key, so one at a time can be sent (see useBookingBusy). */
 const MUTATION_KEY = ['booking'];
 
-function useBookingChange<Variables>(mutationFn: (variables: Variables) => Promise<Booking>) {
+/** A change to bookings; the result may be something else that carries one. */
+export function useBookingChange<Variables, Result = Booking>(
+  mutationFn: (variables: Variables) => Promise<Result>,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: MUTATION_KEY,

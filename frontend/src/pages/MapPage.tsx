@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Booking } from '../api/bookings';
 import { useIsMockData } from '../api/health';
+import { useParseBooking } from '../api/nlp';
 import { useLiveStatuses } from '../api/live';
 import { useAllSpots, useCampus, useZones } from '../api/parking';
 import { useBestSpot, useRoadGraph, type Wish } from '../api/search';
@@ -10,7 +11,9 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON } from '../components/buttons';
 import { Legend } from '../map/Legend';
+import type { BookingDraft } from '../map/BookingForm';
 import { MapCanvas } from '../map/MapCanvas';
+import { NlpCard, NlpInput } from '../map/NlpCard';
 import { RecommendationCard } from '../map/RecommendationCard';
 import { SpotPanel } from '../map/SpotPanel';
 import { ZoneList } from '../map/ZoneList';
@@ -35,6 +38,17 @@ export function MapPage() {
   const [view, setView] = useState<'map' | 'list'>('map');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState<Booking | null>(null);
+  /** The typed request; its card shows while it is open. */
+  const parse = useParseBooking();
+  const [isChatOpen, setChatOpen] = useState(false);
+  const [draft, setDraft] = useState<BookingDraft | null>(null);
+  const ask = (text: string) => {
+    setWish(null);
+    setSelectedId(null);
+    setView('map');
+    setChatOpen(true);
+    parse.mutate(text);
+  };
 
   /** What to search for; null = no recommendation on the map. */
   const [wish, setWish] = useState<Wish | null>(null);
@@ -115,6 +129,7 @@ export function MapPage() {
             onClick={() => {
               setView('map');
               setSelectedId(null);
+              setChatOpen(false);
               if (wish) void best.refetch();
               else if (entrances) setWish({ entrance: entrances[0].code, zone: null });
             }}
@@ -124,10 +139,15 @@ export function MapPage() {
             {t('search.findBest')}
           </button>
         )}
+        {isComplete && mapZones.length > 0 && (
+          <div className={isChatOpen || wish ? 'max-md:hidden' : ''}>
+            <NlpInput onAsk={ask} isBusy={parse.isPending} />
+          </div>
+        )}
         {view === 'map' && (
           // On phones the recommendation needs this space.
           <div
-            className={`${wish ? 'hidden md:flex' : 'flex'} flex-wrap items-center justify-between gap-x-4 gap-y-1.5`}
+            className={`${wish || isChatOpen ? 'hidden md:flex' : 'flex'} flex-wrap items-center justify-between gap-x-4 gap-y-1.5`}
           >
             <Legend />
             <p className="hidden text-xs text-fg-muted md:block">
@@ -150,7 +170,10 @@ export function MapPage() {
             campus={campus.data}
             lots={mapLots}
             selectedId={selectedId}
-            onSelect={(spot) => setSelectedId(spot?.id ?? null)}
+            onSelect={(spot) => {
+              setDraft(null);
+              setSelectedId(spot?.id ?? null);
+            }}
             route={route}
           />
         ) : (
@@ -158,9 +181,30 @@ export function MapPage() {
             <ZoneList
               lots={mapLots}
               selectedId={selectedId}
-              onSelect={(spot) => setSelectedId(spot.id)}
+              onSelect={(spot) => {
+                setDraft(null);
+                setSelectedId(spot.id);
+              }}
             />
           </div>
+        )}
+        {isChatOpen && !selectedSpot && (
+          <NlpCard
+            parse={parse}
+            onAsk={ask}
+            onOpen={(spotId, period) => {
+              setDraft(period);
+              setSelectedId(spotId);
+            }}
+            onBooked={(booking) => {
+              setConfirmed(booking);
+              setSelectedId(booking.spot_id);
+            }}
+            onClose={() => {
+              setChatOpen(false);
+              parse.reset();
+            }}
+          />
         )}
         {wish && !selectedSpot && view === 'map' && (
           <RecommendationCard
@@ -180,6 +224,7 @@ export function MapPage() {
             zone={selectedZone.zone}
             lot={mapLots.find((l) => l.lot.id === selectedZone.zone.lot_id)?.lot ?? null}
             confirmed={confirmed?.spot_id === selectedSpot.id ? confirmed : null}
+            draft={draft}
             onBooked={(booking) => {
               // Also when it is the alternative spot that was booked.
               setConfirmed(booking);
@@ -187,8 +232,12 @@ export function MapPage() {
             }}
             onClose={() => {
               setSelectedId(null);
+              setDraft(null);
               // The booked spot is not free any more, so its recommendation is done.
-              if (confirmed) setWish(null);
+              if (confirmed) {
+                setWish(null);
+                setChatOpen(false);
+              }
               setConfirmed(null);
             }}
           />

@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon';
 import { PRIMARY_BUTTON } from '../components/buttons';
 import { formatPeriod, formatTime } from '../lib/time';
 import { useSessionStore } from '../stores/session';
-import { BookingForm } from './BookingForm';
+import { BookingForm, type BookingDraft } from './BookingForm';
 import { SpotChance } from './SpotChance';
 import { StatusGlyph, TypeGlyph, VipMark } from './glyphs';
 import { STATUS_STYLE } from './status';
@@ -21,10 +21,12 @@ interface Props {
   confirmed: Booking | null;
   onBooked: (booking: Booking) => void;
   onClose: () => void;
+  /** Fills in the form, for a typed request. */
+  draft?: BookingDraft | null;
 }
 
 /** Bottom sheet on phones, card on the right on larger screens. */
-export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose }: Props) {
+export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose, draft }: Props) {
   const { t, i18n } = useTranslation();
   const isLoggedIn = useSessionStore((s) => s.user !== null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -58,7 +60,7 @@ export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose }: Pro
         </Link>
       );
     }
-    return <BookingForm spot={spot} onBooked={onBooked} />;
+    return <BookingForm spot={spot} onBooked={onBooked} initial={draft} />;
   };
 
   return (

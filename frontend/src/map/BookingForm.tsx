@@ -76,17 +76,28 @@ function check({ start: chosen, hours: text }: Fields, now: Date, rules: Booking
   return { period: { start: start.toISOString(), end: end.toISOString() } };
 }
 
+/** A period to start from, such as a typed request. */
+export interface BookingDraft {
+  start: Date;
+  hours: number;
+}
+
 interface Props {
   spot: Spot;
   onBooked: (booking: Booking) => void;
+  initial?: BookingDraft | null;
 }
 
-export function BookingForm({ spot, onBooked }: Props) {
+export function BookingForm({ spot, onBooked, initial }: Props) {
   const { t, i18n } = useTranslation();
   const { now, getNow } = useVirtualClock();
   const rules = useBookingRules();
   const user = useSessionStore((s) => s.user);
-  const [fields, setFields] = useState<Fields>({ start: null, hours: '2' });
+  const [fields, setFields] = useState<Fields>(() =>
+    initial
+      ? { start: splitDate(initial.start), hours: String(initial.hours) }
+      : { start: null, hours: '2' },
+  );
   const [request, setRequest] = useState<BookingRequest | null>(null);
   const [wantsPrepay, setWantsPrepay] = useState(false);
   /** The request waiting on the payment screen, and the booking once it is paid. */
