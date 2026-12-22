@@ -61,6 +61,10 @@ class MockConfig:
     disabled_spot_share: float = 0.05
     staff_spot_share: float = 0.10
     ev_spots_per_zone: int = 3
+    #: Share of all spots, split between the zones nearest to an entrance. Right after the
+    #: disabled and EV spots, so they are among the best in those zones.
+    vip_spot_share: float = 0.05
+    vip_zone_count: int = 2
 
     # --- Users ---
     #: The main demand knob: 610 users fill about 90% of the 500 spots at the weekday peak.
@@ -73,6 +77,8 @@ class MockConfig:
     )
     #: Share of users with an electric car; they prefer EV spots.
     ev_driver_share: float = 0.06
+    #: Share of users (not admins) who are VIP members; they prefer VIP spots.
+    vip_member_share: float = 0.04
     #: Reserved domain, so synthetic addresses never belong to a real person.
     email_domain: str = "cu.example"
 
@@ -103,22 +109,27 @@ class MockConfig:
     day_off_visit_minutes: tuple[int, int] = (60, 240)
     #: Admins have no lectures; they work office hours.
     office_hours: tuple[time, time] = (time(9, 0), time(18, 0))
-    arrival_lead_minutes: tuple[int, int] = (5, 25)
-    departure_delay_minutes: tuple[int, int] = (3, 20)
 
-    # --- Noise ---
-    late_arrival_rate: float = 0.03
-    late_arrival_minutes: tuple[int, int] = (0, 10)
-    #: Leaves before the last lecture ends.
+    # --- Punctuality: arrival against the booked start, departure against the booked end ---
+    #: Most drivers arrive within this many minutes of the booked start, before or after.
+    on_time_spread_minutes: int = 5
+    early_arrival_rate: float = 0.12
+    early_arrival_minutes: tuple[int, int] = (6, 15)
+    late_arrival_rate: float = 0.15
+    late_arrival_minutes: tuple[int, int] = (6, 25)
+    #: The usual departure, in minutes after the booked end (negative: before it).
+    departure_offset_minutes: tuple[int, int] = (-12, 4)
+    #: Leaves well before the booked end.
     early_departure_rate: float = 0.05
     early_departure_minutes: tuple[int, int] = (20, 75)
-    #: Stays on campus after the last lecture.
+    #: Stays beyond the booked end.
     overstay_rate: float = 0.06
-    overstay_minutes: tuple[int, int] = (30, 90)
+    overstay_minutes: tuple[int, int] = (10, 60)
 
     # --- Bookings ---
-    booking_margin_before_minutes: int = 30
-    booking_margin_after_minutes: int = 30
+    #: Drivers book from this long before their first lecture until this long after the last.
+    booking_margin_before_minutes: int = 20
+    booking_margin_after_minutes: int = 15
     #: Average share of bookings; each user has their own rate around it.
     no_show_rate: float = 0.08
     #: Concentration of the per-user rates: lower = more difference between users.

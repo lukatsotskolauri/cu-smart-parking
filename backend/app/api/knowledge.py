@@ -51,6 +51,7 @@ class CanBookRequest(BaseModel):
     end: AwareDatetime
     spot_type: SpotType | None = Field(None, description="What if the spot had this type?")
     is_vip_member: bool | None = Field(None, description="What if the user was (not) a member?")
+    prepaid: bool = Field(False, description="The booking would be paid in advance")
 
 
 class ModelCheckOut(BaseModel):
@@ -93,7 +94,9 @@ def can_book(
         raise AppError(404, ErrorKey.SPOT_NOT_FOUND)
 
     spot_type = body.spot_type or spot.type
-    facts = booking_facts(session, user, spot_type, body.start, body.end, clock.now(), settings)
+    facts = booking_facts(
+        session, user, spot_type, body.start, body.end, clock.now(), settings, body.prepaid
+    )
     if body.is_vip_member is not None:
         facts = replace(facts, is_vip_member=body.is_vip_member)
     open_now = open_spots(session, source, [spot.type], body.start, body.end)

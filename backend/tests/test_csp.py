@@ -16,7 +16,7 @@ LIMIT = 0.9
 #: Written down again on purpose, instead of asking the rules that the solver uses.
 RIGHTS = {
     UserRole.STUDENT: {"regular", "ev"},
-    UserRole.STAFF: {"regular", "ev", "staff"},
+    UserRole.STAFF: {"regular", "ev", "staff", "vip"},
     UserRole.DISABLED: {"regular", "ev", "disabled"},
     UserRole.ADMIN: {"regular", "ev"},
 }

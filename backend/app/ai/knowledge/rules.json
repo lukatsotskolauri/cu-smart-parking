@@ -23,6 +23,10 @@
       "holds": { "ka": "მძღოლი VIP წევრია", "en": "the driver is a VIP member" },
       "fails": { "ka": "მძღოლი არ არის VIP წევრი", "en": "the driver is not a VIP member" }
     },
+    "Prepaid": {
+      "holds": { "ka": "ჯავშანი წინასწარ არის გადახდილი", "en": "the booking is paid in advance" },
+      "fails": { "ka": "ჯავშანი წინასწარ არ არის გადახდილი", "en": "the booking is not paid in advance" }
+    },
     "DisabledDriver": {
       "holds": { "ka": "მძღოლი შშმ პირია", "en": "the driver is a disabled driver" },
       "fails": { "ka": "მძღოლი არ არის შშმ პირი", "en": "the driver is not a disabled driver" }
@@ -102,10 +106,10 @@
     {
       "id": "vip_spots",
       "topic": "booking",
-      "if": ["VIP(spot)", "¬VIPMember(user)"],
+      "if": ["VIP(spot)", "¬VIPMember(user)", "¬Staff(user)", "¬Prepaid(booking)"],
       "then": "¬CanBook(user, spot)",
-      "text": { "ka": "ამ ადგილის დაჯავშნა მხოლოდ VIP წევრებს შეუძლიათ.", "en": "Only VIP members can book this spot." },
-      "error": { "status": 403, "key": "errors.spot_type_not_allowed" }
+      "text": { "ka": "VIP ადგილი VIP წევრებისა და თანამშრომლებისთვისაა; სხვებს მისი დაჯავშნა VIP ტარიფის წინასწარ გადახდით შეუძლიათ.", "en": "VIP spots are for VIP members and staff; anybody else can book one by paying the VIP tariff in advance." },
+      "error": { "status": 403, "key": "errors.vip_prepay_required" }
     },
     {
       "id": "disabled_spots",

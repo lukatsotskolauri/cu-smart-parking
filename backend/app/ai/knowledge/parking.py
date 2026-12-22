@@ -42,12 +42,13 @@ def knowledge_base() -> KnowledgeBase:
 
 
 def permit_facts(
-    role: UserRole, spot_type: SpotType, is_vip_member: bool = False
+    role: UserRole, spot_type: SpotType, is_vip_member: bool = False, prepaid: bool = False
 ) -> dict[Atom, bool]:
     return {
         Atom("Staff", ("user",)): role == UserRole.STAFF,
         Atom("DisabledDriver", ("user",)): role == UserRole.DISABLED,
         Atom("VIPMember", ("user",)): is_vip_member,
+        Atom("Prepaid", ("booking",)): prepaid,
         Atom("StaffSpot", ("spot",)): spot_type == SpotType.STAFF,
         Atom("DisabledSpot", ("spot",)): spot_type == SpotType.DISABLED,
         Atom("VIP", ("spot",)): spot_type == SpotType.VIP,
@@ -70,6 +71,8 @@ class BookingFacts:
     bookings_that_day: int
     max_per_day: int
     is_vip_member: bool = False
+    #: The driver pays the estimated cost when booking (simulated payment).
+    prepaid: bool = False
 
     @property
     def situation(self) -> Situation:
@@ -77,7 +80,7 @@ class BookingFacts:
         return Situation(
             topic="booking",
             facts={
-                **permit_facts(self.role, self.spot_type, self.is_vip_member),
+                **permit_facts(self.role, self.spot_type, self.is_vip_member, self.prepaid),
                 Atom("TrustScore", ("user", self.trust_score)): True,
                 Atom("ActiveBookings", ("user", self.active_bookings)): True,
                 Atom("BookingsThatDay", ("user", self.bookings_that_day)): True,
@@ -144,8 +147,8 @@ def _join(texts: list[Explanation]) -> Explanation:
 
 @cache
 def allowed_spot_types(role: UserRole, is_vip_member: bool = False) -> frozenset[SpotType]:
-    """What the rules about spot types leave open. EV spots are open to everyone for now, because
-    we do not know which users drive an electric car."""
+    """What the rules about spot types leave open without paying in advance. EV spots are open to
+    everyone for now, because we do not know which users drive an electric car."""
 
     def is_open(spot_type: SpotType) -> bool:
         # Without facts about bookings and the time, only the rules about types can apply.

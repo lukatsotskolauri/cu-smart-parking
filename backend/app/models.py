@@ -1,8 +1,9 @@
-"""ORM models: parking layout, people, bookings, events, timetable and road graph."""
+"""ORM models: layout, people, bookings, events, timetable, road graph, tariffs, payments."""
 
 from __future__ import annotations
 
 from datetime import date, datetime, time
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Numeric,
     SmallInteger,
     String,
     Text,
@@ -75,6 +77,13 @@ class EventType(StrEnum):
     CANCEL = "cancel"
 
 
+class PaymentStatus(StrEnum):
+    """Payments are never real: there is no card processing behind them."""
+
+    SIMULATED_PAID = "simulated_paid"
+    SIMULATED_REFUNDED = "simulated_refunded"
+
+
 class GraphNodeType(StrEnum):
     ENTRANCE = "entrance"
     INTERSECTION = "intersection"
@@ -87,6 +96,8 @@ def _pg_enum(enum_cls: type[StrEnum], name: str) -> SAEnum:
 
 
 TimestampTZ = DateTime(timezone=True)
+#: Amounts in GEL (lari).
+Money = Numeric(10, 2)
 
 
 class Zone(Base):
@@ -161,6 +172,8 @@ class Booking(Base):
             "status",
             postgresql_where=text("status IN ('booked', 'checked_in')"),
         ),
+        # The punctuality statistics look up the check-ins of one day.
+        Index("ix_bookings_checked_in_at", "checked_in_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -183,6 +196,58 @@ class Booking(Base):
     #: The booking becomes a no-show at this moment. Extending it moves the deadline.
     check_in_deadline: Mapped[datetime | None] = mapped_column(TimestampTZ)
     reminder_sent_at: Mapped[datetime | None] = mapped_column(TimestampTZ)
+    #: Check-in minus the booked start, in minutes: negative = early. Set at check-in.
+    arrival_delta_minutes: Mapped[int | None]
+    #: Check-out minus the booked end, in minutes: positive = overstayed. Set at check-out.
+    departure_delta_minutes: Mapped[int | None]
+    #: What the booking costs in the end: the stay, a no-show fee, or 0 when cancelled.
+    final_cost: Mapped[Decimal | None] = mapped_column(Money)
+    #: How ``final_cost`` was computed (``app.services.pricing.Cost``), with the tariffs of then.
+    cost_breakdown: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+class Payment(Base):
+    """A simulated payment. No card data is ever stored, not even the last digits."""
+
+    __tablename__ = "payments"
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_payments_amount"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    #: Always positive; a refund has the status ``simulated_refunded``.
+    amount: Mapped[Decimal] = mapped_column(Money)
+    status: Mapped[PaymentStatus] = mapped_column(_pg_enum(PaymentStatus, "payment_status"))
+    #: Paid when booking, before the stay.
+    is_prepayment: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(TimestampTZ)
+
+
+class Tariff(Base):
+    """One time band of the price list, e.g. regular spots on workdays 08:00-12:00.
+
+    Times are local (Asia/Tbilisi). A band with ``end_time <= start_time`` runs past midnight
+    into the next day, e.g. 22:00-08:00; it belongs to the weekday on which it starts.
+    """
+
+    __tablename__ = "tariffs"
+    __table_args__ = (
+        CheckConstraint("price_per_hour >= 0", name="ck_tariffs_price"),
+        CheckConstraint("free_minutes >= 0", name="ck_tariffs_free_minutes"),
+        CheckConstraint("cardinality(weekdays) > 0", name="ck_tariffs_weekdays"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    spot_type: Mapped[SpotType] = mapped_column(_pg_enum(SpotType, "spot_type"), index=True)
+    #: 0 = Monday ... 6 = Sunday.
+    weekdays: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger))
+    #: peak, day, evening, night, ...; translated in the frontend (``tariffs.bands.*``).
+    band: Mapped[str] = mapped_column(String(20))
+    start_time: Mapped[time] = mapped_column(Time)
+    end_time: Mapped[time] = mapped_column(Time)
+    price_per_hour: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    #: The first minutes of a stay that starts in this band cost nothing.
+    free_minutes: Mapped[int] = mapped_column(default=0, server_default=text("0"))
 
 
 class Event(Base):

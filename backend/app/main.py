@@ -20,6 +20,8 @@ from app.api import (
     rules,
     search,
     spots,
+    stats,
+    tariffs,
     zones,
 )
 from app.core.config import get_settings
@@ -67,6 +69,8 @@ def create_app(*, run_jobs: bool = True) -> FastAPI:
         csp,
         adversarial,
         predict,
+        tariffs,
+        stats,
     ):
         app.include_router(module.router, prefix="/api")
     app.include_router(live.router)

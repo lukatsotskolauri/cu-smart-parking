@@ -51,7 +51,9 @@ def test_every_rule_is_covered():
 
 def test_rules_are_logical_implications():
     formulas = {rule.id: rule.formula for rule in knowledge_base().rules.values()}
-    assert formulas["vip_spots"] == "VIP(spot) ∧ ¬VIPMember(user) → ¬CanBook(user, spot)"
+    assert formulas["vip_spots"] == (
+        "VIP(spot) ∧ ¬VIPMember(user) ∧ ¬Staff(user) ∧ ¬Prepaid(booking) → ¬CanBook(user, spot)"
+    )
     assert formulas["no_show"] == "NoShow(booking) → Penalty(user, 10)"
     assert formulas["low_trust_max_advance"] == (
         "LowTrust(user) ∧ Peak(time) → MaxAdvance(user, low_trust_hours)"
@@ -106,8 +108,12 @@ def fired(**changes) -> list[str]:
     [
         ({}, []),
         (VIP_SPOT, ["vip_spots"]),
-        ({**VIP_SPOT, "role": UserRole.STAFF}, ["vip_spots"]),
+        ({**VIP_SPOT, "role": UserRole.DISABLED}, ["vip_spots"]),
+        # Members, staff and anybody who pays in advance may book a VIP spot.
         ({**VIP_SPOT, "is_vip_member": True}, []),
+        ({**VIP_SPOT, "role": UserRole.STAFF}, []),
+        ({**VIP_SPOT, "prepaid": True}, []),
+        ({"prepaid": True}, []),
         ({"is_vip_member": True}, []),
         # Conclusions of one rule are premises of the next one.
         ({"trust_score": 49, "in_peak": False}, ["low_trust"]),
@@ -140,11 +146,11 @@ def test_several_objects_are_told_apart():
         Atom("VIPMember", ("nino",)): True,
         Atom("VIPMember", ("gio",)): False,
     }
-    objects = {"user": ("nino", "gio"), "spot": ("a", "b")}
+    objects = {"user": ("nino", "gio"), "spot": ("a", "b"), "booking": ("b1",)}
     chain = forward_chain(facts, kb.ground(Situation("booking", facts, objects=objects)))
     can_book = {
         (user, spot): chain.is_true(Atom("CanBook", (user, spot)))
-        for user, spot in product(*objects.values())
+        for user, spot in product(objects["user"], objects["spot"])
     }
     assert [pair for pair, allowed in can_book.items() if not allowed] == [("gio", "a")]
 
@@ -367,10 +373,27 @@ class TestApi:
         """The new spot type and the membership work with the real tables."""
         db.get(Spot, 5).type = SpotType.VIP
         db.commit()
-        assert_error(book(api, spot=5), 403, "errors.spot_type_not_allowed")
+        assert_error(book(api, spot=5), 403, "errors.vip_prepay_required")
         db.get(User, 1).is_vip_member = True
         db.commit()
         assert book(api, spot=5).status_code == 201
+
+    def test_paying_in_advance_opens_vip_spots(self, api, db):
+        db.get(Spot, 5).type = SpotType.VIP
+        db.commit()
+        response = api.post(
+            "/api/bookings",
+            json={"spot_id": 5, "start": at(1), "end": at(3), "prepay": True},
+            headers=auth(1),
+        )
+        assert response.status_code == 201
+        # 10:00-12:00 on a Wednesday: peak, VIP price 5.00 per hour.
+        assert response.json()["paid"] == "10.00"
+
+    def test_staff_may_book_vip_spots(self, api, db):
+        db.get(Spot, 5).type = SpotType.VIP
+        db.commit()
+        assert book(api, user=101, spot=5).status_code == 201
 
     def test_members_are_offered_vip_spots(self, api, db):
         for spot in (2, 3, 4, 5):

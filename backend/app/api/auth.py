@@ -24,6 +24,7 @@ class UserOut(BaseModel):
     role: UserRole
     plate_number: str
     trust_score: int
+    is_vip_member: bool
 
 
 class LoginRequest(BaseModel):

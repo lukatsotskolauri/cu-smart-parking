@@ -47,6 +47,12 @@ class ErrorKey(StrEnum):
     # Search
     ENTRANCE_NOT_FOUND = "errors.entrance_not_found"
     NO_MATCHING_SPOT = "errors.no_matching_spot"
+    # Access, prices and payments
+    ADMIN_ONLY = "errors.admin_only"
+    VIP_PREPAY_REQUIRED = "errors.vip_prepay_required"
+    NOTHING_TO_PAY = "errors.nothing_to_pay"
+    TARIFF_GAP = "errors.tariff_gap"
+    TARIFF_OVERLAP = "errors.tariff_overlap"
 
 
 class ErrorResponse(BaseModel):

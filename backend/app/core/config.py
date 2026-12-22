@@ -1,4 +1,5 @@
 from datetime import time
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal, Self
 
@@ -47,6 +48,18 @@ class Settings(BaseSettings):
     auto_check_out_minutes: int = 15
     #: How often the background jobs look at the virtual clock, in real seconds.
     job_interval_seconds: float = 1.0
+
+    # --- Prices (GEL); the time bands are in the table ``tariffs`` ---
+    #: Every started unit of this many minutes is charged.
+    billing_unit_minutes: int = Field(15, ge=1, le=60)
+    #: Added to the band price for every hour after the booked end; 0 turns it off.
+    overtime_surcharge_per_hour: Decimal = Field(Decimal("1.00"), ge=0)
+    #: Charged when a booking becomes a no-show; 0 turns it off.
+    no_show_fee: Decimal = Field(Decimal("3.00"), ge=0)
+
+    # --- Punctuality ---
+    #: Arriving or leaving within this many minutes of the booked time counts as on time.
+    punctuality_tolerance_minutes: int = Field(5, ge=0)
 
     # --- Spot search ---
     #: How much busy zones count against a route (0 = only the distance matters). With 1, a

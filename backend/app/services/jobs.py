@@ -24,7 +24,7 @@ from app.models import (
     NotificationType,
     User,
 )
-from app.services.bookings import add_event, finish
+from app.services.bookings import add_event, finish, mark_no_show
 from app.services.rules import apply_trust_rules
 
 logger = logging.getLogger(__name__)
@@ -55,7 +55,7 @@ def run_due_jobs(session: Session, now: datetime, settings: Settings) -> JobRepo
     ).all()
     for booking, user in no_shows:
         deadline = booking.check_in_deadline
-        booking.status = BookingStatus.NO_SHOW
+        mark_no_show(session, booking, settings)
         change = apply_trust_rules(user, booking, EventType.NO_SHOW, deadline, settings)
         add_event(session, EventType.NO_SHOW, booking, deadline, trust_change=change)
     session.flush()
@@ -80,7 +80,7 @@ def run_due_jobs(session: Session, now: datetime, settings: Settings) -> JobRepo
     buffer = timedelta(minutes=settings.auto_check_out_minutes)
     overdue = lock_due(BookingStatus.CHECKED_IN, func.upper(Booking.period) <= now - buffer)
     for booking in overdue:
-        finish(session, booking, booking.period.upper + buffer, auto=True)
+        finish(session, booking, booking.period.upper + buffer, settings, auto=True)
 
     session.commit()
     return JobReport(len(no_shows), len(to_remind), len(overdue))

@@ -8,16 +8,34 @@ from typing import Any
 from sqlalchemy import func, insert, select, text
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.db import Base, SessionLocal, check_database
 from app.datasources.mock.config import DEFAULT_CONFIG, MockConfig
 from app.datasources.mock.generator import generate
-from app.models import Booking, Event, GraphEdge, GraphNode, Lecture, Notification, Spot, User, Zone
+from app.models import (
+    Booking,
+    Event,
+    GraphEdge,
+    GraphNode,
+    Lecture,
+    Notification,
+    Payment,
+    Spot,
+    Tariff,
+    User,
+    Zone,
+)
+from app.services.tariffs import charges_of
 
 
-def seed(session: Session, config: MockConfig = DEFAULT_CONFIG) -> dict[str, int]:
-    """Replace all data in one transaction and return the row count per table."""
-    data = generate(config)
+def seed(
+    session: Session, config: MockConfig = DEFAULT_CONFIG, settings: Settings | None = None
+) -> dict[str, int]:
+    """Replace all data in one transaction and return the row count per table.
+
+    The tariffs go back to the defaults too, because the seeded costs were computed with them.
+    """
+    data = generate(config, charges=charges_of(settings or get_settings()))
     # Parents before children, so foreign keys are satisfied.
     tables: list[tuple[type[Base], list[dict[str, Any]]]] = [
         (Zone, data.zones),
@@ -28,6 +46,8 @@ def seed(session: Session, config: MockConfig = DEFAULT_CONFIG) -> dict[str, int
         (Lecture, data.lectures),
         (Booking, data.bookings),
         (Event, data.events),
+        (Tariff, data.tariffs),
+        (Payment, data.payments),
         (Notification, []),  # only emptied
     ]
     names = ", ".join(model.__tablename__ for model, _ in tables)

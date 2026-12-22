@@ -11,9 +11,18 @@ from app.datasources.mock.config import DEFAULT_CONFIG
 from app.datasources.mock.generator import generate
 from app.models import BookingStatus, EventType, GraphNodeType, SpotType, UserRole
 
+#: One month is enough here; occupancy and prediction tests use the full three months.
+ONE_MONTH = replace(DEFAULT_CONFIG, history_months=1)
+
 
 @pytest.fixture(scope="module")
 def data():
+    return generate(ONE_MONTH)
+
+
+@pytest.fixture(scope="module")
+def full_data():
+    """Occupancy and trust scores need the whole history."""
     return generate(DEFAULT_CONFIG)
 
 
@@ -90,11 +99,11 @@ def test_rates(data):
 
 
 def test_arrivals_follow_lectures(data):
-    """Almost everyone arrives 5-25 minutes before their first lecture that is not cancelled."""
+    """Almost everyone arrives before their first lecture that is not cancelled."""
     lectures = defaultdict(list)
     for lecture in data.lectures:
         lectures[lecture["user_id"], lecture["weekday"]].append(lecture)
-    on_time = total = 0
+    before = total = 0
     for booking in data.bookings:
         enter = booking["checked_in_at"]
         held = [
@@ -105,10 +114,62 @@ def test_arrivals_follow_lectures(data):
         if enter is None or not held:
             continue
         lead = enter.replace(hour=min(held).hour, minute=min(held).minute, second=0) - enter
-        on_time += timedelta(minutes=5) <= lead <= timedelta(minutes=25)
+        before += timedelta(0) <= lead <= timedelta(minutes=40)
         total += 1
-    assert total > 5000
-    assert on_time / total > 0.95
+    assert total > 1500
+    assert before / total > 0.95
+
+
+def test_punctuality_is_recorded(data):
+    """Most drivers arrive within 5 minutes of the booked start; the deltas match the times."""
+    arrivals, departures = [], []
+    for booking in data.bookings:
+        if booking["checked_in_at"] is None:
+            assert booking["arrival_delta_minutes"] is None
+            continue
+        start, end = booking["period"].lower, booking["period"].upper
+        arrival = (booking["checked_in_at"] - start).total_seconds() / 60
+        departure = (booking["checked_out_at"] - end).total_seconds() / 60
+        assert booking["arrival_delta_minutes"] == round(arrival)
+        assert booking["departure_delta_minutes"] == round(departure)
+        arrivals.append(booking["arrival_delta_minutes"])
+        departures.append(booking["departure_delta_minutes"])
+    on_time = sum(abs(m) <= 5 for m in arrivals) / len(arrivals)
+    assert 0.6 < on_time < 0.85
+    assert 0.1 < sum(m > 5 for m in arrivals) / len(arrivals) < 0.2
+    assert 0 < sum(m > 5 for m in departures) / len(departures) < 0.15
+
+
+def test_vip_spots_are_near_an_entrance(data):
+    vip = [s for s in data.spots if s["type"] == SpotType.VIP]
+    assert len(vip) == 25  # 5% of 500
+    nearest = sorted(data.zones, key=lambda z: z["entrance_distance_m"])[:2]
+    assert {s["zone_id"] for s in vip} == {z["id"] for z in nearest}
+    members = {u["id"] for u in data.users if u["is_vip_member"]}
+    assert 10 < len(members) < 40
+    assert all(u["role"] != UserRole.ADMIN for u in data.users if u["is_vip_member"])
+
+
+def test_every_booking_has_a_cost_and_is_paid(data):
+    """Seeded bookings are settled: payments minus refunds equal the final cost."""
+    vip_spots = {s["id"] for s in data.spots if s["type"] == SpotType.VIP}
+    members = {u["id"] for u in data.users if u["is_vip_member"] or u["role"] == UserRole.STAFF}
+    net = defaultdict(int)
+    prepaid = set()
+    for payment in data.payments:
+        sign = 1 if payment["status"] == "simulated_paid" else -1
+        net[payment["booking_id"]] += sign * payment["amount"]
+        assert payment["amount"] > 0
+        if payment["is_prepayment"]:
+            prepaid.add(payment["booking_id"])
+    for booking in data.bookings:
+        assert booking["final_cost"] == net[booking["id"]]
+        assert booking["cost_breakdown"]["total"] == str(booking["final_cost"])
+        if booking["status"] == BookingStatus.CANCELLED:
+            assert booking["final_cost"] == 0
+        if booking["spot_id"] in vip_spots and booking["user_id"] not in members:
+            assert booking["id"] in prepaid
+    assert {b["status"] for b in data.bookings if b["final_cost"] == 3} >= {BookingStatus.NO_SHOW}
 
 
 def test_leaving_soon_is_10_to_20_minutes_before_exit(data):
@@ -161,8 +222,8 @@ def test_a_spot_is_only_reused_after_it_was_released(data):
 
 def test_morning_peak_and_quiet_days_off(data):
     days = [
-        DEFAULT_CONFIG.history_start + timedelta(days=i)
-        for i in range((DEFAULT_CONFIG.history_end - DEFAULT_CONFIG.history_start).days)
+        ONE_MONTH.history_start + timedelta(days=i)
+        for i in range((ONE_MONTH.history_end - ONE_MONTH.history_start).days)
     ]
     off = {d for d in days if d.weekday() >= 5 or d in DEFAULT_CONFIG.holidays}
     enters = [e["timestamp"] for e in data.events if e["type"] == EventType.ENTER]
@@ -175,7 +236,8 @@ def test_morning_peak_and_quiet_days_off(data):
     assert day_off_average < workday_average * 0.15
 
 
-def test_weekday_peak_fills_near_zones_first(data):
+def test_weekday_peak_fills_near_zones_first(full_data):
+    data = full_data
     """Peak occupancy is 85-95% overall, highest near the entrances and 60-70% far away."""
     capacity = {z["id"]: z["capacity"] for z in data.zones}
     zone_of = {s["id"]: s["zone_id"] for s in data.spots}
@@ -209,7 +271,8 @@ def test_demo_starts_on_the_last_workday():
     assert holiday.demo_start.date() == date(2026, 12, 17)
 
 
-def test_trust_scores_follow_the_history(data):
+def test_trust_scores_follow_the_history(full_data):
+    data = full_data
     scores = [u["trust_score"] for u in data.users]
     assert min(scores) >= 0 and max(scores) == 150
     assert len(set(scores)) > 30

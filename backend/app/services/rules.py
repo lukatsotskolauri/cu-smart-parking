@@ -54,6 +54,7 @@ def booking_facts(
     end: datetime,
     now: datetime,
     settings: Settings,
+    prepaid: bool = False,
 ) -> BookingFacts:
     start = start.astimezone(now.tzinfo)
     midnight = datetime.combine(start.date(), time(), now.tzinfo)
@@ -82,6 +83,7 @@ def booking_facts(
         bookings_that_day=that_day,
         max_per_day=settings.booking_max_per_day,
         is_vip_member=user.is_vip_member,
+        prepaid=prepaid,
     )
 
 

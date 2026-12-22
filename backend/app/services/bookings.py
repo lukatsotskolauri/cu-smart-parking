@@ -1,4 +1,4 @@
-"""Booking life cycle: book, check in, extend, announce leaving, check out, cancel.
+"""Booking life cycle: book, check in, extend, announce leaving, check out, cancel, pay.
 
 Locking: every change locks the user, then the spot, then the booking, so requests for one
 spot run one after another and cannot deadlock. The exclusion constraint in the database
@@ -28,10 +28,16 @@ from app.models import (
     CheckInMethod,
     Event,
     EventType,
+    Payment,
     Spot,
+    SpotType,
     User,
 )
+from app.services import payments
+from app.services.pricing import Cost, no_show_cost, nothing, price_stay
+from app.services.punctuality import minutes_between
 from app.services.rules import apply_trust_rules, booking_facts
+from app.services.tariffs import charges_of, load_prices
 
 
 def add_event(
@@ -48,12 +54,32 @@ def add_event(
     )
 
 
-def finish(session: Session, booking: Booking, when: datetime, **meta: object) -> None:
-    """Check a booking out. The exit never precedes the entry, even if the clock went back."""
+def finish(
+    session: Session, booking: Booking, when: datetime, settings: Settings, **meta: object
+) -> None:
+    """Check a booking out and fix its cost. The exit never precedes the entry, even if the
+    clock went back."""
     when = max(when, booking.checked_in_at)
     booking.status = BookingStatus.CHECKED_OUT
     booking.checked_out_at = when
+    booking.departure_delta_minutes = minutes_between(when, booking.period.upper)
     add_event(session, EventType.EXIT, booking, when, **meta)
+    spot_type = session.get_one(Spot, booking.spot_id).type
+    cost = price_stay(
+        load_prices(session),
+        spot_type,
+        booking.checked_in_at,
+        when,
+        booking.period.upper,
+        charges_of(settings),
+    )
+    payments.settle(session, booking, cost, when)
+
+
+def mark_no_show(session: Session, booking: Booking, settings: Settings) -> None:
+    """The caller judges the trust score and adds the event."""
+    booking.status = BookingStatus.NO_SHOW
+    payments.settle(session, booking, no_show_cost(charges_of(settings)), booking.check_in_deadline)
 
 
 class BookingService:
@@ -94,6 +120,15 @@ class BookingService:
         )
         return list(self.session.scalars(query))
 
+    def quote(self, spot_type: SpotType, start: datetime, end: datetime) -> Cost:
+        """The expected cost of a booking, if the driver comes and leaves on time."""
+        if end <= start:
+            raise AppError(422, ErrorKey.END_BEFORE_START)
+        self._check_duration(start, end)
+        return price_stay(
+            load_prices(self.session), spot_type, start, end, end, charges_of(self.settings)
+        )
+
     def get_own(self, user: User, booking_id: int) -> Booking:
         booking = self.session.scalar(
             select(Booking).where(Booking.id == booking_id, Booking.user_id == user.id)
@@ -104,7 +139,10 @@ class BookingService:
 
     # --- changes ---
 
-    def create(self, user: User, spot_id: int, start: datetime, end: datetime) -> Booking:
+    def create(
+        self, user: User, spot_id: int, start: datetime, end: datetime, prepay: bool = False
+    ) -> Booking:
+        """``prepay``: the simulated payment of the estimate, which opens VIP spots to anybody."""
         now = self.clock.now()
         if start < now - timedelta(minutes=self.settings.booking_start_tolerance_minutes):
             raise AppError(422, ErrorKey.START_IN_PAST)
@@ -118,7 +156,9 @@ class BookingService:
         spot = self._lock_spot(spot_id)
         if spot is None or not spot.is_active:
             raise AppError(404, ErrorKey.SPOT_NOT_FOUND)
-        facts = booking_facts(self.session, user, spot.type, start, end, now, self.settings)
+        facts = booking_facts(
+            self.session, user, spot.type, start, end, now, self.settings, prepaid=prepay
+        )
         decision, refused = decide_booking(facts)
         if refused:
             raise AppError(refused.status, refused.key, decision=decision, **refused.params)
@@ -135,14 +175,21 @@ class BookingService:
         )
         self.session.add(booking)
         with self._overlap_means(ErrorKey.SPOT_TAKEN):
-            self.session.commit()
+            self.session.flush()
+        if prepay:
+            estimate = self.quote(spot.type, start, end).total
+            if estimate > 0:
+                payments.record(self.session, booking, estimate, now, prepay=True)
+        self.session.commit()
         return booking
 
     def cancel(self, user: User, booking_id: int) -> Booking:
         booking = self._lock(self.get_own(user, booking_id))
         self._require_status(booking, BookingStatus.BOOKED)
+        now = self.clock.now()
         booking.status = BookingStatus.CANCELLED
-        self._add_judged_event(EventType.CANCEL, booking, self.clock.now())
+        self._add_judged_event(EventType.CANCEL, booking, now)
+        payments.settle(self.session, booking, nothing(charges_of(self.settings)), now)
         self.session.commit()
         return booking
 
@@ -178,7 +225,7 @@ class BookingService:
             .with_for_update()
         )
         for other in overstayed.all():
-            finish(self.session, other, now, auto=True)
+            finish(self.session, other, now, self.settings, auto=True)
         self.session.flush()
 
         # Before the start moves to the check-in time.
@@ -186,6 +233,7 @@ class BookingService:
         booking.status = BookingStatus.CHECKED_IN
         booking.checked_in_at = now
         booking.check_in_method = method
+        booking.arrival_delta_minutes = minutes_between(now, start)
         if now < start:
             # The car is already here. If the previous booking is still running, the
             # constraint refuses the earlier start.
@@ -197,9 +245,16 @@ class BookingService:
     def check_out(self, user: User, booking_id: int) -> Booking:
         booking = self._lock(self.get_own(user, booking_id))
         self._require_status(booking, BookingStatus.CHECKED_IN)
-        finish(self.session, booking, self.clock.now())
+        finish(self.session, booking, self.clock.now(), self.settings)
         self.session.commit()
         return booking
+
+    def pay(self, user: User, booking_id: int) -> Payment:
+        """Pay what is due after the booking is over (simulated, always succeeds)."""
+        booking = self._lock(self.get_own(user, booking_id))
+        payment = payments.pay_due(self.session, booking, self.clock.now())
+        self.session.commit()
+        return payment
 
     def announce_leaving(self, user: User, booking_id: int, minutes: int) -> Booking:
         """The driver leaves in about this many minutes. Pressing again corrects the time."""

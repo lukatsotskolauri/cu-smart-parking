@@ -1,4 +1,5 @@
-"""Deterministic synthetic data: layout, road graph, users, timetable, parking history.
+"""Deterministic synthetic data: layout, road graph, users, timetable, parking history, prices
+and simulated payments.
 
 Pure Python: no database and no clock. ``generate(config)`` returns rows ready for a bulk
 insert. Users, lectures and history each draw from their own random stream, so changing the
@@ -19,9 +20,13 @@ from sqlalchemy.dialects.postgresql import Range
 
 from app.ai.knowledge import TrustFacts, new_trust_score
 from app.core.clock import TBILISI
+from app.core.config import get_settings
 from app.datasources.mock.config import MockConfig, ZoneConfig
 from app.datasources.mock.names import FIRST_NAMES, LAST_NAMES, LECTURE_TITLES
-from app.models import BookingStatus, EventType, GraphNodeType, SpotType, UserRole
+from app.models import BookingStatus, EventType, GraphNodeType, PaymentStatus, SpotType, UserRole
+from app.services.pricing import Band, Charges, Cost, PriceList, no_show_cost, nothing, price_stay
+from app.services.punctuality import minutes_between
+from app.services.tariffs import DEFAULT_BANDS, band_row, charges_of
 
 Row = dict[str, Any]
 PLATE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -39,14 +44,22 @@ class MockDataset:
     lectures: list[Row] = field(default_factory=list)
     bookings: list[Row] = field(default_factory=list)
     events: list[Row] = field(default_factory=list)
+    tariffs: list[Row] = field(default_factory=list)
+    payments: list[Row] = field(default_factory=list)
 
 
-def generate(config: MockConfig) -> MockDataset:
+def generate(
+    config: MockConfig, bands: tuple[Band, ...] = DEFAULT_BANDS, charges: Charges | None = None
+) -> MockDataset:
+    """``charges``: by default those of the settings of the app."""
     data = MockDataset()
+    data.tariffs = [{"id": n, **band_row(b)} for n, b in enumerate(bands, start=1)]
     spot_distance = _build_layout(config, data)
     drivers = _build_users(config, data)
     _build_lectures(config, data)
+    prices = PriceList(bands, TBILISI)
     _HistoryBuilder(config, data, drivers, spot_distance).build()
+    _build_costs(data, prices, charges or charges_of(get_settings()))
     _build_trust_scores(config, data)
     return data
 
@@ -131,7 +144,9 @@ def _build_layout(config: MockConfig, data: MockDataset) -> dict[int, float]:
     spot_distance = {
         n["spot_id"]: node_distance[n["id"]] for n in data.graph_nodes if n["spot_id"] is not None
     }
-    for zone_id, (zone, zone_gates) in enumerate(zip(config.zones, gates, strict=True), start=1):
+    zone_distance = [min(node_distance[g["id"]] for g in pair) for pair in gates]
+    vip_counts = _vip_counts(config, zone_distance)
+    for zone_id, zone in enumerate(config.zones, start=1):
         data.zones.append(
             {
                 "id": zone_id,
@@ -140,12 +155,23 @@ def _build_layout(config: MockConfig, data: MockDataset) -> dict[int, float]:
                 "name_en": zone.name_en,
                 "x": zone.x,
                 "y": zone.y,
-                "entrance_distance_m": min(node_distance[g["id"]] for g in zone_gates),
+                "entrance_distance_m": zone_distance[zone_id - 1],
                 "capacity": zone.capacity,
             }
         )
-        _assign_spot_types(config, data, zone_id, spot_distance)
+        _assign_spot_types(config, data, zone_id, spot_distance, vip_counts[zone_id - 1])
     return spot_distance
+
+
+def _vip_counts(config: MockConfig, zone_distance: list[float]) -> list[int]:
+    """VIP spots per zone: the total, split evenly between the zones nearest an entrance."""
+    total = round(sum(z.capacity for z in config.zones) * config.vip_spot_share)
+    nearest = sorted(range(len(zone_distance)), key=lambda i: (zone_distance[i], i))
+    chosen = nearest[: config.vip_zone_count]
+    counts = [0] * len(zone_distance)
+    for rank, index in enumerate(chosen):
+        counts[index] = total // len(chosen) + (rank < total % len(chosen))
+    return counts
 
 
 def _build_zone(
@@ -207,14 +233,15 @@ def _build_zone(
 
 
 def _assign_spot_types(
-    config: MockConfig, data: MockDataset, zone_id: int, distance: dict[int, float]
+    config: MockConfig, data: MockDataset, zone_id: int, distance: dict[int, float], vip: int
 ) -> None:
-    """The most convenient spots are for disabled drivers, then EV chargers, then staff."""
+    """The most convenient spots are for disabled drivers, then EV chargers, VIP and staff."""
     spots = [s for s in data.spots if s["zone_id"] == zone_id]
     spots.sort(key=lambda s: (distance[s["id"]], s["id"]))
     reserved = (
         [SpotType.DISABLED] * round(len(spots) * config.disabled_spot_share)
         + [SpotType.EV] * config.ev_spots_per_zone
+        + [SpotType.VIP] * vip
         + [SpotType.STAFF] * round(len(spots) * config.staff_spot_share)
     )
     for spot, spot_type in zip(spots, reserved, strict=False):
@@ -233,6 +260,7 @@ class _Driver:
     has_ev: bool
     favourite_zone_id: int
     no_show_rate: float
+    is_vip_member: bool = False
 
 
 def _unique_plate(rng: Random, used: set[str]) -> str:
@@ -261,6 +289,8 @@ def _build_users(config: MockConfig, data: MockDataset) -> list[_Driver]:
     roles += [UserRole.STUDENT] * (config.user_count - len(roles))
     rng.shuffle(roles)
 
+    # Its own stream, so that the other users stay the same.
+    vip_rng = _stream(config, "vip-members")
     drivers = []
     plates: set[str] = set()
     namesakes: dict[str, int] = defaultdict(int)
@@ -273,6 +303,7 @@ def _build_users(config: MockConfig, data: MockDataset) -> list[_Driver]:
             mailbox += str(namesakes[mailbox])
         plate = _unique_plate(rng, plates)
         plates.add(plate)
+        is_member = role != UserRole.ADMIN and vip_rng.random() < config.vip_member_share
         data.users.append(
             {
                 "id": user_id,
@@ -281,6 +312,7 @@ def _build_users(config: MockConfig, data: MockDataset) -> list[_Driver]:
                 "role": role,
                 "plate_number": plate,
                 "trust_score": 100,
+                "is_vip_member": is_member,
                 "driver_cluster": None,
             }
         )
@@ -291,6 +323,7 @@ def _build_users(config: MockConfig, data: MockDataset) -> list[_Driver]:
                 has_ev=rng.random() < config.ev_driver_share,
                 favourite_zone_id=rng.randint(1, len(config.zones)),
                 no_show_rate=_personal_no_show_rate(config, rng),
+                is_vip_member=is_member,
             )
         )
     return drivers
@@ -381,6 +414,8 @@ class _Stay:
     status: BookingStatus | None = None
     #: Plate of an unregistered visitor.
     plate: str | None = None
+    #: Paid in advance, which is how drivers who are not members can book a VIP spot.
+    prepaid: bool = False
 
 
 def _at(day: date, moment: time) -> datetime:
@@ -401,6 +436,7 @@ class _HistoryBuilder:
         self.spot_distance = spot_distance
         self.rng = _stream(config, "history")
         self.spot_zone = {s["id"]: s["zone_id"] for s in data.spots}
+        self.spot_type = {s["id"]: s["type"] for s in data.spots}
         self.spots_by_type: dict[SpotType, list[int]] = defaultdict(list)
         for spot in data.spots:
             self.spots_by_type[spot["type"]].append(spot["id"])
@@ -469,30 +505,40 @@ class _HistoryBuilder:
             _at(day, max(lecture["end_time"] for lecture in held)),
         )
 
+    def _offset(self, bounds: tuple[int, int]) -> timedelta:
+        """Like ``_minutes``, for bounds that may be negative."""
+        return timedelta(seconds=self.rng.randint(bounds[0] * 60, bounds[1] * 60))
+
     def _user_stay(self, driver: _Driver, start: datetime, end: datetime) -> _Stay:
+        """``start`` and ``end``: the first and the last lecture. Walk-ins keep the same habits
+        as if they had booked."""
         cfg, rng = self.config, self.rng
-        if rng.random() < cfg.late_arrival_rate:
-            enter = start + self._minutes(cfg.late_arrival_minutes)
+        period = (
+            start - timedelta(minutes=cfg.booking_margin_before_minutes),
+            end + timedelta(minutes=cfg.booking_margin_after_minutes),
+        )
+        arrival = rng.random()
+        if arrival < cfg.late_arrival_rate:
+            enter = period[0] + self._minutes(cfg.late_arrival_minutes)
+        elif arrival < cfg.late_arrival_rate + cfg.early_arrival_rate:
+            enter = period[0] - self._minutes(cfg.early_arrival_minutes)
         else:
-            enter = start - self._minutes(cfg.arrival_lead_minutes)
+            spread = cfg.on_time_spread_minutes
+            enter = period[0] + self._offset((-spread, spread))
 
         departure = rng.random()
         if departure < cfg.early_departure_rate:
-            leave = end - self._minutes(cfg.early_departure_minutes)
+            leave = period[1] - self._minutes(cfg.early_departure_minutes)
         elif departure < cfg.early_departure_rate + cfg.overstay_rate:
-            leave = end + self._minutes(cfg.overstay_minutes)
+            leave = period[1] + self._minutes(cfg.overstay_minutes)
         else:
-            leave = end + self._minutes(cfg.departure_delay_minutes)
+            leave = period[1] + self._offset(cfg.departure_offset_minutes)
         # Long enough for a leaving_soon event to fit inside the stay.
         leave = max(leave, enter + timedelta(minutes=cfg.leaving_soon_minutes[1] + 5))
 
         if rng.random() < cfg.registered_walk_in_rate:
             return _Stay(_Claim(enter, leave, enter, leave), driver=driver, parked=(enter, leave))
 
-        period = (
-            start - timedelta(minutes=cfg.booking_margin_before_minutes),
-            end + timedelta(minutes=cfg.booking_margin_after_minutes),
-        )
         created_at = self._booking_created_at(period[0])
         outcome = rng.random()
         if outcome < driver.no_show_rate:
@@ -535,10 +581,15 @@ class _HistoryBuilder:
         if driver is not None:
             if driver.has_ev:
                 pools.insert(0, SpotType.EV)
+            if driver.is_vip_member:
+                pools.insert(0, SpotType.VIP)
             if driver.role == UserRole.DISABLED:
                 pools.insert(0, SpotType.DISABLED)
             elif driver.role == UserRole.STAFF:
                 pools.insert(0, SpotType.STAFF)
+            if stay.period is not None and SpotType.VIP not in pools:
+                # Staff may use it anyway; anybody else pays in advance (see _record).
+                pools.append(SpotType.VIP)
 
         def felt_distance(spot_id: int) -> float:
             distance = self.spot_distance[spot_id] + rng.uniform(0, cfg.spot_choice_noise_m)
@@ -586,6 +637,12 @@ class _HistoryBuilder:
             )
 
         if stay.period is not None:
+            driver = stay.driver
+            stay.prepaid = (
+                self.spot_type[spot_id] == SpotType.VIP
+                and not driver.is_vip_member
+                and driver.role != UserRole.STAFF
+            )
             booking = self._add_booking(stay, spot_id)
             meta = {"booking_id": booking["id"]}
             if stay.status == BookingStatus.CANCELLED:
@@ -618,9 +675,59 @@ class _HistoryBuilder:
             "checked_in_at": enter,
             "checked_out_at": leave,
             "check_in_method": method,
+            "arrival_delta_minutes": minutes_between(enter, start) if enter else None,
+            "departure_delta_minutes": minutes_between(leave, end) if leave else None,
+            # Filled in by _build_costs; the key is needed by every row of a bulk insert.
+            "final_cost": None,
+            "cost_breakdown": None,
+            "prepaid": stay.prepaid,
+            "released_at": stay.claim.released_at,
         }
         self.data.bookings.append(booking)
         return booking
+
+
+def _build_costs(data: MockDataset, prices: PriceList, charges: Charges) -> None:
+    """The cost of every booking and the simulated payments: in advance for VIP spots of drivers
+    who are not members, the rest (or a refund) when the booking is over."""
+    spot_type = {s["id"]: s["type"] for s in data.spots}
+
+    def pay(booking: Row, amount, when: datetime, *, prepay=False, refund=False) -> None:
+        status = PaymentStatus.SIMULATED_REFUNDED if refund else PaymentStatus.SIMULATED_PAID
+        data.payments.append(
+            {
+                "id": len(data.payments) + 1,
+                "booking_id": booking["id"],
+                "user_id": booking["user_id"],
+                "amount": amount,
+                "status": status,
+                "is_prepayment": prepay,
+                "created_at": when,
+            }
+        )
+
+    for booking in data.bookings:
+        kind = spot_type[booking["spot_id"]]
+        start, end = booking["period"].lower, booking["period"].upper
+        paid = 0
+        if booking.pop("prepaid"):
+            paid = price_stay(prices, kind, start, end, end, charges).total
+            pay(booking, paid, booking["created_at"], prepay=True)
+        released_at = booking.pop("released_at")
+        cost: Cost
+        if booking["status"] == BookingStatus.CANCELLED:
+            cost, settled_at = nothing(charges), released_at
+        elif booking["status"] == BookingStatus.NO_SHOW:
+            cost, settled_at = no_show_cost(charges), released_at
+        else:
+            enter, leave = booking["checked_in_at"], booking["checked_out_at"]
+            cost, settled_at = price_stay(prices, kind, enter, leave, end, charges), leave
+        booking["final_cost"] = cost.total
+        booking["cost_breakdown"] = cost.model_dump(mode="json")
+        if cost.total > paid:
+            pay(booking, cost.total - paid, settled_at)
+        elif cost.total < paid:
+            pay(booking, paid - cost.total, settled_at, refund=True)
 
 
 def _build_trust_scores(config: MockConfig, data: MockDataset) -> None:

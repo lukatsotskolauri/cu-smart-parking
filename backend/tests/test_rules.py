@@ -107,7 +107,8 @@ def test_every_condition_is_reported():
 def test_allowed_spot_types_follow_from_the_rules():
     open_to_all = {SpotType.REGULAR, SpotType.EV}
     assert allowed_spot_types(UserRole.STUDENT) == open_to_all
-    assert allowed_spot_types(UserRole.STAFF) == open_to_all | {SpotType.STAFF}
+    # Staff may use VIP spots as well (step 6.5).
+    assert allowed_spot_types(UserRole.STAFF) == open_to_all | {SpotType.STAFF, SpotType.VIP}
     assert allowed_spot_types(UserRole.DISABLED) == open_to_all | {SpotType.DISABLED}
     assert allowed_spot_types(UserRole.ADMIN) == open_to_all
 

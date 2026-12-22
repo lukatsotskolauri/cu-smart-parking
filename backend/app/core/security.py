@@ -16,7 +16,7 @@ from app.core.clock import system_now
 from app.core.config import get_settings
 from app.core.db import get_session
 from app.core.errors import AppError, ErrorKey
-from app.models import User
+from app.models import User, UserRole
 
 ALGORITHM = "HS256"
 ACCESS_AUDIENCE = "cu-parking:access"
@@ -82,3 +82,12 @@ def get_optional_user(
 
 OptionalUser = Annotated[User | None, Depends(get_optional_user)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_admin(user: CurrentUser) -> User:
+    if user.role != UserRole.ADMIN:
+        raise AppError(403, ErrorKey.ADMIN_ONLY)
+    return user
+
+
+AdminUser = Annotated[User, Depends(get_admin)]
