@@ -1,6 +1,5 @@
-"""Machine learning: regression (stay duration) and clustering (usage patterns).
-
-Not implemented yet (mock phase scaffold).
+"""Machine learning: regression of zone occupancy and revenue per hour, and clustering of
+drivers by their habits.
 
 AI area: Machine Learning
 """

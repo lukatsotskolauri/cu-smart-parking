@@ -53,6 +53,8 @@ class ErrorKey(StrEnum):
     NOTHING_TO_PAY = "errors.nothing_to_pay"
     TARIFF_GAP = "errors.tariff_gap"
     TARIFF_OVERLAP = "errors.tariff_overlap"
+    # Machine learning
+    MODELS_NOT_TRAINED = "errors.models_not_trained"
 
 
 class ErrorResponse(BaseModel):

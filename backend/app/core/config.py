@@ -1,6 +1,7 @@
 from datetime import time
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
@@ -71,6 +72,10 @@ class Settings(BaseSettings):
     # --- Zone balancing ---
     #: No zone is filled above this share while another zone has space.
     zone_load_limit: float = Field(0.9, gt=0, le=1)
+
+    # --- Machine learning ---
+    #: Where ``make train`` writes the models, and the API reads them.
+    ml_models_dir: Path = Path(__file__).resolve().parents[2] / "models"
 
     # --- Live updates (/ws/occupancy), in real seconds ---
     #: How often the spot statuses are compared while somebody watches the map.

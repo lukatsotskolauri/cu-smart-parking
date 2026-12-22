@@ -9,6 +9,9 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Trained models (make train)
+backend/models/
+
 # Node
 node_modules/
 dist/

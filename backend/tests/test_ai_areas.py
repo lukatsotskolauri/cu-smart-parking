@@ -17,6 +17,7 @@ PACKAGES = {
     "knowledge": "Knowledge",
     "logic": "Knowledge",
     "probability": "Uncertainty",
+    "neural": "Neural Networks",
     "csp": "Optimization",
     "ml": "Machine Learning",
     "vision": "Neural Networks",
@@ -36,6 +37,14 @@ FEATURES = {
     "api/knowledge.py": "Knowledge",
     "api/csp.py": "Optimization",
     "api/predict.py": "Uncertainty",
+    "services/ml_data.py": "Machine Learning",
+    "services/ml_store.py": "Machine Learning",
+    "services/ml_training.py": "Machine Learning",
+    "services/forecast.py": "Machine Learning",
+    "services/driver_clusters.py": "Machine Learning",
+    "services/neural_forecast.py": "Neural Networks",
+    "api/forecast.py": "Machine Learning",
+    "api/ml.py": "Machine Learning",
 }
 MODULES = [
     (path.relative_to(APP).as_posix(), path.relative_to(APP).parts[1])

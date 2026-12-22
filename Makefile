@@ -1,7 +1,7 @@
 # Caucasus University Parking System — dev tasks
 # Requires: Docker, uv (https://docs.astral.sh/uv/), Node 20+.
 
-.PHONY: install db migrate dev dev-backend dev-frontend test seed occupancy evaluate lint fmt down
+.PHONY: install db migrate dev dev-backend dev-frontend test seed occupancy evaluate train lint fmt down
 
 install:
 	cd backend && uv sync
@@ -38,6 +38,10 @@ occupancy:
 ## Accuracy and calibration of the predictions on the last two weeks, which they have not seen
 evaluate:
 	cd backend && uv run python -m scripts.evaluate_predictions
+
+## Train the regression, the LSTM and the driver clusters on the seeded history (backend/models)
+train: db
+	cd backend && uv run python -m scripts.train_models
 
 lint:
 	cd backend && uv run ruff check . && uv run ruff format --check .
