@@ -31,12 +31,6 @@ export interface SpotRoute {
   explanation: { ka: string; en: string };
 }
 
-export interface Comparison {
-  /** Node ids of all spots that match. */
-  goals: number[];
-  results: SpotRoute[];
-}
-
 export interface Wish {
   entrance: string;
   /** Zone code; null = any. */
@@ -69,12 +63,5 @@ export const useBestSpot = (wish: Wish | null) =>
     queryKey: ['best-spot', wish],
     queryFn: () => apiPost<SpotRoute>('/search/best-spot', toBody(wish!)),
     enabled: wish !== null,
-    ...ON_REQUEST,
-  });
-
-export const useComparison = (wish: Wish) =>
-  useQuery({
-    queryKey: ['search-comparison', wish],
-    queryFn: () => apiPost<Comparison>('/search/compare', toBody(wish)),
     ...ON_REQUEST,
   });

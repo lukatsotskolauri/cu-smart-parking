@@ -7,7 +7,6 @@ const ITEMS: { to: string; key: IconName & string; adminOnly?: boolean }[] = [
   { to: '/', key: 'map' },
   { to: '/bookings', key: 'bookings' },
   { to: '/forecast', key: 'forecast' },
-  { to: '/algorithms', key: 'algorithms' },
   { to: '/admin', key: 'admin', adminOnly: true },
 ];
 

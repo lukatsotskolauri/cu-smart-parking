@@ -15,7 +15,6 @@
     "map": "Map",
     "bookings": "My bookings",
     "forecast": "Forecast",
-    "algorithms": "Algorithms",
     "admin": "Admin"
   },
   "common": {
@@ -280,222 +279,16 @@
     "open": "View and book {{spot}}",
     "gone": "This spot is no longer free.",
     "again": "Search again",
-    "title": "Finding a spot",
-    "intro": "Four algorithms look for a way from the entrance to a free spot on the same road network. Spots count if they stay free for the next 2 hours.",
-    "algorithm": "Algorithm",
-    "algorithms": {
-      "bfs": "BFS",
-      "dfs": "DFS",
-      "greedy": "Greedy",
-      "astar": "A*"
-    },
-    "about": {
-      "bfs": "Breadth-first search checks all nearby nodes before going farther. It finds the route with the fewest segments.",
-      "dfs": "Depth-first search follows one road to its end and turns back only at a dead end. The route can be long.",
-      "greedy": "Greedy best-first search always moves to the node closest to a spot in a straight line. It is fast but can be wrong.",
-      "astar": "A* adds the cost of the way so far to the least that is left: the straight line to a spot plus its walk to the main building. It always finds the cheapest route."
-    },
-    "play": "Play",
-    "pause": "Pause",
-    "replay": "Replay",
-    "next": "Next node",
-    "speed": "Speed",
-    "slow": "Slow",
-    "medium": "Medium",
-    "fast": "Fast",
-    "step": "Nodes expanded: {{step}} / {{total}}",
-    "graph": "Road network with the progress of the search",
-    "legend": {
-      "start": "Entrance",
-      "goal": "Matching spot",
-      "expanded": "Expanded",
-      "current": "Current",
-      "path": "Route found"
-    },
-    "comparison": "Comparison",
-    "columns": {
-      "spot": "Spot",
-      "cost": "Path cost",
-      "distance": "Distance, m",
-      "segments": "Segments",
-      "nodes": "Nodes expanded",
-      "time": "Time, ms"
-    },
-    "tableHint": "Path cost = distance + a penalty for busy sections and roads + the walk to the main building. ★ marks the best value in a column.",
     "gate": "Gate on Pata Saakadze street"
   },
-  "algorithms": {
-    "topics": "Topics",
-    "search": "Search",
-    "knowledge": "Knowledge base",
-    "csp": "CSP",
-    "minimax": "Minimax",
-    "start": "Start",
-    "now": "Now",
-    "inHours": "In {{hours}} h",
-    "bayes": "Bayes",
-    "hmm": "HMM"
-  },
   "knowledge": {
-    "title": "Knowledge base",
-    "intro": "Facts and rules are logical formulas. The program derives the answer from them: can this driver book this spot at this time? Nothing is booked here.",
-    "loginNeeded": "Log in to ask the knowledge base.",
-    "user": "Driver · role · trust score",
-    "spot": "Spot",
-    "whatIfType": "What if the spot type was…",
-    "whatIfMember": "What if a VIP member…",
-    "asIs": "As it is",
-    "yes": "Yes",
-    "no": "No",
-    "facts": "Facts",
-    "fired": "Rules that fired, in order",
-    "noneFired": "No rule fired.",
-    "whyNot": "Why no rule forbids it",
-    "conclusion": "Conclusion",
-    "allowed": "Allowed",
-    "denied": "Denied",
-    "notFree": "The rules allow it, but the spot is taken at that time.",
-    "modelCheck": "Model checking gives the same answer. Propositions: {{propositions}}, possible worlds: {{worlds}}, assignments tried: {{visited}}, worlds that fit the knowledge: {{models}}.",
-    "modelCheckDiffers": "Model checking gives another answer. Propositions: {{propositions}}, possible worlds: {{worlds}}, assignments tried: {{visited}}, worlds that fit the knowledge: {{models}}.",
     "proof": "Proof",
-    "follows": "It follows",
-    "rules": "All rules",
-    "parameters": "Values:",
-    "trustTitle": "How the trust score changes",
-    "behaviour": "What would happen if you…",
-    "cases": {
-      "noShow": "booked and did not come",
-      "onTime": "came 5 minutes after the start",
-      "late": "came 25 minutes after the start",
-      "earlyCancel": "cancelled 1 hour before the start",
-      "lateCancel": "cancelled 10 minutes before the start"
-    },
-    "noTrustRule": "No rule is about this, so the score stays the same.",
-    "score": "Your score: {{before}} → {{after}}",
-    "trustHint": "The score goes from 0 to 150. In peak hours, drivers with a higher score choose first in sections without enough spots (see CSP)."
-  },
-  "csp": {
-    "title": "Balancing lots and sections (CSP)",
-    "intro": "Requests are variables and the allowed spots are their values. Backtracking with MRV and forward checking assigns them all together. The drivers are invented, but the free spots are those of the map. Nothing is booked.",
-    "count": "Number of requests",
-    "before": "Before",
-    "after": "After",
-    "limit": "Limit {{value}}%",
-    "loadHint": "Load = spots that are not free for the whole requested time.",
-    "effort": "Values tried: {{nodes}}, backtracks: {{backtracks}}.",
-    "notProven": "The search stopped at its limit, so a better plan may exist.",
-    "assignments": "Assignments",
-    "waiting": "Waiting",
-    "columns": {
-      "request": "Request",
-      "role": "Role",
-      "trust": "Trust",
-      "time": "Time",
-      "wish": "Wish",
-      "spot": "Spot",
-      "reason": "Reason"
-    }
-  },
-  "minimax": {
-    "title": "Choosing a section at peak time (Minimax)",
-    "intro": "Our driver picks a section, and the other drivers take the most attractive spots. This is a simplified worst-case model, not a true two-player game.",
-    "wish": "Preferred section",
-    "rivals": "Other drivers per turn",
-    "observed": "As observed lately",
-    "cars": "{{count}} cars",
-    "depth": "Depth (turns)",
-    "recommended": "Recommended section",
-    "risk": "Risk of ending up without a spot",
-    "minimaxNodes": "Nodes: Minimax",
-    "alphaBetaNodes": "Nodes: Alpha-Beta",
-    "free": "Free",
-    "value": "Value",
-    "worstRisk": "Risk",
-    "turnHint": "Value = chance of finding a spot × convenience, in the worst case. One turn = {{minutes}} minutes, other cars per turn: {{count}}.",
-    "tree": "Game tree",
-    "treeLabel": "Game tree that shows the branches skipped by Alpha-Beta",
-    "legend": {
-      "max": "Our driver (MAX)",
-      "min": "Other drivers (MIN)",
-      "best": "Best moves",
-      "pruned": "Skipped by Alpha-Beta"
-    }
+    "follows": "It follows"
   },
   "chance": {
     "label": "Chance that the spot will be free",
     "text": "{{percent}}% chance it will be free for you at {{time}}",
     "loading": "Working out the chance…"
-  },
-  "bayes": {
-    "title": "Will a spot become free soon? (Naive Bayes)",
-    "intro": "Pick conditions and see how likely a parked car is to leave in time. The probability comes from counts in the history, with Laplace smoothing.",
-    "horizon": "Becomes free",
-    "within": "within {{count}} minutes",
-    "features": {
-      "zone": "Section",
-      "weekday": "Weekday",
-      "hour": "Time of day",
-      "lecture": "Until the next lecture ends",
-      "leaving_soon": "\"Leaving soon\" button"
-    },
-    "lecture": {
-      "just_ended": "just ended",
-      "0-15": "0–15 minutes",
-      "15-30": "15–30 minutes",
-      "30-60": "30–60 minutes",
-      "60+": "more than 60 minutes",
-      "none": "no more lectures"
-    },
-    "pressed": "pressed",
-    "notPressed": "not pressed",
-    "useNow": "Use this moment",
-    "zoneNow": "Section {{zone}} has {{cars}} cars now, {{leaving}} of them announced that they leave soon. In this time {{expected}} spots become free on average; the chance of at least one is {{any}}.",
-    "counts": "The counts behind it",
-    "condition": "Condition",
-    "left": "Left in time",
-    "stayed": "Stayed",
-    "factor": "Effect",
-    "prior": "All observations",
-    "resultOdds": "Final odds",
-    "hint": "The percentage shows how common a condition is in each group, with its count below. The first odds are multiplied by every effect; probability = odds / (1 + odds). Naive Bayes treats the conditions as independent, which is only an approximation."
-  },
-  "hmm": {
-    "title": "The hidden state of a spot (HMM)",
-    "intro": "The system only sees events and bookings. From them, a Hidden Markov Model works out whether the spot is free, occupied, or its car will be gone within 15 minutes.",
-    "spot": "Spot",
-    "time": "Time",
-    "observation": "Observation",
-    "actual": "What really happened",
-    "scrub": "Choose a time",
-    "states": {
-      "free": "Free",
-      "occupied": "Occupied",
-      "leaving_soon": "Leaving soon"
-    },
-    "symbols": {
-      "arrived": "a car arrived",
-      "left": "the car left",
-      "empty": "empty",
-      "booked": "empty, booked",
-      "announced": "\"leaving soon\" pressed",
-      "booking_ending": "30 min of the booking left",
-      "booking_over": "the booking is over",
-      "parked_1h": "parked for 1 h",
-      "parked_3h": "parked for 3 h",
-      "parked_5h": "parked for 5 h",
-      "nothing_new": "nothing new"
-    },
-    "legend": {
-      "belief": "Height: probability at that moment (forward)",
-      "viterbi": "Most likely sequence (Viterbi)",
-      "actual": "What really happened"
-    },
-    "news": "Events of the day",
-    "noNews": "Nothing happened on this spot that day.",
-    "matrices": "Matrices",
-    "transition": "Transition within 5 minutes (from row to column)",
-    "emission": "Probability of an observation in each state",
-    "matrixHint": "Counted in the history, with Laplace smoothing. Every row of the transitions and every column of the observations adds up to 1."
   },
   "aiAreas": {
     "label": "AI area",
@@ -509,8 +302,7 @@
   },
   "simulated": {
     "badge": "Simulated",
-    "data": "The cars and their history are generated. The algorithms really run.",
-    "requests": "The requests are invented; the algorithm really computes the plan."
+    "data": "The cars and their history are generated. The algorithms really run."
   },
   "money": {
     "amount": "{{value}} ₾",
