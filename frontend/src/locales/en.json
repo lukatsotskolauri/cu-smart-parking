@@ -159,7 +159,7 @@
     "leaving_soon": "Leaving soon"
   },
   "pages": {
-    "forecast": "See how full the sections will be later today and how long a spot will stay free.",
+    "forecast": "How full every section will be in the next hours, what it will earn, and which kind of driver you are. The models learn from the history of the parking.",
     "admin": "Tools for managing sections, spots and users will appear here.",
     "adminOnly": "This page is only for administrators.",
     "loginNeeded": "Log in to see your bookings."
@@ -229,7 +229,8 @@
     "vip_prepay_required": "VIP spots are for VIP members and staff. Pay the VIP tariff in advance to book one.",
     "nothing_to_pay": "There is nothing to pay.",
     "tariff_gap": "The bands leave a gap on day {{weekday}} (0 = Monday) at {{time}}.",
-    "tariff_overlap": "Two bands overlap on day {{weekday}} (0 = Monday) at {{time}}."
+    "tariff_overlap": "Two bands overlap on day {{weekday}} (0 = Monday) at {{time}}.",
+    "models_not_trained": "The models are not trained yet. Run make train."
   },
   "notifications": {
     "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
@@ -347,5 +348,67 @@
       "on_time": "Left on time",
       "overstayed": "Overstayed by {{minutes}} min"
     }
+  },
+  "forecast": {
+    "title": "Next {{count}} hours by section",
+    "intro": "Compare the models: linear regression and gradient boosting learn from the weekday, the hour, the lectures and holidays; the LSTM also reads the last 48 hours. The dashed line is now; the line with dots is what really happened.",
+    "model": "Model",
+    "models": {
+      "linear": "Linear regression",
+      "boosting": "Gradient boosting",
+      "lstm": "LSTM"
+    },
+    "target": "Forecast of",
+    "targets": {
+      "occupancy": "Occupancy",
+      "revenue": "Revenue"
+    },
+    "legend": "Legend",
+    "actual": "Actual",
+    "predicted": "Forecast",
+    "now": "now",
+    "hour": "Hour",
+    "showTable": "Show as a table",
+    "chartLabel": "{{name}}: forecast, at most {{peak}}"
+  },
+  "metrics": {
+    "title": "How accurate the models are",
+    "intro": "Trained on the history until {{trained}}, tested on {{from}} to {{until}}, which the models had not seen. Mean absolute error: lower is better.",
+    "model": "Model",
+    "points": "{{value}} pts",
+    "columns": {
+      "ahead": "Occupancy 1–6 h ahead",
+      "aheadDay": "same, 08–20",
+      "occupancy": "Occupancy, every hour",
+      "revenue": "Revenue per hour"
+    },
+    "models": {
+      "linear": "Linear regression",
+      "boosting": "Gradient boosting",
+      "lstm": "LSTM",
+      "persistence": "Nothing changes",
+      "average": "Always the average"
+    },
+    "hint": "pts = percentage points of occupancy. All models forecast the same {{windows}} cases of the test weeks. \"Nothing changes\" keeps the last hour; \"Always the average\" predicts the mean: both are baselines to beat. The LSTM has {{weights}} weights and learned for {{epochs}} epochs."
+  },
+  "clusters": {
+    "title": "Kinds of drivers (K-means)",
+    "intro": "Every driver is a point: when they arrive, how long they stay, how many days a week they come, how often they do not show up, how often they park on VIP spots and how punctual they are. K-means groups similar drivers.",
+    "legend": "Clusters",
+    "drivers": "{{count}} drivers",
+    "mine": {
+      "anonymous": "Log in to see which kind of driver you are.",
+      "not_enough_data": "You have too few bookings in the history to belong to a cluster."
+    },
+    "scatter": "Arrival time and days a week of every driver",
+    "scatterLabel": "{{count}} drivers in {{k}} clusters",
+    "xAxis": "Average arrival",
+    "yAxis": "Days a week",
+    "you": "You",
+    "point": "arrives {{time}}, {{days}} days a week",
+    "whyK": "Why {{k}} clusters?",
+    "kHint": "The silhouette score (from -1 to 1) says how much closer drivers are to their own cluster than to the next one; the highest one chose k. The inertia always falls with more clusters: where it stops falling fast is the elbow.",
+    "inertia": "Inertia",
+    "silhouette": "Silhouette"
   }
 }
