@@ -1,10 +1,11 @@
 # Caucasus University Parking System — dev tasks
 # Requires: Docker, uv (https://docs.astral.sh/uv/), Node 20+.
 
-.PHONY: install db migrate dev dev-backend dev-frontend test seed occupancy evaluate train lint fmt down
+.PHONY: install db migrate dev dev-backend dev-frontend test seed occupancy evaluate train plates lint fmt down
 
 install:
-	cd backend && uv sync
+	# EasyOCR reads plates; without the extra the CNN or the mock reader does.
+	cd backend && uv sync --extra ocr
 	cd frontend && npm install
 
 db:
@@ -42,6 +43,11 @@ evaluate:
 ## Train the regression, the LSTM and the driver clusters on the seeded history (backend/models)
 train: db
 	cd backend && uv run python -m scripts.train_models
+	cd backend && uv run python -m scripts.train_plate_cnn
+
+# Writes the 200 synthetic plate photos again (they are in git).
+plates:
+	cd backend && uv run python -m scripts.generate_plates
 
 lint:
 	cd backend && uv run ruff check . && uv run ruff format --check .

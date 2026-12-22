@@ -45,6 +45,11 @@ FEATURES = {
     "services/neural_forecast.py": "Neural Networks",
     "api/forecast.py": "Machine Learning",
     "api/ml.py": "Machine Learning",
+    "services/nlp_booking.py": "NLP",
+    "api/nlp.py": "NLP",
+    "services/plate_recognition.py": "Neural Networks",
+    "services/plate_training.py": "Neural Networks",
+    "api/vision.py": "Neural Networks",
 }
 MODULES = [
     (path.relative_to(APP).as_posix(), path.relative_to(APP).parts[1])

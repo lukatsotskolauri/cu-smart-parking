@@ -77,6 +77,18 @@ class Settings(BaseSettings):
     #: Where ``make train`` writes the models, and the API reads them.
     ml_models_dir: Path = Path(__file__).resolve().parents[2] / "models"
 
+    # --- Natural language ---
+    #: Ask Claude when the rule parser is less sure than ``nlp_llm_threshold``. Needs the
+    #: ``llm`` extra and credentials; off, the rules answer alone.
+    nlp_llm_fallback: bool = False
+    nlp_llm_threshold: float = Field(0.5, ge=0, le=1)
+    nlp_llm_model: str = "claude-opus-5-5"
+
+    # --- Plate recognition ---
+    #: Use EasyOCR when it is installed (the ``ocr`` extra); the own CNN reads plates otherwise.
+    plate_easyocr: bool = True
+    plate_max_megabytes: int = Field(10, ge=1)
+
     # --- Live updates (/ws/occupancy), in real seconds ---
     #: How often the spot statuses are compared while somebody watches the map.
     live_interval_seconds: float = 0.4

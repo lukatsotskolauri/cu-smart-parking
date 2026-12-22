@@ -42,6 +42,8 @@ class ErrorKey(StrEnum):
     CHECK_IN_TOO_LATE = "errors.check_in_too_late"
     SPOT_OCCUPIED = "errors.spot_occupied"
     INVALID_QR = "errors.invalid_qr"
+    INVALID_IMAGE = "errors.invalid_image"
+    IMAGE_TOO_LARGE = "errors.image_too_large"
     EXTEND_CONFLICT = "errors.extend_conflict"
     NO_FREE_SPOT = "errors.no_free_spot"
     # Search

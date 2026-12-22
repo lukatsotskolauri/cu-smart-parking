@@ -18,6 +18,7 @@ from app.api import (
     knowledge,
     live,
     ml,
+    nlp,
     notifications,
     predict,
     rules,
@@ -25,6 +26,7 @@ from app.api import (
     spots,
     stats,
     tariffs,
+    vision,
     zones,
 )
 from app.core.config import get_settings
@@ -75,6 +77,8 @@ def create_app(*, run_jobs: bool = True) -> FastAPI:
         predict,
         forecast,
         ml,
+        nlp,
+        vision,
         tariffs,
         stats,
     ):

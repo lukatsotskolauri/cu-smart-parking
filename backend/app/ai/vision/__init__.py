@@ -1,7 +1,5 @@
-"""Neural networks for images: a CNN for camera-based spot detection. The LSTM for time series
-is in ``app.ai.neural``.
-
-Not implemented yet (mock phase scaffold).
+"""Neural networks for images: reading licence plates with EasyOCR or our own character CNN,
+trained on synthetic Georgian plates. The LSTM for time series is in ``app.ai.neural``.
 
 AI area: Neural Networks
 """
