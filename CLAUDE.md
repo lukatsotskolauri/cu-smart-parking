@@ -132,6 +132,23 @@ within that time.
   (`spot_search.best_spot`), the knowledge base (`decide_booking`, never `ai/logic`) and Bayes/HMM (only within
   `MAX_AHEAD`). It books nothing; a refused booking has no action. The forecast, not the stored future, gives the loads
   (`observed_at=now`). The Map page shows it as "Recommended for you", the Schedule page as suggested bookings.
+- **Simulator** (`app/simulation`, `/api/sim`; no area of its own): scenarios (`scenarios.py`) are played on `SIM_DAY`,
+  the first workday after the seeded history, so simulated cars never meet seeded ones. `plan.py` draws the drivers
+  once (arrival early/late/never, leaving soon, overstays), so both policies serve the same ones; `engine.py` plays
+  them minute by minute only through `BookingService`, `payments` and `run_due_jobs` (the job loop is held meanwhile,
+  `jobs.held`). Policy `ai`: CSP (`assignment.assign`) per minute, then A* in that section; `random`: any open spot.
+  Every decision goes into the log with `{ka, en}` and its area. Reset (`runner.Snapshot`, kept in `app_settings`
+  key `simulation`, so it survives a restart) deletes rows above the id watermarks and puts back trust scores, spots,
+  live bookings and the clock. The comparison runs both policies in rolled-back transactions
+  (`DataSource.within(factory)`). Admins, and with `DEMO_MODE` (default: dev mode) every signed-in user.
+- **Admin panel** (`/api/admin`, `AdminUser`): dashboard (live counts, today's simulated revenue, VIP use), operations
+  on app bookings only (with a `check_in_deadline`; check-in method `admin`, same rules as the driver's), spots and
+  sections, trust scores with a reason, rule settings and knowledge-base rules, and the audit log
+  (`services/audit.py`: booking events, payments and `audit_log` entries). Every admin change writes an `AuditEntry`.
+- **Runtime settings** (`services/runtime_config.py`): the `EDITABLE` settings are checked by the `Settings`
+  validators, set on the cached `Settings` object and kept in `app_settings` (key `rules`); knowledge-base parameters,
+  trust points and disabled rules in key `knowledge` (`KnowledgeChanges`, `change_knowledge_base`). Both are applied
+  at startup. Tests that change them must restore them.
 - **No algorithm showcase page:** AI results appear inside the driver's flow (map, search, booking), each with its
   `AiExplanation`. The endpoints that only explain an algorithm stay in the API.
 
@@ -153,7 +170,8 @@ use the pair together.
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
   app/api/          HTTP routers (mounted under /api) and the /ws/occupancy WebSocket
   app/core/         config (incl. booking rules), db, virtual clock, errors, JWT, Explanation model
-  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, history, predictions, background jobs, pricing, tariffs, payments, punctuality, schedule, agent
+  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, history, predictions, background jobs, pricing, tariffs, payments, punctuality, schedule, agent, runtime config, audit
+  app/simulation/   the presentation simulator: scenarios, drivers, engine, metrics, live runner, comparison
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), campus.py (traced geometry), generator.py,
@@ -166,7 +184,8 @@ backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (manag
                     deadlines and notifications, 0004 adds the read state, 0005 adds VIP spots
                     and members, 0006 adds tariffs, payments, punctuality and costs, 0007 adds lots,
                     walking distances and the campus map, 0008 adds lecture-cancelled notifications
-                    with their `meta`)
+                    with their `meta`, 0009 adds `app_settings`, `audit_log` and the check-in method
+                    `admin`)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```

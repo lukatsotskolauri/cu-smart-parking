@@ -1,5 +1,37 @@
 # Changelog
 
+## [Step 11] Presentation simulator and admin panel (2026-12-23)
+
+After pulling: `make migrate` (0009: tables `app_settings` and `audit_log`, check-in method `admin`). `make seed`
+now also empties both tables.
+
+### Added
+- **Simulator** (`app/simulation`, simulated): five scenarios (Normal day, Peak hour, Traffic surge ×2, Lecture ends
+  with W1 emptying, Zone closed with C1 under maintenance) on a day after the seeded history. Simulated drivers book,
+  pay in advance (VIP), check in early, on time or late, don't show up, announce that they're leaving and leave, all
+  through the normal services, so the rules, the knowledge base, the CSP, the background jobs, the payments and
+  `/ws/occupancy` really run.
+- **`/api/sim`**: `GET` (state, live metrics, new log entries), `POST /start {scenario, speed, policy}`, `/pause`,
+  `/reset` (back to the state before the first run, also after a restart), `POST/GET /compare`.
+- **Live metrics:** load per section, bookings per minute, average driving distance from the gate and walk to the
+  main building, no-shows, on-time share, simulated revenue, CSP balance score and forecast accuracy (regression
+  against what happened).
+- **Decision log** with explanations: "CSP moved 2 requests from W1 to NE1", "A* chose W2-007 for …", knowledge-base
+  refusals and no-show penalties, forecast errors, scenario events.
+- **With AI vs without AI:** both policies on the same drivers in rolled-back transactions. Peak hour: 40.5 m against
+  48.0 m average walk, 140 m against 147 m driving.
+- **Simulation page** (`/simulation`, with the Simulated badge): scenario, policy, speed slider, start/pause/reset,
+  the live map, metrics, decision log and the comparison table. For admins, and for everyone signed in with
+  `DEMO_MODE` (default: dev mode; `GET /api/health` reports `demo_mode`).
+- **Admin page** with tabs: Dashboard (lot and sections now, today's simulated revenue, punctuality from
+  `/api/stats/punctuality`, VIP use, check-in/out, cancel, close a spot), Spots (open/close spots and sections, change
+  the type), Users (trust scores, clusters, no-shows; trust change with a reason), Rules (booking settings and
+  knowledge-base parameters, points and rules, at runtime), Tariffs (band editor), Audit log, System.
+- **`/api/admin`**: `dashboard`, `bookings` + `POST bookings/{id}/check-in|check-out|cancel`, `spots`,
+  `PATCH spots/{id}`, `PATCH zones/{id}`, `users`, `POST users/{id}/trust`, `GET/PUT/DELETE settings`,
+  `GET/PUT knowledge`, `audit`. Tariff changes are audited too.
+- `DataSource.within(session_factory)`: the same source reading through other sessions.
+
 ## [Step 10] Lecture schedule and the parking assistant (2026-12-22)
 
 After pulling: `make migrate` (0008: notification type `lecture_cancelled` and `notifications.meta`).
