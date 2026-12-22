@@ -15,7 +15,8 @@
     "map": "Map",
     "bookings": "My bookings",
     "forecast": "Forecast",
-    "admin": "Admin"
+    "admin": "Admin",
+    "schedule": "My schedule"
   },
   "common": {
     "close": "Close",
@@ -258,7 +259,9 @@
     "tariff_overlap": "Two bands overlap on day {{weekday}} (0 = Monday) at {{time}}.",
     "models_not_trained": "The models are not trained yet. Run make train.",
     "invalid_image": "This file is not a photo. Choose a JPEG or PNG image.",
-    "image_too_large": "The photo is too large: at most {{megabytes}} MB."
+    "image_too_large": "The photo is too large: at most {{megabytes}} MB.",
+    "lecture_not_found": "This lecture is not in your schedule.",
+    "too_many_lectures": "A schedule can have at most {{max}} lectures."
   },
   "notifications": {
     "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
@@ -268,7 +271,8 @@
     },
     "title": "Notifications",
     "unread": "Notifications, {{count}} unread",
-    "empty": "No notifications."
+    "empty": "No notifications.",
+    "lecture_cancelled": "Your lecture {{lecture}} on {{day}} was cancelled. Release spot {{spot}}?"
   },
   "notFound": {
     "title": "Page not found",
@@ -478,5 +482,52 @@
     "book": "Book {{spot}}",
     "prepay": "Prepay and book {{spot}}",
     "change": "Change the details"
+  },
+  "agent": {
+    "title": "Recommended for you",
+    "thinking": "The assistant is thinking…",
+    "nothing": "Nothing to do right now. Add your lectures under My schedule to get bookings suggested.",
+    "price": "Estimated price",
+    "how": "How it was decided ({{count}})",
+    "more": "{{count}} more",
+    "less": "Show less",
+    "actions": {
+      "book": "Book",
+      "park_now": "Book now",
+      "release": "Release the spot",
+      "check_in": "Check in"
+    },
+    "booked": "Booked {{spot}}. It is under My bookings.",
+    "released": "Spot {{spot}} released."
+  },
+  "schedule": {
+    "loginNeeded": "Log in to see your schedule.",
+    "empty": "No lectures yet. Load your timetable or add your lectures, and the assistant suggests a booking for each lecture day.",
+    "intro": "For each lecture day without a booking you get a booking from 20 minutes before the lecture to 10 minutes after it; lectures close together share one.",
+    "suggestions": "Suggested bookings",
+    "suggestionsHint": "The assistant planned these for your lectures. One tap books it; nothing is booked before.",
+    "allBooked": "Every lecture of the next days has a booking.",
+    "comingUp": "Next 7 days",
+    "noneComing": "No lectures in the next 7 days.",
+    "cancelled": "Cancelled",
+    "booked": "Booked: {{spot}}",
+    "simulateCancel": "Simulate cancellation",
+    "restore": "Take cancellation back",
+    "weekly": "Weekly lectures",
+    "add": "Add lecture",
+    "addTitle": "New lecture",
+    "editTitle": "Change lecture",
+    "edit": "Change {{title}}",
+    "delete": "Delete {{title}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "load": "Load from university timetable",
+    "replaceConfirm": "Replace your lectures with the university timetable?",
+    "title": "Subject",
+    "weekday": "Day",
+    "start": "Starts",
+    "end": "Ends",
+    "needTitle": "Enter the subject.",
+    "endAfterStart": "The lecture must end after it starts."
   }
 }

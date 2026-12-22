@@ -101,6 +101,11 @@ export const apiGetText = async (path: string) => (await send('GET', path)).text
 export const apiGetBlob = async (path: string) => (await send('GET', path)).blob();
 export const apiPost = <T>(path: string, body: unknown) => json<T>(send('POST', path, body));
 export const apiCall = <T>({ method, path, body }: ApiCall) => json<T>(send(method, path, body));
+export const apiPut = <T>(path: string, body: unknown) => json<T>(send('PUT', path, body));
+/** For answers without a body (204). */
+export const apiDelete = async (path: string) => {
+  await send('DELETE', path);
+};
 
 /** Text of any error in the current language. */
 export function errorText(t: TFunction, error: unknown): string {

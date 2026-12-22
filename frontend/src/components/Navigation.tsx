@@ -6,6 +6,7 @@ import { Icon, type IconName } from './Icon';
 const ITEMS: { to: string; key: IconName & string; adminOnly?: boolean }[] = [
   { to: '/', key: 'map' },
   { to: '/bookings', key: 'bookings' },
+  { to: '/schedule', key: 'schedule' },
   { to: '/forecast', key: 'forecast' },
   { to: '/admin', key: 'admin', adminOnly: true },
 ];

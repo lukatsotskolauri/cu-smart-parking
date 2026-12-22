@@ -9,6 +9,7 @@ import { ForecastPage } from './pages/ForecastPage';
 import { LoginPage } from './pages/LoginPage';
 import { MapPage } from './pages/MapPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { SchedulePage } from './pages/SchedulePage';
 
 /** Loaded on demand, because the QR reader is large. */
 const ScanPage = lazy(() => import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })));
@@ -25,6 +26,7 @@ export default function App() {
               <Route path="/" element={<MapPage />} />
               <Route path="/bookings" element={<BookingsPage />} />
               <Route path="/scan" element={<ScanPage />} />
+              <Route path="/schedule" element={<SchedulePage />} />
               <Route path="/forecast" element={<ForecastPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/login" element={<LoginPage />} />

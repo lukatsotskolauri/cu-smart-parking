@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON } from '../components/buttons';
+import { AssistantCard } from '../map/AssistantCard';
 import { Legend } from '../map/Legend';
 import type { BookingDraft } from '../map/BookingForm';
 import { MapCanvas } from '../map/MapCanvas';
@@ -122,6 +123,12 @@ export function MapPage() {
             ))}
           </div>
         </div>
+        {isComplete && mapZones.length > 0 && (
+          // On phones the map needs the space while a search or a request is open.
+          <div className={isChatOpen || wish ? 'max-md:hidden' : ''}>
+            <AssistantCard />
+          </div>
+        )}
         {isComplete && mapZones.length > 0 && (
           <button
             type="button"
