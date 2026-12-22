@@ -1,5 +1,58 @@
 # Changelog
 
+## [Step 7.1] Probability with spot types and punctuality; no Algorithms page (2026-12-22)
+
+Nothing to run after pulling: the models are trained on the seeded history when the server starts (`make seed`
+from Step 1.3 is enough).
+
+### Added
+- **Spot types in the Bayes models:** both models (a taken spot becomes free; a free spot is taken) have the type of
+  the spot (`regular`, `vip`, `disabled`, `staff`, `ev`) as a feature. VIP, disabled and EV spots are taken far less
+  often, which the model now knows instead of averaging them with regular spots.
+- **Punctuality as a feature:** the "free soon" model knows how the parked car arrived against its booked start:
+  `early`, `on_time` or `late` (within `PUNCTUALITY_TOLERANCE_MINUTES`, as in the punctuality stats), or `no_booking`
+  for walk-ins. The history now keeps the booked start of every visit and the type of every spot.
+- **VIP spots in the chance:** a driver who may book a VIP spot only by paying in advance (rule `vip_spots`) now gets
+  the real chance, with "you can use it only with a booking paid in advance"; before, it was always 0%. Which types
+  need prepayment comes from the knowledge base (`bookable_types(user, prepaid=True)`).
+- **Explanations** name the arrival of the parked car and the type of a free spot: "The booking of the parked car ends
+  at 16:35 (it arrived early for its booking) …", "… at times like this a VIP spot is taken with a chance of 3%."
+- `GET /api/predict/free-soon` takes `spot_type` and `arrival`; its `zone_now` counts every car with its own spot type.
+- **`make evaluate`** also tests the "taken soon" model, breaks the chance down by spot type, and trains the models of
+  Step 7 on the same days to compare.
+
+### Removed
+- **The Algorithms page** (`/algorithms`: the tabs for Search, Knowledge, CSP, Minimax, Bayes and HMM), with its
+  components, API hooks and 174 texts. The AI is shown where drivers use it: the route of the best spot (Search), the
+  proof of a refused booking (Knowledge) and the chance on every spot (Uncertainty). The endpoints behind the page
+  stay in the API and in `/docs`: `/api/search/compare`, `/api/csp/assign`, `/api/adversarial/recommend-zone`,
+  `/api/rules/evaluate`, `/api/predict/free-soon`, `/api/predict/hmm`.
+
+### Changed
+- All Bayes and HMM explanations carry the Uncertainty badge (`AiExplanation area="uncertainty"`); after removing the
+  page that is the chance on the map and in the search result.
+- The HMM learns from all 82 spots on the last 20 workdays (was every second spot of 250, 10 workdays).
+
+### Good to know
+- `make evaluate` on the held-out two weeks, Step 7.1 against Step 7 (Brier score, lower is better):
+
+  | Prediction | Step 7.1 | Step 7 |
+  |---|---|---|
+  | Bayes: free within 15 / 30 min | 0.0402 / 0.0779 | 0.0398 / 0.0774 |
+  | Bayes: taken within 30 min | 0.0047 | 0.0048 |
+  | Chance shown, free in 15 / 30 / 60 min | 0.0136 / 0.0251 / 0.0365 | 0.0136 / 0.0251 / 0.0371 |
+
+  Calibration error of the chance in 60 minutes on EV / disabled / staff spots: 0.6% / 0.8% / 1.1% (Step 7: 1.5% /
+  1.2% / 1.5%). Viterbi: 98.7% of steps; HMM Brier 0.0457.
+- **Punctuality hardly helps on this data, and that is honest:** the seed draws a booked car's arrival and departure
+  independently and gives drivers no punctuality habit, so early, on-time and late arrivals overstay about equally
+  (4–7%). The feature mainly tells booked cars from walk-ins. "Free within 15 minutes" is 0.0005 worse with it; the
+  60-minute chance is slightly better. With real check-ins, where late drivers may also leave late, the model would
+  learn that without changes.
+- The chance for a parked car with a booking still comes from how late drivers left after their booked end, which was
+  better on held-out weeks than any mix with Bayes and the HMM; the Bayes model decides for walk-ins and as a fallback.
+- An HMM per spot type was tried and dropped: it was not better (Viterbi 98.6% against 98.7%).
+
 ## [Step 1.3] The real campus: three lots, one gate (2026-12-22)
 
 After pulling: run `make seed` (it **replaces all data**: the old zones A–F are gone). It also needs migration 0007,

@@ -96,9 +96,13 @@ within that time.
 - **`ai/logic`** only keeps the old names for `tests/test_rules.py`; do not import it in new code.
 - **CSP and Minimax** (`ai/csp`, `ai/adversarial`) are generic solvers plus one parking model each. Their
   endpoints only plan or advise; they book nothing. The CSP keeps both lots and sections below the load limit.
-- **Probability** (`ai/probability`): `naive_bayes` and `hmm` are generic; `chance` combines them. The mock data
-  contains the future of the demo clock, so predictions read the past only through `SpotHistory.as_of(now)`.
-  After changing a model, run `make evaluate` and compare the Brier score and the calibration error.
+- **Probability** (`ai/probability`): `naive_bayes` and `hmm` are generic; `chance` combines them. The Bayes models
+  know the spot type, and "free soon" also the arrival of the parked car (`arrival_of`, with
+  `PUNCTUALITY_TOLERANCE_MINUTES`). The mock data contains the future of the demo clock, so predictions read the past
+  only through `SpotHistory.as_of(now)`. After changing a model, run `make evaluate`: it compares the Brier score and
+  the calibration error with the models of Step 7 (`VARIANTS` in `scripts/evaluate_predictions.py`).
+- **No algorithm showcase page:** AI results appear inside the driver's flow (map, search, booking), each with its
+  `AiExplanation`. The endpoints that only explain an algorithm stay in the API.
 
 ## 3. Status colors
 
