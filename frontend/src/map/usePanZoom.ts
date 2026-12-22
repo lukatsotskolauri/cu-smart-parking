@@ -158,7 +158,9 @@ export function usePanZoom(bounds: Box) {
     size,
     animated,
     isWhole: view === null,
-    /** Zoomed in far enough to see and tap single spots. */
+    /** Zoomed into a lot: its spots are drawn and can be tapped. */
+    showsSpots: view !== null && view.scale >= whole.scale * 1.4,
+    /** Zoomed in far enough to read the symbols and numbers on the spots. */
     isDetailed: view !== null && view.scale >= Math.max(5, whole.scale * 1.4),
     showAll: () => change(() => whole, true),
     zoomTo: (box: Box) => change(() => fit(box, size.width, size.height), true),

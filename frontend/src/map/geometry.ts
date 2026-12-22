@@ -1,15 +1,14 @@
 import type { LiveStatuses } from '../api/live';
-import type { Spot, SpotStatus, Zone, ZoneSpots } from '../api/parking';
+import type { Lot, Points, Spot, SpotStatus, Zone, ZoneSpots } from '../api/parking';
 
 /** "x1,y1 x2,y2 …" for an SVG polyline. */
 export const toPoints = (points: Point[]) => points.map(({ x, y }) => `${x},${y}`).join(' ');
 
+export const fromPairs = (points: Points): Point[] => points.map(([x, y]) => ({ x, y }));
+
 /** Size of a parking spot in meters. The API gives the center of each spot. */
 export const SPOT_WIDTH = 2.5;
 export const SPOT_LENGTH = 5;
-/** Space above each zone for its name and load, in meters. */
-export const LABEL_HEIGHT = 11;
-const ZONE_PADDING = 1.5;
 
 export interface Box {
   x: number;
@@ -26,7 +25,39 @@ export interface Point {
 export interface MapZone {
   zone: Zone;
   spots: Spot[];
+  outline: Point[];
+  /** Spots stand across the aisle: their long side turned by this many degrees from x. */
+  angle: number;
+}
+
+export interface MapLot {
+  lot: Lot;
+  zones: MapZone[];
+  outline: Point[];
   box: Box;
+}
+
+type Counts = Pick<Zone, 'total' | 'free' | 'booked' | 'occupied' | 'leaving_soon'>;
+
+function countsOf(spots: Spot[]): Counts {
+  const count = (status: SpotStatus) => spots.filter((s) => s.status === status).length;
+  const leaving = count('leaving_soon');
+  return {
+    total: spots.length,
+    free: count('free'),
+    booked: count('booked'),
+    occupied: count('occupied') + leaving,
+    leaving_soon: leaving,
+  };
+}
+
+/** Degrees of the long side of a spot: across the first edge of the outline (the aisle). */
+function spotAngle(outline: Point[]): number {
+  if (outline.length < 2) return 90;
+  const [a, b] = outline;
+  const degrees = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI + 90;
+  // A spot looks the same turned half around; keep the angle readable, in (-90, 90].
+  return ((((degrees + 90) % 180) + 180) % 180) - 90 || 0;
 }
 
 /** `live` statuses are newer than those in `zoneSpots`, and the counts follow from them. */
@@ -43,33 +74,29 @@ export function buildMapZones(
       return isSame ? spot : { ...spot, status: now.status, leaving_at: now.leaving_at };
     });
     if (spots.length === 0) return [];
-    const count = (status: SpotStatus) => spots.filter((s) => s.status === status).length;
-    const leaving = count('leaving_soon');
-    const counts = {
-      total: spots.length,
-      free: count('free'),
-      booked: count('booked'),
-      occupied: count('occupied') + leaving,
-      leaving_soon: leaving,
-    };
-    const xs = spots.map((s) => s.x);
-    const ys = spots.map((s) => s.y);
-    const left = Math.min(...xs) - SPOT_WIDTH / 2 - ZONE_PADDING;
-    const top = Math.min(...ys) - SPOT_LENGTH / 2 - ZONE_PADDING;
-    const right = Math.max(...xs) + SPOT_WIDTH / 2 + ZONE_PADDING;
-    const bottom = Math.max(...ys) + SPOT_LENGTH / 2 + ZONE_PADDING;
-    const box = { x: left, y: top, width: right - left, height: bottom - top };
-    return [{ zone: { ...zone, ...counts }, spots, box }];
+    const outline = fromPairs(zone.outline);
+    return [{ zone: { ...zone, ...countsOf(spots) }, spots, outline, angle: spotAngle(outline) }];
   });
 }
 
-/** The zone together with its label. */
-export const withLabel = ({ x, y, width, height }: Box): Box => ({
-  x,
-  y: y - LABEL_HEIGHT,
-  width,
-  height: height + LABEL_HEIGHT,
-});
+/** The lots with the live counts of their sections. */
+export function buildMapLots(lots: Lot[], zones: MapZone[]): MapLot[] {
+  return lots.flatMap((lot) => {
+    const own = zones.filter((z) => z.zone.lot_id === lot.id);
+    if (own.length === 0) return [];
+    const outline = fromPairs(lot.outline);
+    const counts = countsOf(own.flatMap((z) => z.spots));
+    return [{ lot: { ...lot, ...counts }, zones: own, outline, box: boxOf(outline) }];
+  });
+}
+
+export function boxOf(points: Point[]): Box {
+  if (points.length === 0) return { x: 0, y: 0, width: 1, height: 1 };
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
 
 export function surround(boxes: Box[], margin: number): Box {
   if (boxes.length === 0) return { x: 0, y: 0, width: 1, height: 1 };
@@ -83,13 +110,61 @@ export function surround(boxes: Box[], margin: number): Box {
   };
 }
 
-const contains = (box: Box, { x, y }: Point) =>
-  x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+/** The center of the area of a polygon, where its label goes. */
+export function centroid(points: Point[]): Point {
+  let area = 0;
+  let cx = 0;
+  let cy = 0;
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length];
+    const cross = a.x * b.y - b.x * a.y;
+    area += cross;
+    cx += (a.x + b.x) * cross;
+    cy += (a.y + b.y) * cross;
+  });
+  if (Math.abs(area) < 1e-9) {
+    const box = boxOf(points);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+  return { x: cx / (3 * area), y: cy / (3 * area) };
+}
 
-export const zoneAt = (zones: MapZone[], point: Point) =>
-  zones.find(({ box }) => contains(withLabel(box), point));
+export function isInside(polygon: Point[], { x, y }: Point): boolean {
+  let inside = false;
+  polygon.forEach((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    if (a.y > y !== b.y > y && x < a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y)) {
+      inside = !inside;
+    }
+  });
+  return inside;
+}
 
-export const spotAt = (zones: MapZone[], point: Point) =>
-  zoneAt(zones, point)?.spots.find(
-    (s) => Math.abs(s.x - point.x) <= SPOT_WIDTH / 2 && Math.abs(s.y - point.y) <= SPOT_LENGTH / 2,
-  );
+/** Lots are drawn a little roughly; a tap just outside of one still counts. */
+export const lotAt = (lots: MapLot[], point: Point) =>
+  lots.find((l) => isInside(l.outline, point)) ??
+  lots.find(({ box }) => isInside(cornersOf(surround([box], 4)), point));
+
+const cornersOf = ({ x, y, width, height }: Box): Point[] => [
+  { x, y },
+  { x: x + width, y },
+  { x: x + width, y: y + height },
+  { x, y: y + height },
+];
+
+/** Is the point on the spot, which is turned by `angle` degrees? */
+function isOnSpot(spot: Spot, angle: number, point: Point): boolean {
+  const radians = (-angle * Math.PI) / 180;
+  const [dx, dy] = [point.x - spot.x, point.y - spot.y];
+  const along = dx * Math.cos(radians) - dy * Math.sin(radians);
+  const across = dx * Math.sin(radians) + dy * Math.cos(radians);
+  return Math.abs(along) <= SPOT_LENGTH / 2 && Math.abs(across) <= SPOT_WIDTH / 2;
+}
+
+export function spotAt(zones: MapZone[], point: Point): Spot | undefined {
+  for (const zone of zones) {
+    const spot = zone.spots.find((s) => isOnSpot(s, zone.angle, point));
+    if (spot) return spot;
+  }
+  return undefined;
+}

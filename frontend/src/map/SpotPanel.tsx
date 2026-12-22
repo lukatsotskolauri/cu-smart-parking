@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Booking } from '../api/bookings';
-import { zoneName, type Spot, type Zone } from '../api/parking';
+import { zoneName, type Lot, type Spot, type Zone } from '../api/parking';
 import { Countdown } from '../components/Countdown';
 import { Icon } from '../components/Icon';
 import { PRIMARY_BUTTON } from '../components/buttons';
@@ -16,6 +16,7 @@ import { STATUS_STYLE } from './status';
 interface Props {
   spot: Spot;
   zone: Zone;
+  lot: Lot | null;
   /** The booking just made for this spot. */
   confirmed: Booking | null;
   onBooked: (booking: Booking) => void;
@@ -23,7 +24,7 @@ interface Props {
 }
 
 /** Bottom sheet on phones, card on the right on larger screens. */
-export function SpotPanel({ spot, zone, confirmed, onBooked, onClose }: Props) {
+export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const isLoggedIn = useSessionStore((s) => s.user !== null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -99,10 +100,18 @@ export function SpotPanel({ spot, zone, confirmed, onBooked, onClose }: Props) {
           )}
           {t(`spot.types.${spot.type}`)}
         </dd>
+        {lot && (
+          <>
+            <dt className="text-fg-muted">{t('spot.lot')}</dt>
+            <dd className="font-semibold">{zoneName(lot, i18n.language)}</dd>
+          </>
+        )}
         <dt className="text-fg-muted">{t('spot.zone')}</dt>
         <dd className="font-semibold">
           {zone.code}, {zoneName(zone, i18n.language)}
         </dd>
+        <dt className="text-fg-muted">{t('spot.walk')}</dt>
+        <dd className="font-semibold">{t('map.walk', { value: Math.round(spot.walk_m) })}</dd>
       </dl>
       <div className="grid gap-4">
         <SpotChance spot={spot} />

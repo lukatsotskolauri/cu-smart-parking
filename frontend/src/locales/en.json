@@ -23,7 +23,8 @@
     "loading": "Loading…",
     "retry": "Retry",
     "comingSoon": "Coming soon",
-    "percent": "{{value}}%"
+    "percent": "{{value}}%",
+    "percentOf": "{{code}} {{value}}%"
   },
   "clock": {
     "title": "Virtual clock",
@@ -45,26 +46,30 @@
     "mapView": "Map view",
     "listView": "List view",
     "summary": "{{free}} of {{total}} spots are free",
-    "hint": "Tap a zone to see its spots.",
+    "hint": "Tap a lot to see its spots.",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "showAll": "Show all zones",
-    "zone": "Zone {{code}}",
-    "zoneLabel": "Zone {{code}}, {{name}}: {{load}}% full, {{free}} free. Zoom in",
+    "showAll": "Show the whole campus",
+    "zone": "Section {{code}}",
+    "zoneLabel": "Section {{code}}, {{name}}: {{load}}% full, {{free}} free",
     "load": "{{value}}% full",
-    "loadHint": "Percentages show how full each zone is (occupied and booked).",
+    "loadHint": "Lots are colored by load: green below 50%, yellow up to 85%, red above.",
     "free": "{{count}} free",
     "distance": "{{value}} m from the entrance",
     "noFree": "No free spots right now.",
     "area": "Interactive parking map. The list view offers the same information as text.",
     "live": "Live",
     "reconnecting": "Reconnecting…",
-    "empty": "No parking zones have been added yet.",
-    "leaving": "{{count}} leaving soon"
+    "empty": "No parking lots have been added yet.",
+    "leaving": "{{count}} leaving soon",
+    "lotLoad": "{{value}}% · {{free}} free",
+    "lotLabel": "{{name}}: {{load}}% full, {{free}} of {{total}} spots free. Show its spots",
+    "lot": "Lot",
+    "walk": "{{value}} m on foot to the main building"
   },
   "spot": {
     "title": "Spot {{code}}",
-    "zone": "Zone",
+    "zone": "Section",
     "type": "Type",
     "status": "Status",
     "types": {
@@ -77,7 +82,9 @@
     "loginToBook": "Log in to book",
     "leavesIn": "Leaves in {{time}}",
     "leavesNow": "Leaves any moment",
-    "vipLegend": "VIP spot"
+    "vipLegend": "VIP spot",
+    "lot": "Lot",
+    "walk": "Walk"
   },
   "booking": {
     "date": "Date",
@@ -153,8 +160,8 @@
     "leaving_soon": "Leaving soon"
   },
   "pages": {
-    "forecast": "See how full the zones will be later today and how long a spot will stay free.",
-    "admin": "Tools for managing zones, spots and users will appear here.",
+    "forecast": "See how full the sections will be later today and how long a spot will stay free.",
+    "admin": "Tools for managing sections, spots and users will appear here.",
     "adminOnly": "This page is only for administrators.",
     "loginNeeded": "Log in to see your bookings."
   },
@@ -199,7 +206,7 @@
     "server": "Something went wrong on the server. Please try again.",
     "network": "The server is unreachable. Check your connection.",
     "user_not_found": "User not found.",
-    "zone_not_found": "Zone not found.",
+    "zone_not_found": "Section not found.",
     "spot_not_found": "Spot not found.",
     "booking_not_found": "Booking not found.",
     "start_in_past": "The booking must start in the future.",
@@ -269,7 +276,7 @@
     "recommended": "Recommended spot",
     "entrance": "Entrance",
     "entranceName": "Entrance {{number}}",
-    "anyZone": "Any zone",
+    "anyZone": "Any section",
     "open": "View and book {{spot}}",
     "gone": "This spot is no longer free.",
     "again": "Search again",
@@ -286,7 +293,7 @@
       "bfs": "Breadth-first search checks all nearby nodes before going farther. It finds the route with the fewest segments.",
       "dfs": "Depth-first search follows one road to its end and turns back only at a dead end. The route can be long.",
       "greedy": "Greedy best-first search always moves to the node closest to a spot in a straight line. It is fast but can be wrong.",
-      "astar": "A* adds the cost of the way so far to the straight-line distance that is left. It always finds the cheapest route."
+      "astar": "A* adds the cost of the way so far to the least that is left: the straight line to a spot plus its walk to the main building. It always finds the cheapest route."
     },
     "play": "Play",
     "pause": "Pause",
@@ -314,7 +321,8 @@
       "nodes": "Nodes expanded",
       "time": "Time, ms"
     },
-    "tableHint": "Path cost = distance + a penalty for busy zones. ★ marks the best value in a column."
+    "tableHint": "Path cost = distance + a penalty for busy sections and roads + the walk to the main building. ★ marks the best value in a column.",
+    "gate": "Gate on Pata Saakadze street"
   },
   "algorithms": {
     "topics": "Topics",
@@ -364,10 +372,10 @@
     },
     "noTrustRule": "No rule is about this, so the score stays the same.",
     "score": "Your score: {{before}} → {{after}}",
-    "trustHint": "The score goes from 0 to 150. In peak hours, drivers with a higher score choose first in zones without enough spots (see CSP)."
+    "trustHint": "The score goes from 0 to 150. In peak hours, drivers with a higher score choose first in sections without enough spots (see CSP)."
   },
   "csp": {
-    "title": "Zone balancing (CSP)",
+    "title": "Balancing lots and sections (CSP)",
     "intro": "Requests are variables and the allowed spots are their values. Backtracking with MRV and forward checking assigns them all together. The drivers are invented, but the free spots are those of the map. Nothing is booked.",
     "count": "Number of requests",
     "before": "Before",
@@ -389,14 +397,14 @@
     }
   },
   "minimax": {
-    "title": "Choosing a zone at peak time (Minimax)",
-    "intro": "Our driver picks a zone, and the other drivers take the most attractive spots. This is a simplified worst-case model, not a true two-player game.",
-    "wish": "Preferred zone",
+    "title": "Choosing a section at peak time (Minimax)",
+    "intro": "Our driver picks a section, and the other drivers take the most attractive spots. This is a simplified worst-case model, not a true two-player game.",
+    "wish": "Preferred section",
     "rivals": "Other drivers per turn",
     "observed": "As observed lately",
     "cars": "{{count}} cars",
     "depth": "Depth (turns)",
-    "recommended": "Recommended zone",
+    "recommended": "Recommended section",
     "risk": "Risk of ending up without a spot",
     "minimaxNodes": "Nodes: Minimax",
     "alphaBetaNodes": "Nodes: Alpha-Beta",
@@ -424,7 +432,7 @@
     "horizon": "Becomes free",
     "within": "within {{count}} minutes",
     "features": {
-      "zone": "Zone",
+      "zone": "Section",
       "weekday": "Weekday",
       "hour": "Time of day",
       "lecture": "Until the next lecture ends",
@@ -441,7 +449,7 @@
     "pressed": "pressed",
     "notPressed": "not pressed",
     "useNow": "Use this moment",
-    "zoneNow": "Zone {{zone}} has {{cars}} cars now, {{leaving}} of them announced that they leave soon. In this time {{expected}} spots become free on average; the chance of at least one is {{any}}.",
+    "zoneNow": "Section {{zone}} has {{cars}} cars now, {{leaving}} of them announced that they leave soon. In this time {{expected}} spots become free on average; the chance of at least one is {{any}}.",
     "counts": "The counts behind it",
     "condition": "Condition",
     "left": "Left in time",

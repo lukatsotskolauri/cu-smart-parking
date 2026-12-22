@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Booking } from '../api/bookings';
 import { useIsMockData } from '../api/health';
 import { useLiveStatuses } from '../api/live';
-import { useAllSpots, useZones } from '../api/parking';
+import { useAllSpots, useCampus, useZones } from '../api/parking';
 import { useBestSpot, useRoadGraph, type Wish } from '../api/search';
 import { Icon } from '../components/Icon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
@@ -14,7 +14,7 @@ import { MapCanvas } from '../map/MapCanvas';
 import { RecommendationCard } from '../map/RecommendationCard';
 import { SpotPanel } from '../map/SpotPanel';
 import { ZoneList } from '../map/ZoneList';
-import { buildMapZones } from '../map/geometry';
+import { buildMapLots, buildMapZones } from '../map/geometry';
 
 const VIEWS = [
   { key: 'map', label: 'map.mapView' },
@@ -26,6 +26,7 @@ export function MapPage() {
   const live = useLiveStatuses();
   const isMockData = useIsMockData();
   const zones = useZones(live !== null);
+  const campus = useCampus();
   const {
     zoneSpots,
     error: spotsError,
@@ -45,14 +46,20 @@ export function MapPage() {
     () => buildMapZones(zones.data ?? [], zoneSpots, live),
     [zones.data, zoneSpots, live],
   );
+  const mapLots = useMemo(
+    () => buildMapLots(campus.data?.lots ?? [], mapZones),
+    [campus.data, mapZones],
+  );
   // Wait for all zones, so the map does not jump while they arrive.
-  const isComplete = zones.data !== undefined && zoneSpots.length === zones.data.length;
-  const error = zones.error ?? spotsError;
+  const isComplete =
+    zones.data !== undefined && campus.data !== undefined && zoneSpots.length === zones.data.length;
+  const error = zones.error ?? campus.error ?? spotsError;
   const selectedZone = mapZones.find((z) => z.spots.some((s) => s.id === selectedId));
   const selectedSpot = selectedZone?.spots.find((s) => s.id === selectedId);
   const sum = (key: 'free' | 'total') => mapZones.reduce((n, z) => n + z.zone[key], 0);
   const retry = () => {
     void zones.refetch();
+    void campus.refetch();
     refetchSpots();
   };
 
@@ -134,13 +141,14 @@ export function MapPage() {
       <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         {!isComplete ? (
           !error && <LoadingState />
-        ) : mapZones.length === 0 ? (
+        ) : mapLots.length === 0 || !campus.data ? (
           <div className="p-4">
             <EmptyState icon="map" text={t('map.empty')} />
           </div>
         ) : view === 'map' ? (
           <MapCanvas
-            zones={mapZones}
+            campus={campus.data}
+            lots={mapLots}
             selectedId={selectedId}
             onSelect={(spot) => setSelectedId(spot?.id ?? null)}
             route={route}
@@ -148,7 +156,7 @@ export function MapPage() {
         ) : (
           <div className="h-full overflow-y-auto">
             <ZoneList
-              zones={mapZones}
+              lots={mapLots}
               selectedId={selectedId}
               onSelect={(spot) => setSelectedId(spot.id)}
             />
@@ -170,6 +178,7 @@ export function MapPage() {
             key={selectedSpot.id}
             spot={selectedSpot}
             zone={selectedZone.zone}
+            lot={mapLots.find((l) => l.lot.id === selectedZone.zone.lot_id)?.lot ?? null}
             confirmed={confirmed?.spot_id === selectedSpot.id ? confirmed : null}
             onBooked={(booking) => {
               // Also when it is the alternative spot that was booked.

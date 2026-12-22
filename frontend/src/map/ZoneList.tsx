@@ -3,23 +3,61 @@ import { zoneLoad, zoneName, type Spot } from '../api/parking';
 import { Countdown } from '../components/Countdown';
 import { TypeGlyph, VipMark } from './glyphs';
 import { STATUS_STYLE } from './status';
-import type { MapZone } from './geometry';
+import type { MapLot, MapZone } from './geometry';
 
 interface Props {
-  zones: MapZone[];
+  lots: MapLot[];
   selectedId: number | null;
   onSelect: (spot: Spot) => void;
 }
 
-/** The map as text: every zone with its spots that are or soon become free, nearest zone first. */
-export function ZoneList({ zones, selectedId, onSelect }: Props) {
+const byDistance = <T extends { entrance_distance_m: number }>(a: T, b: T) =>
+  a.entrance_distance_m - b.entrance_distance_m;
+
+/** The map as text: every lot and its sections with the spots that are or soon become free,
+ * nearest first. */
+export function ZoneList({ lots, selectedId, onSelect }: Props) {
   const { t, i18n } = useTranslation();
-  const nearestFirst = [...zones].sort(
-    (a, b) => a.zone.entrance_distance_m - b.zone.entrance_distance_m,
-  );
   return (
-    <ul className="grid items-start gap-3 p-3 pb-72 sm:p-4 sm:pb-72 lg:grid-cols-2">
-      {nearestFirst.map(({ zone, spots }) => {
+    <div className="grid gap-5 p-3 pb-72 sm:p-4 sm:pb-72">
+      {[...lots]
+        .sort((a, b) => byDistance(a.lot, b.lot))
+        .map(({ lot, zones }) => {
+          const load = zoneLoad(lot);
+          return (
+            <section key={lot.id} aria-labelledby={`lot-${lot.id}`} className="grid gap-2">
+              <h2 id={`lot-${lot.id}`} className="flex flex-wrap items-baseline gap-x-3">
+                <span className="text-lg font-bold">{zoneName(lot, i18n.language)}</span>
+                <span className="text-sm text-fg-muted">
+                  {t('map.free', { count: lot.free })} · {t('map.load', { value: load })} ·{' '}
+                  {t('map.distance', { value: Math.round(lot.entrance_distance_m) })}
+                </span>
+              </h2>
+              <SectionList
+                zones={[...zones].sort((a, b) => byDistance(a.zone, b.zone))}
+                selectedId={selectedId}
+                onSelect={onSelect}
+              />
+            </section>
+          );
+        })}
+    </div>
+  );
+}
+
+function SectionList({
+  zones,
+  selectedId,
+  onSelect,
+}: {
+  zones: MapZone[];
+  selectedId: number | null;
+  onSelect: (spot: Spot) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  return (
+    <ul className="grid items-start gap-3 lg:grid-cols-2">
+      {zones.map(({ zone, spots }) => {
         const free = spots.filter((s) => s.status === 'free');
         const leaving = spots.filter((s) => s.status === 'leaving_soon');
         const load = zoneLoad(zone);
@@ -27,9 +65,9 @@ export function ZoneList({ zones, selectedId, onSelect }: Props) {
           <li key={zone.id} className="rounded-xl border border-line bg-surface-raised">
             <details>
               <summary className="cursor-pointer rounded-xl p-4">
-                <h2 className="inline font-bold">
+                <h3 className="inline font-bold">
                   {t('map.zone', { code: zone.code })}: {zoneName(zone, i18n.language)}
-                </h2>
+                </h3>
                 <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-fg-muted">
                   <span className="font-semibold text-fg">
                     {t('map.free', { count: free.length })}

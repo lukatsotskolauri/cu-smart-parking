@@ -25,7 +25,9 @@ export function WishFields({ wish, onChange, entrances, zoneCodes }: Props) {
         >
           {entrances.map(({ code }, index) => (
             <option key={code} value={code}>
-              {t('search.entranceName', { number: index + 1 })}
+              {entrances.length === 1
+                ? t('search.gate')
+                : t('search.entranceName', { number: index + 1 })}
             </option>
           ))}
         </select>

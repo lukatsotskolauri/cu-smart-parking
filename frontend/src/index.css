@@ -18,6 +18,9 @@
   --danger: #b91c1c;
   --map-zone: #e2e8f0;
   --map-road: #94a3b8;
+  --map-street: #cbd5e1;
+  --map-building: #e7e0d0;
+  --map-ground: #eef2e6;
 
   --status-free: #15803d;
   --status-free-fg: #ffffff;
@@ -43,6 +46,9 @@
   --danger: #f87171;
   --map-zone: #1e293b;
   --map-road: #475569;
+  --map-street: #334155;
+  --map-building: #2b2a26;
+  --map-ground: #0f172a;
 
   --status-free: #4ade80;
   --status-free-fg: #052e16;
@@ -70,6 +76,9 @@
   --color-danger: var(--danger);
   --color-map-zone: var(--map-zone);
   --color-map-road: var(--map-road);
+  --color-map-street: var(--map-street);
+  --color-map-building: var(--map-building);
+  --color-map-ground: var(--map-ground);
   --color-status-free: var(--status-free);
   --color-status-free-fg: var(--status-free-fg);
   --color-status-booked: var(--status-booked);
