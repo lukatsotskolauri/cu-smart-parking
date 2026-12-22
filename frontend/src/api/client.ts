@@ -64,7 +64,7 @@ interface ErrorBody {
 
 /** A request that changes something; `path` starts after /api. */
 export interface ApiCall {
-  method: 'POST' | 'DELETE';
+  method: 'POST' | 'PATCH' | 'DELETE';
   path: string;
   body?: unknown;
 }

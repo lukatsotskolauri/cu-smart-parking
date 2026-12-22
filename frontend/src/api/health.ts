@@ -12,6 +12,8 @@ export interface HealthResponse {
   virtual_time: string;
   clock_speed: number;
   dev_mode: boolean;
+  /** Every signed-in user may run the simulator. */
+  demo_mode: boolean;
 }
 
 export const useHealth = () =>
