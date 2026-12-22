@@ -53,8 +53,16 @@ within that time.
   sees it: payment, simulated QR scan, mock OCR fallback, simulation engine, mock data source, demo login, virtual
   clock. Features that really work, such as the algorithms and scanning with the camera, have **no** badge. If real
   work uses simulated data, say so next to the badge (`SimulatedData`).
-- **Spot types:** `regular | vip | disabled | staff | ev`. Only users with `is_vip_member` may book `vip` spots. The
-  mock data has no VIP spots and no members yet.
+- **Spot types:** `regular | vip | disabled | staff | ev`. VIP members (`is_vip_member`) and staff book `vip` spots
+  like any other; anybody else only with a prepaid booking (rule `vip_spots`). VIP spots show a violet frame and a
+  crown (`--vip` / `stroke-vip`, `VipMark`), never a status color.
+- **Money:** prices come from the table `tariffs` through `app/services/pricing.py` (pure: started 15-minute units,
+  band of the unit's start, overtime, no-show fee); never compute a price elsewhere. Amounts are `Decimal` (GEL) and
+  strings in the API; show them with `formatMoney()`. A finished booking stores `final_cost` and `cost_breakdown`.
+- **Payments are always simulated** (`app/services/payments.py`, statuses `simulated_paid` / `simulated_refunded`):
+  no card data is ever sent to the server or stored, and the payment screen (`PaymentDialog`) carries the badge.
+- **Punctuality:** check-in and check-out store `arrival_delta_minutes` / `departure_delta_minutes` against the
+  booked start and end; the verdict uses `PUNCTUALITY_TOLERANCE_MINUTES` (`app/services/punctuality.py`).
 - **Every new piece of logic gets pytest tests** (`backend/tests`).
 - **Virtual clock:** all time-dependent logic uses `app.core.clock.get_clock().now()` (or the
   `get_clock` FastAPI dependency), **never `datetime.now()`** directly. It supports freezing,
@@ -102,7 +110,7 @@ use the pair together.
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
   app/api/          HTTP routers (mounted under /api) and the /ws/occupancy WebSocket
   app/core/         config (incl. booking rules), db, virtual clock, errors, JWT, Explanation model
-  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, history, predictions, background jobs
+  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, history, predictions, background jobs, pricing, tariffs, payments, punctuality
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), generator.py, seed.py, source.py
@@ -110,7 +118,7 @@ backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (manag
   app/ai/           search, knowledge, logic, csp, adversarial, probability, ml, nlp, vision
   alembic/          migrations (0001 enables btree_gist, 0002 creates the tables, 0003 adds
                     deadlines and notifications, 0004 adds the read state, 0005 adds VIP spots
-                    and members)
+                    and members, 0006 adds tariffs, payments, punctuality and costs)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```
@@ -118,7 +126,7 @@ docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT 
 - `make dev`: starts the DB, migrates, and runs the backend (:8000) and frontend (:5173, proxies `/api` and `/ws`)
 - `make test`: runs pytest and the i18n parity check (DB tests use a separate `parking_test` database)
 - `make lint` / `make fmt`: runs ruff, eslint, tsc and prettier
-- `make seed`: **replaces all data** in the DB with the synthetic data set. The history covers
+- `make seed`: **replaces all data** in the DB with the synthetic data set, tariffs included. The history covers
   2026-09-20 to 2026-12-19. In dev mode the virtual clock starts at 09:45 on the last workday in it
 - `make evaluate`: tests the predictions on the last two weeks of the seeded history (held out)
 - `make occupancy`: prints the occupancy of one weekday, overall and per zone

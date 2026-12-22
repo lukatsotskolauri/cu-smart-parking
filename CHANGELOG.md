@@ -1,5 +1,54 @@
 # Changelog
 
+## [Step 6.5] VIP spots, tariffs, simulated payment and punctuality (2026-12-22)
+
+After pulling: run `make seed` (it **replaces all data**). It also needs `make migrate` (migration 0006, which
+`make seed` and `make dev` run).
+
+### Added
+- **VIP spots:** 25 spots (5%), right after the disabled and EV spots in the two zones nearest an entrance (A and D).
+  About 4% of users (21) are VIP members. The map draws a violet frame and a crown around them in both themes, and
+  the legend explains it.
+- **VIP access in the knowledge base:** `VIP(spot) ∧ ¬VIPMember(user) ∧ ¬Staff(user) ∧ ¬Prepaid(booking) →
+  ¬CanBook(user, spot)`. Members and staff book VIP spots like any other; anybody else pays the VIP tariff in advance.
+  The refusal is `errors.vip_prepay_required`, with its proof.
+- **Tariffs** (table `tariffs`): spot type, weekdays, time band, GEL per hour, free minutes. Default: regular
+  peak 08–12 2.00, day 12–17 1.50, evening 17–22 1.00, night 22–08 0.50, weekend 1.00 / 0.50, first 15 minutes free;
+  VIP 5.00 / 4.00 / 3.00 / 1.50, weekend 3.00 / 1.50, nothing free. Other types pay the regular price.
+- **Prices** (`app/services/pricing.py`): every started 15-minute unit (`BILLING_UNIT_MINUTES`) costs the price of
+  the band in which it begins. Units after the booked end also cost `OVERTIME_SURCHARGE_PER_HOUR` (1.00). A no-show
+  costs `NO_SHOW_FEE` (3.00); a cancellation costs nothing.
+- **API:** `GET /api/bookings/quote`, `POST /api/bookings/{id}/pay`, `prepay` when booking, `GET /api/tariffs`,
+  `PUT /api/tariffs/{spot_type}` (admins; the bands must cover the week exactly once), `GET /api/stats/punctuality`
+  (today's arrivals, on-time %, average lateness, late arrivals, no-shows).
+- **Booking form:** "Estimated cost: 3.50 ₾" with the bands, "Pay now", and "Pay and book" for VIP spots.
+- **Payment screen** with the "Simulated" badge: cost, a fake card form and "Pay", which always succeeds after
+  1.2 s. Card fields are never sent or stored. It opens after a check-out when something is due and from the history.
+- **Table `payments`** (`simulated_paid`, `simulated_refunded`). An advance payment beyond the final cost is
+  refunded at once. The history shows the cost, what was paid and refunded, and a "Pay" button.
+- **Punctuality:** check-in against the booked start ("Arrived 12 min early / 8 min late", on time within
+  `PUNCTUALITY_TOLERANCE_MINUTES` = 5) and check-out against the booked end ("Left early", "Overstayed"), on the
+  booking card and in the history.
+- **Seeded history** has the punctuality values, final costs and payments: about 73% of arrivals are on time.
+
+### Changed
+- **Staff may book VIP spots** (before only members could).
+- **Generator:** drivers book from 20 minutes before their first lecture until 15 minutes after the last (was 30 / 30)
+  and arrive against the booked start: 12% early, 15% late, the rest within ±5 minutes. The history is therefore
+  different. The peak is still about 90%.
+- Most generator tests use one month of history; only the occupancy and trust score tests use three.
+- `/api/auth/me` returns `is_vip_member`.
+
+### Good to know
+- No admin screen for tariffs and no dashboard for the statistics yet; the endpoints are there.
+- Free minutes come from the band in which the stay begins. A unit that begins before the booked end is not
+  overtime, even if it lasts past it.
+- The automatic check-out (15 minutes after the end) counts as overstaying and costs overtime.
+- Changing tariffs does not change bookings that are already over: their cost is stored with its breakdown.
+- `make seed` resets the tariffs to the defaults, because the seeded costs were computed with them.
+- The VIP rule cannot use "¬VIPAccess(user)" from a rule of its own: the knowledge base refuses the opposite of a
+  concluded predicate. Its three exceptions are basic facts instead.
+
 ## [Step 6.1] Knowledge base (2026-12-21)
 
 After pulling: run `make migrate` (or `make dev`), because users have a new column.
