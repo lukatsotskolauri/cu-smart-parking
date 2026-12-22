@@ -9,6 +9,7 @@ from app.datasources.base import (
     OccupancySnapshot,
     SpotState,
     SpotStatus,
+    TimetableLecture,
     leaving_time,
 )
 from app.datasources.factory import get_data_source
@@ -18,6 +19,7 @@ __all__ = [
     "OccupancySnapshot",
     "SpotState",
     "SpotStatus",
+    "TimetableLecture",
     "get_data_source",
     "leaving_time",
 ]

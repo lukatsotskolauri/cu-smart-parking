@@ -462,6 +462,33 @@ def _build_lectures(config: MockConfig, data: MockDataset) -> None:
                 )
 
 
+def build_timetables(config: MockConfig) -> dict[str, list[Row]]:
+    """The weekly lectures of every seeded user by e-mail, without the rest of the data set:
+    what the university timetable says, also after a driver changed their own schedule."""
+    data = MockDataset()
+    _build_users(config, data)
+    _build_lectures(config, data)
+    emails = {user["id"]: user["email"] for user in data.users}
+    schedules: dict[str, list[Row]] = defaultdict(list)
+    for lecture in data.lectures:
+        schedules[emails[lecture["user_id"]]].append(lecture)
+    return dict(schedules)
+
+
+def other_timetable(config: MockConfig, user_id: int) -> list[Row]:
+    """A schedule for a user who is not in the seed (made in the app or in a test)."""
+    rng = Random(f"{config.random_seed}:timetable:{user_id}")
+    lectures = []
+    for weekday in range(5):
+        slots = _pick_slots(config, rng, rng.randint(*config.student_lectures_per_day))
+        for slot, title in zip(slots, rng.sample(LECTURE_TITLES, k=len(slots)), strict=True):
+            start, end = config.lecture_slots[slot]
+            lectures.append(
+                {"weekday": weekday, "start_time": start, "end_time": end, "title": title}
+            )
+    return lectures
+
+
 # --------------------------------------------------------------------------- history
 
 

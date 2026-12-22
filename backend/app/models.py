@@ -60,6 +60,8 @@ LIVE_STATUSES = (BookingStatus.BOOKED, BookingStatus.CHECKED_IN)
 
 class NotificationType(StrEnum):
     CHECK_IN_REMINDER = "check_in_reminder"
+    #: A lecture that a booking was made for was cancelled: release the spot?
+    LECTURE_CANCELLED = "lecture_cancelled"
 
 
 class CheckInMethod(StrEnum):
@@ -328,6 +330,8 @@ class Notification(Base):
     type: Mapped[NotificationType] = mapped_column(_pg_enum(NotificationType, "notification_type"))
     created_at: Mapped[datetime] = mapped_column(TimestampTZ)
     read_at: Mapped[datetime | None] = mapped_column(TimestampTZ)
+    #: ``lecture_id``, ``day`` and ``title`` for ``lecture_cancelled``.
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
 
 
 class Lecture(Base):

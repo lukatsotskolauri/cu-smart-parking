@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -80,16 +80,34 @@ def my_notifications(
             type=n.type,
             booking_id=n.booking_id,
             message_key=f"notifications.{n.type.value}",
-            params={"spot": spot_code},
+            params=_params(n, spot_code),
             created_at=n.created_at.astimezone(clock.tz),
             read=n.read_at is not None,
-            actions=_reminder_actions(n.booking_id, settings.reminder_extend_minutes)
-            # An extension answers the reminder: it clears `reminder_sent_at`.
-            if booking.status == BookingStatus.BOOKED and booking.reminder_sent_at == n.created_at
-            else [],
+            actions=_actions(n, booking, settings),
         )
         for n, booking, spot_code in rows
     ]
+
+
+def _params(n: Notification, spot_code: str) -> dict[str, Any]:
+    if n.type == NotificationType.LECTURE_CANCELLED:
+        day = date.fromisoformat(n.meta["day"])
+        return {"spot": spot_code, "lecture": n.meta.get("title", ""), "day": f"{day:%d.%m}"}
+    return {"spot": spot_code}
+
+
+def _actions(n: Notification, booking: Booking, settings: Settings) -> list[NotificationAction]:
+    if booking.status != BookingStatus.BOOKED:
+        return []
+    if n.type == NotificationType.LECTURE_CANCELLED:
+        url = f"/api/bookings/{booking.id}"
+        return [
+            NotificationAction(label_key="notifications.actions.release", method="DELETE", url=url)
+        ]
+    # An extension answers the reminder: it clears `reminder_sent_at`.
+    if booking.reminder_sent_at == n.created_at:
+        return _reminder_actions(n.booking_id, settings.reminder_extend_minutes)
+    return []
 
 
 @router.post("/me/read", response_model=ReadResponse)

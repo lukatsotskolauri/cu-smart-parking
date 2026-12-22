@@ -47,6 +47,15 @@ class Settings(BaseSettings):
     reminder_extend_minutes: int = 15
     #: No check-out this long after the end: automatic check-out.
     auto_check_out_minutes: int = 15
+    # --- Lecture schedule ---
+    #: A booking for a lecture starts this long before it and ends this long after it.
+    lecture_booking_before_minutes: int = Field(20, ge=0, le=120)
+    lecture_booking_after_minutes: int = Field(10, ge=0, le=120)
+    #: Suggestions and cancellation notices look this many days ahead.
+    schedule_days_ahead: int = Field(7, ge=1, le=28)
+    #: The assistant answers with at most this many recommendations.
+    agent_max_recommendations: int = Field(3, ge=1, le=10)
+
     #: How often the background jobs look at the virtual clock, in real seconds.
     job_interval_seconds: float = 1.0
 

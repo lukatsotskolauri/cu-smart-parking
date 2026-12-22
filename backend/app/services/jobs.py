@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.clock import get_clock
 from app.core.config import Settings, get_settings
 from app.core.db import SessionLocal
+from app.datasources import DataSource, get_data_source
 from app.models import (
     Booking,
     BookingStatus,
@@ -26,6 +27,7 @@ from app.models import (
 )
 from app.services.bookings import add_event, finish, mark_no_show
 from app.services.rules import apply_trust_rules
+from app.services.schedule import notify_cancellations
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +37,15 @@ class JobReport:
     no_shows: int
     reminders: int
     check_outs: int
+    #: "Your lecture was cancelled: release the spot?"
+    lecture_notices: int = 0
 
 
-def run_due_jobs(session: Session, now: datetime, settings: Settings) -> JobReport:
-    """Handle everything due at ``now``. Safe to run from several processes at once."""
+def run_due_jobs(
+    session: Session, now: datetime, settings: Settings, source: DataSource | None = None
+) -> JobReport:
+    """Handle everything due at ``now``. Safe to run from several processes at once. Cancelled
+    lectures need the timetable of ``source``; without it they are not looked at."""
 
     def lock_due(status: BookingStatus, *conditions) -> list[Booking]:
         # Bookings locked by a request right now are picked up in the next round.
@@ -83,12 +90,14 @@ def run_due_jobs(session: Session, now: datetime, settings: Settings) -> JobRepo
         finish(session, booking, booking.period.upper + buffer, settings, auto=True)
 
     session.commit()
-    return JobReport(len(no_shows), len(to_remind), len(overdue))
+    notices = notify_cancellations(session, source, now, settings) if source else 0
+    session.commit()
+    return JobReport(len(no_shows), len(to_remind), len(overdue), notices)
 
 
 def _tick() -> JobReport:
     with SessionLocal() as session:
-        return run_due_jobs(session, get_clock().now(), get_settings())
+        return run_due_jobs(session, get_clock().now(), get_settings(), get_data_source())
 
 
 async def job_loop() -> None:

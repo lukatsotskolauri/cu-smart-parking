@@ -46,6 +46,8 @@ class ErrorKey(StrEnum):
     IMAGE_TOO_LARGE = "errors.image_too_large"
     EXTEND_CONFLICT = "errors.extend_conflict"
     NO_FREE_SPOT = "errors.no_free_spot"
+    LECTURE_NOT_FOUND = "errors.lecture_not_found"
+    TOO_MANY_LECTURES = "errors.too_many_lectures"
     # Search
     ENTRANCE_NOT_FOUND = "errors.entrance_not_found"
     NO_MATCHING_SPOT = "errors.no_matching_spot"

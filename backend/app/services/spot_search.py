@@ -114,8 +114,15 @@ def build_problem(
     zone: str | None,
     start: datetime,
     duration: timedelta,
+    *,
+    zone_load: dict[str, float] | None = None,
+    observed_at: datetime | None = None,
 ) -> SearchProblem:
-    """Goals are the spots that can really be booked for the whole stay."""
+    """Goals are the spots that can really be booked for the whole stay.
+
+    The congestion is the occupancy at ``observed_at`` (default: the start), or ``zone_load``
+    if given: a forecast for a start in the future, which the driver cannot observe yet.
+    """
     entrance_id = session.scalar(
         select(GraphNode.id).where(
             GraphNode.code == entrance, GraphNode.type == GraphNodeType.ENTRANCE
@@ -133,8 +140,9 @@ def build_problem(
     )
     if not goals:
         raise AppError(404, ErrorKey.NO_MATCHING_SPOT)
-    snapshot = source.get_current_occupancy(start)
-    zone_load = zone_loads(snapshot)
+    snapshot = source.get_current_occupancy(observed_at or start)
+    observed = zone_loads(snapshot)
+    zone_load = {code: (zone_load or {}).get(code, load) for code, load in observed.items()}
     rows = session.execute(
         select(Zone.code, Zone.capacity, Lot.code, Lot.name_ka, Lot.name_en).join(
             Lot, Lot.id == Zone.lot_id
@@ -142,12 +150,13 @@ def build_problem(
     ).all()
     lots = {zone: (lot, ka, en) for zone, _, lot, ka, en in rows}
     sizes = Counter(s.zone_code for s in snapshot.spots)
+    total = sum(sizes.values()) or 1
     return SearchProblem(
         graph,
         entrance_id,
         goals,
         zone_load,
-        road_load=campus_load(snapshot),
+        road_load=sum(zone_load[code] * size for code, size in sizes.items()) / total,
         lots=lots,
         lot_load=lot_loads(zone_load, dict(sizes), lots),
     )
@@ -206,4 +215,72 @@ def _explain(problem: SearchProblem, result: SearchResult) -> Explanation:
         f"{load}%-ით არის დატვირთული. {how.ka}",
         en=f"Chose {spot.code}: {meters} m from the entrance, zone {spot.zone} "
         f"is {load}% full. {how.en}",
+    )
+
+
+# --- one spot for one period, for the lecture suggestions and the assistant ---
+
+
+@dataclass(frozen=True)
+class SpotChoice:
+    spot_id: int
+    spot_code: str
+    zone_code: str
+    spot_type: SpotType
+    #: Driving from the entrance, and walking to the main building.
+    distance_m: float
+    walk_m: float
+    explanation: Explanation
+
+
+def main_entrance(session: Session) -> str:
+    code = session.scalar(
+        select(GraphNode.code)
+        .where(GraphNode.type == GraphNodeType.ENTRANCE)
+        .order_by(GraphNode.id)
+        .limit(1)
+    )
+    if code is None:
+        raise AppError(404, ErrorKey.ENTRANCE_NOT_FOUND)
+    return code
+
+
+def best_spot(
+    session: Session,
+    source: DataSource,
+    types: Collection[SpotType],
+    start: datetime,
+    end: datetime,
+    *,
+    congestion_weight: float,
+    walking_weight: float,
+    zone: str | None = None,
+    zone_load: dict[str, float] | None = None,
+    observed_at: datetime | None = None,
+) -> SpotChoice:
+    """The spot that A* finds from the main entrance for [start, end).
+    ``errors.no_matching_spot`` (404) if none is free."""
+    problem = build_problem(
+        session,
+        source,
+        types,
+        main_entrance(session),
+        zone,
+        start,
+        end - start,
+        zone_load=zone_load,
+        observed_at=observed_at,
+    )
+    (found,) = recommend(problem, [Algorithm.ASTAR], congestion_weight, walking_weight)
+    node = problem.graph.nodes[found.result.path[-1]]
+    spot_type = session.scalar(select(Spot.type).where(Spot.id == node.spot_id))
+    assert spot_type is not None and node.spot_id is not None and node.zone is not None
+    return SpotChoice(
+        spot_id=node.spot_id,
+        spot_code=node.code,
+        zone_code=node.zone,
+        spot_type=spot_type,
+        distance_m=found.result.distance_m,
+        walk_m=node.walk_m,
+        explanation=found.explanation,
     )

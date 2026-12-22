@@ -11,7 +11,7 @@ from app.core.clock import TBILISI
 from app.core.config import Settings, get_settings
 from app.core.errors import ErrorKey
 from app.core.security import ACCESS_AUDIENCE, create_qr_token
-from app.models import Event, EventType
+from app.models import Event, EventType, NotificationType
 from app.services.jobs import JobReport, run_due_jobs
 from tests.conftest import auth
 
@@ -448,9 +448,10 @@ def test_every_message_key_is_translated(language):
     locale = root / "frontend" / "src" / "locales" / f"{language}.json"
     texts = json.loads(locale.read_text(encoding="utf-8"))
     source = (root / "backend" / "app" / "api" / "notifications.py").read_text(encoding="utf-8")
-    action_keys = re.findall(r'"(notifications\.actions\.\w+)"', source)
+    action_keys = set(re.findall(r'"(notifications\.actions\.\w+)"', source))
     assert len(action_keys) == 2
-    for key in [*ErrorKey, "notifications.check_in_reminder", *action_keys]:
+    messages = [f"notifications.{kind.value}" for kind in NotificationType]
+    for key in [*ErrorKey, *messages, *action_keys]:
         text = texts
         for part in key.split("."):
             text = text[part]

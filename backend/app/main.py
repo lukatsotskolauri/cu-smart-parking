@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
     adversarial,
+    agent,
     auth,
     bookings,
     campus,
@@ -22,6 +23,7 @@ from app.api import (
     notifications,
     predict,
     rules,
+    schedule,
     search,
     spots,
     stats,
@@ -79,6 +81,8 @@ def create_app(*, run_jobs: bool = True) -> FastAPI:
         ml,
         nlp,
         vision,
+        schedule,
+        agent,
         tariffs,
         stats,
     ):

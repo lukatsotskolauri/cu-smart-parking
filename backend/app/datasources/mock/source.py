@@ -1,5 +1,6 @@
 from collections.abc import Collection
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from functools import lru_cache
 
 from sqlalchemy import ColumnElement, String, and_, case, cast, exists, func, or_, select, true
 from sqlalchemy.orm import Session, sessionmaker
@@ -11,16 +12,20 @@ from app.datasources.base import (
     OccupancySnapshot,
     SpotState,
     SpotStatus,
+    TimetableLecture,
     leaving_time,
 )
 from app.datasources.mock.config import DEFAULT_CONFIG
+from app.datasources.mock.generator import Row, build_timetables, other_timetable
 from app.models import (
     LIVE_STATUSES,
     Booking,
     BookingStatus,
     Event,
     EventType,
+    Lecture,
     Spot,
+    User,
     Zone,
 )
 
@@ -156,6 +161,50 @@ class MockDataSource(DataSource):
                 for spot_id, code, zone_code, spot_type, value, when, meta in rows
             ),
         )
+
+    # --- the university timetable: the seeded schedules, cancellations in the database ---
+
+    def get_timetable(self, user_id: int) -> list[TimetableLecture]:
+        """The schedule the seed generated for this user. Seeded users are recognized by their
+        e-mail, so that the schedule fits the person after a new seed as well."""
+        with self._session_factory() as session:
+            email = session.scalar(select(User.email).where(User.id == user_id))
+        rows = _seeded_by_email().get(email or "") or other_timetable(DEFAULT_CONFIG, user_id)
+        return sorted(
+            (
+                TimetableLecture(r["weekday"], r["start_time"], r["end_time"], r["title"])
+                for r in rows
+            ),
+            key=lambda lecture: (lecture.weekday, lecture.start_time),
+        )
+
+    def get_cancellations(
+        self, lecture_ids: Collection[int], first: date, last: date
+    ) -> dict[int, set[date]]:
+        query = select(Lecture.id, Lecture.cancelled_dates).where(Lecture.id.in_(lecture_ids))
+        with self._session_factory() as session:
+            rows = session.execute(query).all()
+        found = {
+            lecture_id: {day for day in days or () if first <= day <= last}
+            for lecture_id, days in rows
+        }
+        return {lecture_id: days for lecture_id, days in found.items() if days}
+
+    def set_cancelled(self, lecture_id: int, day: date, cancelled: bool) -> bool:
+        with self._session_factory() as session:
+            lecture = session.get(Lecture, lecture_id, with_for_update=True)
+            if lecture is None:
+                return False
+            days = set(lecture.cancelled_dates or ())
+            days = days | {day} if cancelled else days - {day}
+            lecture.cancelled_dates = sorted(days)
+            session.commit()
+        return True
+
+
+@lru_cache(maxsize=1)
+def _seeded_by_email() -> dict[str, list[Row]]:
+    return build_timetables(DEFAULT_CONFIG)
 
 
 def _released_after(at: datetime) -> ColumnElement[bool]:

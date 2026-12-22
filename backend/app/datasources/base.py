@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from typing import Any
 
@@ -38,6 +38,17 @@ class SpotState:
     status: SpotStatus
     #: Only while ``status`` is LEAVING_SOON.
     leaving_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class TimetableLecture:
+    """A weekly lecture of the university timetable."""
+
+    #: 0 = Monday ... 6 = Sunday.
+    weekday: int
+    start_time: time
+    end_time: time
+    title: str
 
 
 @dataclass(frozen=True)
@@ -93,3 +104,21 @@ class DataSource(ABC):
     @abstractmethod
     def get_current_occupancy(self, at: datetime) -> OccupancySnapshot:
         """State of every active spot at ``at`` (timezone-aware), usually ``clock.now()``."""
+
+    # --- the university timetable ---
+
+    def get_timetable(self, user_id: int) -> list[TimetableLecture]:
+        """The weekly lectures the university has for this user; empty without a timetable."""
+        return []
+
+    def get_cancellations(
+        self, lecture_ids: Collection[int], first: date, last: date
+    ) -> dict[int, set[date]]:
+        """Lecture id -> its cancelled days in [first, last]. A real adapter matches the
+        driver's lectures with its courses; without a timetable nothing is cancelled."""
+        return {}
+
+    def set_cancelled(self, lecture_id: int, day: date, cancelled: bool) -> bool:
+        """Cancel a lecture on one day, or take that back: only for demos. False if the
+        lecture does not exist or the source cannot do it."""
+        return False
