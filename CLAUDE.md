@@ -23,8 +23,8 @@ The course requires all of them. Every AI feature belongs to **exactly one** are
 | Knowledge | `knowledge` | knowledge representation, knowledge base: facts and rules, forward chaining, model checking | `knowledge` (`logic`: old names) |
 | Uncertainty | `uncertainty` | Bayes, HMM | `probability` |
 | Optimization | `optimization` | CSP, zone balancing | `csp` |
-| Machine Learning | `machine_learning` | regression, clustering | `ml` (not built yet) |
-| Neural Networks | `neural_networks` | CNN, RNN/LSTM | `vision` (not built yet) |
+| Machine Learning | `machine_learning` | regression, clustering | `ml` |
+| Neural Networks | `neural_networks` | CNN, RNN/LSTM | `neural` (LSTM), `vision` (CNN, not built yet) |
 | NLP | `nlp` | Georgian and English | `nlp` (not built yet) |
 
 The parking assistant as an agent (perceive → decide → act) connects the areas; it is not an area itself.
@@ -101,6 +101,13 @@ within that time.
   `PUNCTUALITY_TOLERANCE_MINUTES`). The mock data contains the future of the demo clock, so predictions read the past
   only through `SpotHistory.as_of(now)`. After changing a model, run `make evaluate`: it compares the Brier score and
   the calibration error with the models of Step 7 (`VARIANTS` in `scripts/evaluate_predictions.py`).
+- **Machine learning** (`ai/ml`: regression, K-means; `ai/neural`: the LSTM, area Neural Networks): pure
+  scikit-learn and PyTorch on plain data; `services/ml_data.py` reads the history (hidden after `known_until`, like
+  `as_of`). `make train` learns from everything but the last two weeks, which test every model on the same cases
+  next to two baselines (always the average, nothing changes); metrics go into `metadata.json`. Without model files
+  the endpoints answer `errors.models_not_trained` (503). Revenue comes from the stored `final_cost`, never a new
+  price. Clusters are stored in `users.driver_cluster`; their names come from the most telling feature of the
+  center. User ids stay in `clusters.joblib`, never in an API answer.
 - **No algorithm showcase page:** AI results appear inside the driver's flow (map, search, booking), each with its
   `AiExplanation`. The endpoints that only explain an algorithm stay in the API.
 
@@ -128,7 +135,8 @@ backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (manag
     mock/           config.py (all generator parameters), campus.py (traced geometry), generator.py,
                     seed.py, source.py
   scripts/          small command-line reports
-  app/ai/           search, knowledge, logic, csp, adversarial, probability, ml, nlp, vision
+  app/ai/           search, knowledge, logic, csp, adversarial, probability, ml, neural, nlp, vision
+  models/           trained models of `make train` (not in git)
   alembic/          migrations (0001 enables btree_gist, 0002 creates the tables, 0003 adds
                     deadlines and notifications, 0004 adds the read state, 0005 adds VIP spots
                     and members, 0006 adds tariffs, payments, punctuality and costs, 0007 adds lots,
@@ -143,4 +151,6 @@ docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT 
 - `make seed`: **replaces all data** in the DB with the synthetic data set, tariffs included. The history covers
   2026-09-20 to 2026-12-19. In dev mode the virtual clock starts at 09:45 on the last workday in it
 - `make evaluate`: tests the predictions on the last two weeks of the seeded history (held out)
+- `make train`: trains the regression, the LSTM and the driver clusters (about 30 s on a laptop), prints their
+  metrics and writes them to `backend/models`; run it again after `make seed`
 - `make occupancy`: prints the occupancy of one weekday, overall and per zone

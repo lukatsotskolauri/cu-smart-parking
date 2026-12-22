@@ -1,5 +1,54 @@
 # Changelog
 
+## [Step 8] Machine learning: regression, driver clusters and an LSTM (2026-12-22)
+
+After pulling: `make install` (new: scikit-learn, PyTorch for the CPU), then `make train`. Run `make train` again after
+every `make seed`. Without trained models the Forecast page and the endpoints say "The models are not trained yet".
+
+### Added
+- **Regression** (`ai/ml/regression.py`, Machine Learning): occupancy and tariff revenue of every section and hour,
+  from the weekday, the hour, the lectures starting and ending in that hour, and the holiday flag. Linear regression
+  first, then gradient boosting (scikit-learn `HistGradientBoostingRegressor`). Revenue is the stored `final_cost` of
+  the bookings that ended in that hour (check-out, no-show or cancellation); no price is computed again.
+- **Driver clusters** (`ai/ml/clustering.py`, Machine Learning): K-means on arrival time, length of stay, days per
+  week, no-show rate, share of VIP spots and minutes late on arrival, standardized. k from 2 to 8 is chosen by the
+  silhouette score; the inertia of every k is kept for the elbow. Each cluster is named in ka/en after its most
+  telling feature ("Morning regulars", "Occasional", "VIP drivers", …) and described with its center. Stored in
+  `users.driver_cluster`.
+- **LSTM** (`ai/neural/lstm.py`, Neural Networks, a new package): the next 6 hours of a section's occupancy from the
+  previous 48 hours and the known calendar of the hours ahead. One LSTM layer of 32 units, 10 886 weights, Adam with
+  early stopping on the latest training weeks; about 20 seconds on a laptop CPU.
+- **`make train`** trains everything, prints the metrics and writes `backend/models` (`metadata.json` with the date,
+  the test weeks and every metric; `regression.joblib`, `clusters.joblib`, `lstm.pt`). It takes about 30 seconds.
+- **Endpoints:** `GET /api/forecast/zones?hours=6&model=linear|boosting|lstm&target=occupancy|revenue` (12 past
+  hours with the actual values and the next hours; the LSTM also shows its forecast from 6 hours ago), `GET
+  /api/ml/metrics`, `GET /api/ml/clusters` (the points without user ids; the logged-in driver sees their own point and
+  cluster). Missing or broken model files give `errors.models_not_trained` (503), never a crash. Every answer has an
+  explanation; the forecast names its area.
+- **Forecast page:** a chart per section (forecast and actual values, crosshair and tooltip, a table view), toggles
+  for the model and for occupancy or revenue; the metrics table with its area badges; the scatter plot of drivers
+  colored and shaped by cluster, the cluster cards, "your cluster", and why k was chosen. Both themes, both languages,
+  phone to laptop. Chart colors are new theme tokens `--series-1..3`, checked for colorblind readers in both themes.
+
+### Good to know
+- Test on the last two weeks (2026-12-06 to 2026-12-19), which the models had not seen. Mean absolute error:
+
+  | Model | Occupancy, every hour | Occupancy 1–6 h ahead | same, 08–20 | Revenue per hour |
+  |---|---|---|---|---|
+  | Linear regression | 4.4 pts | 4.4 pts | 7.7 pts | 3.82 ₾ |
+  | Gradient boosting | **2.1 pts** | **2.2 pts** | **4.1 pts** | **2.18 ₾** |
+  | LSTM | – | 2.3 pts | 4.4 pts | – |
+  | Nothing changes (baseline) | – | 16.2 pts | 30.3 pts | – |
+  | Always the average (baseline) | 19.6 pts | – | – | 5.86 ₾ |
+
+- **The LSTM does not beat gradient boosting here, and that is honest:** the seeded parking follows the timetable
+  almost exactly, so the calendar alone predicts it, and the last 48 hours add little. Its error hardly grows from 1 to
+  6 hours ahead, which shows that it learned the calendar too. With real sensors, where today can differ from the
+  timetable (an event, rain, a closed road), the recent hours should matter more.
+- Clusters on the seed: k = 3 for 106 drivers (silhouette 0.25): Morning regulars 69, Occasional 32, VIP drivers 5.
+  The seeded drivers have no afternoon habit and no punctuality habit, so no such clusters appear; the names would.
+- `ai/vision` stays for the CNN of the cameras; the LSTM has its own package because each package has one AI area.
+
 ## [Step 7.1] Probability with spot types and punctuality; no Algorithms page (2026-12-22)
 
 Nothing to run after pulling: the models are trained on the seeded history when the server starts (`make seed`
