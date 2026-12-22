@@ -39,11 +39,12 @@ def peak_hours(settings: Settings) -> str:
     return f"{settings.peak_start:%H:%M}–{settings.peak_end:%H:%M}"
 
 
-def bookable_types(user: User | None) -> frozenset[SpotType]:
-    """Without a login we assume a student, the role with the fewest rights."""
+def bookable_types(user: User | None, prepaid: bool = False) -> frozenset[SpotType]:
+    """Without a login we assume a student, the role with the fewest rights. With ``prepaid``:
+    what the driver may book when paying in advance (VIP spots, rule ``vip_spots``)."""
     if user is None:
-        return allowed_spot_types(UserRole.STUDENT)
-    return allowed_spot_types(user.role, user.is_vip_member)
+        return allowed_spot_types(UserRole.STUDENT, prepaid=prepaid)
+    return allowed_spot_types(user.role, user.is_vip_member, prepaid)
 
 
 def booking_facts(

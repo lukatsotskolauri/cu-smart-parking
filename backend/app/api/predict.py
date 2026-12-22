@@ -21,7 +21,7 @@ from app.core.errors import AppError, ErrorKey, error_responses
 from app.core.explanation import Explanation
 from app.core.security import OptionalUser
 from app.datasources import DataSource, SpotStatus, get_data_source
-from app.models import Spot, Zone
+from app.models import Spot, SpotType, Zone
 from app.services.predictions import (
     MAX_AHEAD,
     Predictor,
@@ -40,6 +40,8 @@ PredictorDep = Annotated[Predictor, Depends(get_predictor)]
 
 #: Same values as ``app.ai.probability.history.PHASES``.
 LecturePhase = Literal["just_ended", "0-15", "15-30", "30-60", "60+", "none"]
+#: Same values as ``app.ai.probability.free_soon.ARRIVALS``.
+ArrivalVerdict = Literal["early", "on_time", "late", "no_booking"]
 
 
 class ConditionsOut(BaseModel):
@@ -48,6 +50,8 @@ class ConditionsOut(BaseModel):
     lecture: LecturePhase = Field(description="Minutes until the next lecture ends")
     leaving_soon: bool
     zone: str
+    spot_type: SpotType
+    arrival: ArrivalVerdict = Field(description="The parked car against its booked start")
 
 
 class EvidenceOut(BaseModel):
@@ -92,14 +96,17 @@ def free_soon(
     hour: Annotated[int | None, Query(ge=0, le=23)] = None,
     lecture: LecturePhase | None = None,
     leaving_soon: bool = False,
+    spot_type: SpotType = SpotType.REGULAR,
+    arrival: ArrivalVerdict = "on_time",
 ) -> FreeSoonOut:
-    """Naive Bayes. Conditions that are left out are those of this moment."""
+    """Naive Bayes. Conditions that are left out are those of this moment; the type of the spot
+    and the arrival of the car are those of the most common case."""
     if session.scalar(select(Zone.id).where(Zone.code == zone)) is None:
         raise AppError(404, ErrorKey.ZONE_NOT_FOUND)
     session.commit()  # training may take a while
     now, minutes = clock.now(), int(horizon)
     trained_until, models = predictor.models(now)
-    current = conditions_at(now, models.timetable, zone, leaving_soon)
+    current = conditions_at(now, models.timetable, zone, leaving_soon, spot_type.value, arrival)
     chosen = {"weekday": weekday, "hour": hour, "lecture": lecture}
     chosen = {name: value for name, value in chosen.items() if value is not None}
     conditions = asdict(current) | chosen
@@ -109,15 +116,23 @@ def free_soon(
     zone_now = None
     if not chosen:
         spots = [s for s in source.get_current_occupancy(now).spots if s.zone_code == zone]
-        leaving = sum(s.status == SpotStatus.LEAVING_SOON for s in spots)
-        parked = sum(s.status == SpotStatus.OCCUPIED for s in spots)
-        p_leaving = model.probability(conditions | {"leaving_soon": True})
-        p_parked = model.probability(conditions | {"leaving_soon": False})
+        taken = [s for s in spots if s.status in (SpotStatus.OCCUPIED, SpotStatus.LEAVING_SOON)]
+        # Every car with the type of its own spot.
+        chances = [
+            model.probability(
+                conditions
+                | {"leaving_soon": s.status == SpotStatus.LEAVING_SOON, "spot_type": s.type.value}
+            )
+            for s in taken
+        ]
+        stays = 1.0
+        for p in chances:
+            stays *= 1 - p
         zone_now = ZoneNow(
-            cars=parked + leaving,
-            leaving_soon=leaving,
-            expected_free=parked * p_parked + leaving * p_leaving,
-            any_free=1 - (1 - p_parked) ** parked * (1 - p_leaving) ** leaving,
+            cars=len(taken),
+            leaving_soon=sum(s.status == SpotStatus.LEAVING_SOON for s in taken),
+            expected_free=sum(chances),
+            any_free=1 - stays,
         )
 
     yes, total = model.totals[True], model.totals.total()
@@ -175,6 +190,7 @@ def chance(
         raise AppError(422, ErrorKey.VALIDATION, fields="at")
     spot_type = _get_spot(session, spot_id).type
     user_id, allowed_types = user.id if user else None, bookable_types(user)
+    prepaid_types = bookable_types(user, prepaid=True)
     session.commit()  # training may take a while
     _, models = predictor.models(now)
     (history,) = spot_histories(session, now.date(), [spot_id])
@@ -187,6 +203,7 @@ def chance(
         user_id=user_id,
         spot_type=spot_type,
         allowed_types=allowed_types,
+        prepaid_types=prepaid_types,
     )
     return ChanceOut(
         spot_id=spot_id,

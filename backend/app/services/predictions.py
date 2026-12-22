@@ -14,9 +14,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.probability.chance import Chance, SpotModels, chance_free, train
+from app.ai.probability.free_soon import arrival_of
 from app.ai.probability.history import SpotHistory, days_between
 from app.ai.probability.spot_hmm import FREE, STATES, day_steps, observe, true_state
 from app.core.clock import TBILISI, get_clock
+from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.explanation import Explanation
 from app.models import SpotType, Zone
@@ -35,14 +37,16 @@ def midnight(day: date) -> datetime:
     return datetime.combine(day, time(), TBILISI)
 
 
-def train_until(session: Session, until: date) -> SpotModels:
-    """Learn from the days before ``until``."""
+def train_until(session: Session, until: date, **options) -> SpotModels:
+    """Learn from the days before ``until``. ``options`` go to ``train``, to compare variants."""
     start = until - timedelta(days=TRAINING_DAYS)
     histories = load_history(session, midnight(start), midnight(until))
     timetable = load_timetable(session)
     zones = session.scalars(select(Zone.code).order_by(Zone.code)).all()
     session.commit()  # training takes seconds and needs no database
-    return train(histories, timetable, zones, days_between(start, until), TBILISI)
+    tolerance = get_settings().punctuality_tolerance_minutes
+    days = days_between(start, until)
+    return train(histories, timetable, zones, days, TBILISI, tolerance=tolerance, **options)
 
 
 class Predictor:
@@ -106,18 +110,46 @@ def spot_chance(
     user_id: int | None,
     spot_type: SpotType,
     allowed_types: Collection[SpotType],
+    prepaid_types: Collection[SpotType] = (),
 ) -> SpotChance:
-    if spot_type not in allowed_types:
+    """``prepaid_types``: what the driver may book only when paying in advance."""
+    if spot_type not in allowed_types and spot_type not in prepaid_types:
         reason = Explanation(
             ka="ამ ტიპის ადგილს თქვენ ვერ გამოიყენებთ.",
             en="You may not use this type of spot.",
         )
         return SpotChance(at, 0.0, reason)
     found = chance_free(models, history, now, at, grace=grace, user_id=user_id)
-    return SpotChance(at, found.probability, _explain(found, history.as_of(now), now, at))
+    explanation = _explain(found, history.as_of(now), now, at, models.tolerance)
+    if spot_type not in allowed_types:
+        explanation = Explanation(
+            ka=explanation.ka + " ეს VIP ადგილია: თქვენ მას მხოლოდ წინასწარ გადახდილი ჯავშნით "
+            "გამოიყენებთ.",
+            en=explanation.en + " This is a VIP spot: you can use it only with a booking paid "
+            "in advance.",
+        )
+    return SpotChance(at, found.probability, explanation)
 
 
-def _explain(chance: Chance, history: SpotHistory, now: datetime, at: datetime) -> Explanation:
+#: How a parked car arrived, as in ``app.ai.probability.free_soon.ARRIVALS``.
+ARRIVAL_WORDS = {
+    "early": ("ჯავშნის დაწყებამდე ადრე მოვიდა", "arrived early for its booking"),
+    "on_time": ("დროულად მოვიდა", "arrived on time"),
+    "late": ("დაგვიანებით მოვიდა", "arrived late"),
+}
+#: "at times like this a ... spot is taken"
+TYPE_WORDS = {
+    "regular": ("ჩვეულებრივ ადგილს", "a regular spot"),
+    "vip": ("VIP ადგილს", "a VIP spot"),
+    "disabled": ("შშმ პირების ადგილს", "a spot for disabled drivers"),
+    "staff": ("თანამშრომლების ადგილს", "a staff spot"),
+    "ev": ("ელექტრომობილის ადგილს", "an EV spot"),
+}
+
+
+def _explain(
+    chance: Chance, history: SpotHistory, now: datetime, at: datetime, tolerance: int
+) -> Explanation:
     ka, en = [], []
 
     def percent(share: float) -> int:
@@ -134,6 +166,10 @@ def _explain(chance: Chance, history: SpotHistory, now: datetime, at: datetime) 
             when = visit.booking_end.astimezone(TBILISI)
             ka.append(f"აქ მდგომი მანქანის ჯავშანი {when:%H:%M}-ზე მთავრდება")
             en.append(f"The booking of the parked car ends at {when:%H:%M}")
+            arrival = ARRIVAL_WORDS.get(arrival_of(visit, tolerance))
+            if arrival:
+                ka[-1] += f" (მანქანა {arrival[0]})"
+                en[-1] += f" (it {arrival[1]})"
         else:
             ka.append("აქ მანქანა დგას ჯავშნის გარეშე")
             en.append("A car without a booking is parked here")
@@ -147,8 +183,11 @@ def _explain(chance: Chance, history: SpotHistory, now: datetime, at: datetime) 
         )
     if chance.not_taken is not None:
         p = percent(1 - chance.not_taken)
-        ka.append(f"ადგილი ახლა თავისუფალია; მსგავს დროს მისი დაკავების ალბათობა {p}%-ია.")
-        en.append(f"The spot is free now; at times like this it is taken with a chance of {p}%.")
+        ka_type, en_type = TYPE_WORDS.get(history.spot_type, TYPE_WORDS["regular"])
+        ka.append(f"ადგილი ახლა თავისუფალია; მსგავს დროს {ka_type} {p}% ალბათობით იკავებენ.")
+        en.append(
+            f"The spot is free now; at times like this {en_type} is taken with a chance of {p}%."
+        )
     if not ka:
         ka.append("ადგილი თქვენთვისაა დაჯავშნილი.")
         en.append("The spot is booked for you.")

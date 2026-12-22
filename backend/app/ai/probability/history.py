@@ -24,6 +24,8 @@ class Visit:
     leaving_at: datetime | None = None
     #: Planned end, if the car came with a booking.
     booking_end: datetime | None = None
+    #: Planned start of that booking: how punctual the driver was on arrival.
+    booking_start: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,8 @@ class SpotHistory:
     #: Both in chronological order.
     visits: tuple[Visit, ...] = ()
     reservations: tuple[Reservation, ...] = ()
+    #: ``regular``, ``vip``, ``disabled``, ``staff`` or ``ev``: who may park here.
+    spot_type: str = "regular"
 
     def as_of(self, now: datetime) -> "SpotHistory":
         def visible(moment: datetime | None) -> datetime | None:
@@ -79,11 +83,10 @@ class SpotHistory:
         for day in days:
             yield (
                 day,
-                SpotHistory(
-                    self.spot_id,
-                    self.zone,
-                    tuple(visits.get(day, ())),
-                    tuple(reservations.get(day, ())),
+                replace(
+                    self,
+                    visits=tuple(visits.get(day, ())),
+                    reservations=tuple(reservations.get(day, ())),
                 ),
             )
 

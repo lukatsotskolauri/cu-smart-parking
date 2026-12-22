@@ -146,13 +146,15 @@ def _join(texts: list[Explanation]) -> Explanation:
 
 
 @cache
-def allowed_spot_types(role: UserRole, is_vip_member: bool = False) -> frozenset[SpotType]:
-    """What the rules about spot types leave open without paying in advance. EV spots are open to
-    everyone for now, because we do not know which users drive an electric car."""
+def allowed_spot_types(
+    role: UserRole, is_vip_member: bool = False, prepaid: bool = False
+) -> frozenset[SpotType]:
+    """What the rules about spot types leave open, without paying in advance or with it. EV spots
+    are open to everyone for now, because we do not know which users drive an electric car."""
 
     def is_open(spot_type: SpotType) -> bool:
         # Without facts about bookings and the time, only the rules about types can apply.
-        facts = permit_facts(role, spot_type, is_vip_member)
+        facts = permit_facts(role, spot_type, is_vip_member, prepaid)
         rules = knowledge_base().ground(Situation(topic="booking", facts=facts))
         return forward_chain(facts, rules).is_true(CAN_BOOK)
 

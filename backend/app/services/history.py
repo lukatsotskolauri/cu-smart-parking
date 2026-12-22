@@ -21,10 +21,12 @@ def load_history(
 ) -> list[SpotHistory]:
     """Everything between two midnights. The end may be in the future of the demo clock, so call
     ``as_of`` before using it for a prediction."""
-    zone_of = {
-        spot_id: code
-        for spot_id, code in session.execute(
-            select(Spot.id, Zone.code).join(Zone, Zone.id == Spot.zone_id).order_by(Spot.id)
+    spots = {
+        spot_id: (code, spot_type.value)
+        for spot_id, code, spot_type in session.execute(
+            select(Spot.id, Zone.code, Spot.type)
+            .join(Zone, Zone.id == Spot.zone_id)
+            .order_by(Spot.id)
         )
         if spot_ids is None or spot_id in spot_ids
     }
@@ -48,13 +50,13 @@ def load_history(
 
     visits: dict[int, list[Visit]] = defaultdict(list)
     released: dict[int, datetime] = {}
-    booking_ends: dict[int, datetime] = {}
+    booking_periods: dict[int, tuple[datetime, datetime]] = {}
     rows = [
         (*row[:3], *(t.astimezone(TBILISI) for t in row[3:6]), *row[6:])
         for row in session.execute(bookings)
     ]
-    for booking_id, *_, booking_end, _, _ in rows:
-        booking_ends[booking_id] = booking_end
+    for booking_id, *_, booking_start, booking_end, _, _ in rows:
+        booking_periods[booking_id] = booking_start, booking_end
     for spot_id, kind, when, meta in session.execute(events.order_by(Event.timestamp, Event.id)):
         when = when.astimezone(TBILISI)
         booking_id = meta.get("booking_id")
@@ -63,7 +65,8 @@ def load_history(
         if kind in (EventType.CANCEL, EventType.NO_SHOW):
             released[booking_id] = when
         elif kind == EventType.ENTER:
-            parked.append(Visit(enter=when, booking_end=booking_ends.get(booking_id)))
+            begins, ends = booking_periods.get(booking_id, (None, None))
+            parked.append(Visit(enter=when, booking_end=ends, booking_start=begins))
         elif kind == EventType.EXIT and is_there:
             parked[-1] = _change(parked[-1], exit=when)
         elif kind == EventType.LEAVING_SOON and is_there:
@@ -90,8 +93,9 @@ def load_history(
             zone,
             tuple(visits[spot_id]),
             tuple(sorted(reservations[spot_id], key=lambda r: r.start)),
+            spot_type=spot_type,
         )
-        for spot_id, zone in zone_of.items()
+        for spot_id, (zone, spot_type) in spots.items()
     ]
 
 

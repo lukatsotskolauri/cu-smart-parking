@@ -4,11 +4,12 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from app.ai.probability.free_soon import ARRIVALS
 from app.ai.probability.history import PHASES
 from app.ai.probability.spot_hmm import STATES, SYMBOLS
-from app.api.predict import LecturePhase
+from app.api.predict import ArrivalVerdict, LecturePhase
 from app.core.clock import TBILISI
-from app.models import EventType
+from app.models import EventType, Spot, SpotType
 from app.services.history import load_history
 from tests.conftest import auth
 from tests.test_bookings_api import (
@@ -127,6 +128,23 @@ def test_chance_respects_the_type_of_the_spot(api):
     assert chance(api, spot=3, user=101).json()["probability"] > 0
 
 
+def test_vip_spots_have_a_chance_with_prepayment(api, db):
+    db.get(Spot, 5).type = SpotType.VIP
+    db.commit()
+    student = chance(api, spot=5).json()
+    assert student["probability"] > 0
+    assert "paid in advance" in student["explanation"]["en"]
+    assert "წინასწარ" in student["explanation"]["ka"]
+    staff = chance(api, spot=5, user=101).json()
+    assert "paid in advance" not in staff["explanation"]["en"]
+    assert "a VIP spot is taken" in staff["explanation"]["en"]
+
+
+def test_the_arrival_of_the_parked_car_is_explained(api, parked):
+    taken = chance(api, spot=1).json()["explanation"]
+    assert "(it arrived on time)" in taken["en"] and "დროულად" in taken["ka"]
+
+
 def test_chance_rejects_bad_requests(api):
     assert_error(chance(api, spot=99), 404, "errors.spot_not_found")
     assert_error(chance(api, hours=-1), 422, "errors.start_in_past")
@@ -140,25 +158,35 @@ def test_free_soon(api, parked):
     answer = api.get("/api/predict/free-soon", params={"zone": "A", "horizon": 30}).json()
     assert answer["horizon"] == 30
     assert answer["conditions"] == {
-        "weekday": 2, "hour": 9, "lecture": "none", "leaving_soon": False, "zone": "A"
+        "weekday": 2, "hour": 9, "lecture": "none", "leaving_soon": False, "zone": "A",
+        "spot_type": "regular", "arrival": "on_time",
     }  # fmt: skip
     assert 0 <= answer["probability"] <= 1
     assert [e["feature"] for e in answer["evidence"]] == [
-        "weekday", "hour", "lecture", "leaving_soon", "zone"
+        "weekday", "hour", "lecture", "leaving_soon", "arrival", "zone", "spot_type"
     ]  # fmt: skip
     assert answer["zone_now"]["cars"] == 1
     assert answer["trained_until"] == "2026-10-07"
 
 
 def test_free_soon_with_chosen_conditions(api):
-    params = {"zone": "A", "weekday": 0, "hour": 13, "lecture": "0-15", "leaving_soon": True}
+    params = {"zone": "A", "weekday": 0, "hour": 13, "lecture": "0-15", "leaving_soon": True,
+              "spot_type": "vip", "arrival": "late"}  # fmt: skip
     answer = api.get("/api/predict/free-soon", params=params).json()
     assert answer["conditions"] == params
     assert answer["horizon"] == 15 and answer["zone_now"] is None
 
 
 @pytest.mark.parametrize(
-    "params", [{"horizon": 20}, {"weekday": 7}, {"hour": 24}, {"lecture": "soon"}]
+    "params",
+    [
+        {"horizon": 20},
+        {"weekday": 7},
+        {"hour": 24},
+        {"lecture": "soon"},
+        {"spot_type": "gold"},
+        {"arrival": "never"},
+    ],
 )
 def test_free_soon_rejects_unknown_conditions(api, params):
     response = api.get("/api/predict/free-soon", params={"zone": "A", **params})
@@ -172,6 +200,18 @@ def test_free_soon_in_an_unknown_zone(api):
 
 def test_api_and_model_know_the_same_lecture_phases():
     assert set(LecturePhase.__args__) == set(PHASES)
+    assert set(ArrivalVerdict.__args__) == set(ARRIVALS)
+
+
+def test_history_knows_spot_types_and_booked_starts(api, db, clock, parked):
+    nine = datetime.fromisoformat(at(0))
+    histories = {
+        h.spot_id: h
+        for h in load_history(db, nine - timedelta(hours=9), nine + timedelta(hours=15))
+    }
+    assert histories[2].spot_type == "disabled" and histories[1].spot_type == "regular"
+    (visit,) = histories[1].visits
+    assert visit.booking_start == datetime.fromisoformat(at(0))
 
 
 # --- HMM ---

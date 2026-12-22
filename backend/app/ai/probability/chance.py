@@ -15,10 +15,12 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from app.ai.probability.free_soon import (
+    DEFAULT_TOLERANCE,
     FREED_FEATURES,
     HORIZONS,
     TAKEN_FEATURES,
     SoonModel,
+    arrival_of,
     conditions_at,
     freed_samples,
     taken_samples,
@@ -28,9 +30,9 @@ from app.ai.probability.hmm import HiddenMarkovModel
 from app.ai.probability.spot_hmm import FREE, STATES, observe, steps_until, train_hmm
 
 MINUTE = timedelta(minutes=1)
-#: Enough for stable matrices: 250 spots with 144 steps per day.
-HMM_WORKDAYS = 10
-HMM_EVERY_NTH_SPOT = 2
+#: Enough for stable matrices: 82 spots with 144 steps per day. One HMM for all spot types: one
+#: per type was not better on the held-out weeks.
+HMM_WORKDAYS = 20
 
 
 class Delays:
@@ -63,6 +65,8 @@ class SpotModels:
     after_booking_end: Delays
     after_announced_time: Delays
     no_show_rate: float
+    #: ``PUNCTUALITY_TOLERANCE_MINUTES``: when an arrival counts as on time.
+    tolerance: int = DEFAULT_TOLERANCE
 
 
 @dataclass(frozen=True)
@@ -80,10 +84,14 @@ def train(
     zones: Sequence[str],
     days: Sequence[date],
     tz,
+    *,
+    tolerance: int = DEFAULT_TOLERANCE,
+    freed_features: Sequence[str] = FREED_FEATURES,
+    taken_features: Sequence[str] = TAKEN_FEATURES,
 ) -> SpotModels:
-    """Learn from these days only."""
-    freed, taken = SoonModel(zones, FREED_FEATURES), SoonModel(zones, TAKEN_FEATURES)
-    freed_counts = freed_samples(histories, days, timetable, tz)
+    """Learn from these days only. The features can be chosen to compare with Step 7."""
+    freed, taken = SoonModel(zones, freed_features), SoonModel(zones, taken_features)
+    freed_counts = freed_samples(histories, days, timetable, tz, tolerance)
     taken_counts = taken_samples(histories, days, timetable, tz)
     for horizon in HORIZONS:
         freed.learn(horizon, freed_counts[horizon])
@@ -95,12 +103,12 @@ def train(
         r for h in histories for r in h.reservations if r.closed_at and r.start.date() in wanted
     ]
     no_shows = sum(r.was_no_show for r in bookings)
-    workdays = [day for day in days if not timetable.is_day_off(day)]
+    workdays = [day for day in days if not timetable.is_day_off(day)][-HMM_WORKDAYS:]
     return SpotModels(
         timetable=timetable,
         freed=freed,
         taken=taken,
-        hmm=train_hmm(histories[::HMM_EVERY_NTH_SPOT], workdays[-HMM_WORKDAYS:], tz),
+        hmm=train_hmm(histories, workdays, tz),
         after_booking_end=Delays(
             [(v.exit - v.booking_end) / MINUTE for v in visits if v.booking_end]
         ),
@@ -108,6 +116,7 @@ def train(
             [(v.exit - v.leaving_at) / MINUTE for v in visits if v.leaving_at]
         ),
         no_show_rate=(no_shows + 1) / (len(bookings) + 2),
+        tolerance=tolerance,
     )
 
 
@@ -123,8 +132,19 @@ def within(p15: float, p30: float, minutes: float) -> float:
     return 1 - stays15 * (stays30 / stays15) ** ((minutes - 15) / 15)
 
 
-def _soon(models: SpotModels, model: SoonModel, history, now, minutes, leaving=False) -> float:
-    conditions = conditions_at(now, models.timetable, history.zone, leaving)
+def _soon(
+    models: SpotModels,
+    model: SoonModel,
+    history: SpotHistory,
+    now: datetime,
+    minutes: float,
+    visit: Visit | None = None,
+) -> float:
+    leaving = visit is not None and visit.announced_at is not None
+    arrival = arrival_of(visit, models.tolerance) if visit else "no_booking"
+    conditions = conditions_at(
+        now, models.timetable, history.zone, leaving, history.spot_type, arrival
+    )
     return within(*(model.probability(conditions, h) for h in HORIZONS), minutes)
 
 
@@ -159,7 +179,7 @@ def _car_gone(
         if by_plan is not None:
             return by_plan
     minutes = (at - now) / MINUTE
-    bayes = _soon(models, models.freed, history, now, minutes, visit.announced_at is not None)
+    bayes = _soon(models, models.freed, history, now, minutes, visit)
     return (bayes + hmm_free(models, history, now, minutes)) / 2
 
 

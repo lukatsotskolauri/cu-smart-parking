@@ -10,7 +10,16 @@ import pytest
 from app.ai.probability import chance as chance_module
 from app.ai.probability.chance import Delays, chance_free, train, within
 from app.ai.probability.evaluation import evaluate
-from app.ai.probability.free_soon import HORIZONS, freed_samples
+from app.ai.probability.free_soon import (
+    ARRIVALS,
+    HORIZONS,
+    SPOT_TYPES,
+    STEP_7_FREED_FEATURES,
+    STEP_7_TAKEN_FEATURES,
+    arrival_of,
+    freed_samples,
+    taken_samples,
+)
 from app.ai.probability.history import (
     PHASES,
     Reservation,
@@ -339,6 +348,100 @@ def test_freed_samples():
         assert left == (1 if horizon == 15 else 3)
     announced = {c.leaving_soon for c, _ in samples[15]}
     assert announced == {False, True}
+
+
+# --- spot types and punctuality (Step 7.1) ---
+
+
+def test_model_and_database_know_the_same_spot_types():
+    from app.models import SpotType
+
+    assert set(SPOT_TYPES) == {t.value for t in SpotType}
+
+
+@pytest.mark.parametrize(
+    ("minutes", "verdict"),
+    [(-6, "early"), (-5, "on_time"), (0, "on_time"), (5, "on_time"), (6, "late"), (25, "late")],
+)
+def test_arrival_against_the_booked_start(minutes, verdict):
+    start = at("09:00")
+    visit = Visit(enter=start + timedelta(minutes=minutes), booking_start=start)
+    assert arrival_of(visit, tolerance=5) == verdict
+    assert arrival_of(Visit(enter=start)) == "no_booking"
+    assert set(ARRIVALS) >= {verdict, "no_booking"}
+
+
+def test_arrival_follows_the_tolerance():
+    start = at("09:00")
+    visit = Visit(enter=start + timedelta(minutes=8), booking_start=start)
+    assert arrival_of(visit, tolerance=5) == "late"
+    assert arrival_of(visit, tolerance=10) == "on_time"
+
+
+def test_freed_samples_know_the_type_and_the_arrival():
+    late = Visit(
+        enter=at("09:07"), exit=at("10:00"), booking_start=at("09:00"), booking_end=at("10:00")
+    )
+    vip = SpotHistory(1, "A", (late,), spot_type="vip")
+    samples = freed_samples([vip], [DAY], Timetable(), TBILISI, tolerance=5)
+    assert {(c.spot_type, c.arrival) for c, _ in samples[15]} == {("vip", "late")}
+    on_time = freed_samples([vip], [DAY], Timetable(), TBILISI, tolerance=10)
+    assert {c.arrival for c, _ in on_time[15]} == {"on_time"}
+
+
+def busy_and_quiet_spots():
+    """Regular spots are taken every morning, VIP spots never."""
+    days = days_between(date(2026, 8, 1), DAY)
+    regular = [
+        SpotHistory(n, "A", tuple(visit_on(day) for day in days), spot_type="regular")
+        for n in range(4)
+    ]
+    vip = [SpotHistory(10 + n, "A", spot_type="vip") for n in range(4)]
+    return days, regular + vip
+
+
+def test_taken_samples_are_counted_by_spot_type():
+    days, histories = busy_and_quiet_spots()
+    # Sampled every 20 minutes: only 08:40 + 30 minutes reaches the arrival at 09:00.
+    samples = taken_samples(histories, days[-3:], Timetable(), TBILISI)[30]
+    taken = {t: sum(n for (c, yes), n in samples.items() if yes and c.spot_type == t)
+             for t in ("regular", "vip")}  # fmt: skip
+    assert taken["regular"] > 0 and taken["vip"] == 0
+
+
+def test_spot_types_change_the_chance_of_being_taken():
+    days, histories = busy_and_quiet_spots()
+    timetable = Timetable({n: (660,) for n in range(5)})
+    models = train(histories, timetable, ["A"], days, TBILISI)
+
+    def not_taken(spot_type):
+        history = SpotHistory(99, "A", spot_type=spot_type)
+        return chance_free(models, history, at("08:50"), at("09:20"), grace=GRACE).not_taken
+
+    assert not_taken("vip") > 0.9 > not_taken("regular")
+    # Without the type, as in Step 7, both look the same.
+    old = train(
+        histories,
+        timetable,
+        ["A"],
+        days,
+        TBILISI,
+        freed_features=STEP_7_FREED_FEATURES,
+        taken_features=STEP_7_TAKEN_FEATURES,
+    )
+    vip, regular = (SpotHistory(99, "A", spot_type=t) for t in ("vip", "regular"))
+    assert chance_free(old, vip, at("08:50"), at("09:20"), grace=GRACE) == chance_free(
+        old, regular, at("08:50"), at("09:20"), grace=GRACE
+    )
+
+
+def test_the_arrival_of_a_walk_in_and_a_booked_car_differ(models):
+    """In the fixture only cars with a booking leave in time; the Bayes model sees the arrival."""
+    conditions = dict(weekday=2, hour=10, half_hour=21, lecture="30-60", leaving_soon=False,
+                      zone="A", spot_type="regular")  # fmt: skip
+    booked = models.freed.by_horizon[15].probability(conditions | {"arrival": "on_time"})
+    walk_in = models.freed.by_horizon[15].probability(conditions | {"arrival": "no_booking"})
+    assert booked != walk_in
 
 
 # --- evaluation ---
