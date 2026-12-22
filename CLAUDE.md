@@ -24,8 +24,8 @@ The course requires all of them. Every AI feature belongs to **exactly one** are
 | Uncertainty | `uncertainty` | Bayes, HMM | `probability` |
 | Optimization | `optimization` | CSP, zone balancing | `csp` |
 | Machine Learning | `machine_learning` | regression, clustering | `ml` |
-| Neural Networks | `neural_networks` | CNN, RNN/LSTM | `neural` (LSTM), `vision` (CNN, not built yet) |
-| NLP | `nlp` | Georgian and English | `nlp` (not built yet) |
+| Neural Networks | `neural_networks` | CNN, RNN/LSTM | `neural` (LSTM), `vision` (plate CNN, EasyOCR) |
+| NLP | `nlp` | Georgian and English booking and price requests | `nlp` |
 
 The parking assistant as an agent (perceive → decide → act) connects the areas; it is not an area itself.
 
@@ -108,6 +108,16 @@ within that time.
   the endpoints answer `errors.models_not_trained` (503). Revenue comes from the stored `final_cost`, never a new
   price. Clusters are stored in `users.driver_cluster`; their names come from the most telling feature of the
   center. User ids stay in `clusters.joblib`, never in an API answer.
+- **NLP** (`ai/nlp`): a rule parser (regex + a small grammar, no model) of booking and price requests in ka and en;
+  number words become digits first (`numbers.py`), keeping the Georgian case endings (`-ზე`, `-დან`, `-მდე`). It
+  returns the fields, what is `missing` (the UI asks for it), what was `assumed` and a confidence. New phrasings get
+  cases in `tests/test_nlp.py`. `services/nlp_booking.py` resolves the section, prices with `BookingService.quote`
+  and suggests the free spot nearest the main building; it books nothing. The LLM fallback (`ai/nlp/llm.py`,
+  `NLP_LLM_FALLBACK`, extra `llm`) is off by default and only fills fields the rules left empty.
+- **Plates** (`ai/vision`, area Neural Networks): `preprocess.py` finds and cuts the plate (also in phone photos),
+  then EasyOCR (extra `ocr`), our character CNN (`make train`) or, without both, the simulated reader (badge).
+  `plates.py` checks the format `AA-123-BB`. A read plate checks in only the caller's own booking (an admin's: any
+  car), with method `plate`. Real photos for `tests/test_plates_real.py` go into `tests/plates_real/` (not in git).
 - **No algorithm showcase page:** AI results appear inside the driver's flow (map, search, booking), each with its
   `AiExplanation`. The endpoints that only explain an algorithm stay in the API.
 
@@ -151,6 +161,8 @@ docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT 
 - `make seed`: **replaces all data** in the DB with the synthetic data set, tariffs included. The history covers
   2026-09-20 to 2026-12-19. In dev mode the virtual clock starts at 09:45 on the last workday in it
 - `make evaluate`: tests the predictions on the last two weeks of the seeded history (held out)
-- `make train`: trains the regression, the LSTM and the driver clusters (about 30 s on a laptop), prints their
-  metrics and writes them to `backend/models`; run it again after `make seed`
+- `make install`: `uv sync --extra ocr` (EasyOCR) and `npm install`; add `--extra llm` for the LLM fallback
+- `make train`: trains the regression, the LSTM, the driver clusters and the plate CNN (about 2.5 min on a
+  laptop), prints their metrics and writes them to `backend/models`; run it again after `make seed`
+- `make plates`: writes the 200 synthetic plate photos in `app/datasources/mock/plates` again
 - `make occupancy`: prints the occupancy of one weekday, overall and per zone

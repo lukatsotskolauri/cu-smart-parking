@@ -1,5 +1,40 @@
 # Changelog
 
+## [Step 9] NLP booking requests and plate recognition (2026-12-22)
+
+After pulling: `make install` (new: Pillow, SciPy, python-multipart; extra `ocr` with EasyOCR, whose models download
+on first use), then `make train` (now also the plate CNN, about 2.5 minutes in all).
+
+### Added
+- **NLP parser** (`ai/nlp`, NLP): booking and price requests in Georgian and English, rule-based, with the language
+  detected from the script. Relative days (დღეს/ხვალ/ზეგ, today/tomorrow/day after tomorrow), weekdays with
+  "next"/მომავალ, calendar dates, Georgian number words with their case endings (თერთმეტზე, ცხრიდან, ნახევარი,
+  ორნახევარი), ათის ნახევარზე = 9:30, დილის/საღამოს/ღამის and am/pm, ranges (9-დან 11-მდე, from 10 to 2), sections
+  and lots, spot types (VIP, შშმ, EV, staff) and price questions (რა ღირს?, how much for 2 hours?). It returns the
+  fields, the missing ones, its assumptions and a confidence. 49 test cases (25 ka, 24 en) plus language, numbers
+  and confidence tests.
+- **`POST /api/nlp/parse-booking`**: the parsed request with the section resolved, the price from the tariffs, the
+  free spot nearest the main building, a problem key when it cannot be booked (past, too long, spot type not
+  allowed, nothing free) and an explanation. It books nothing.
+- **Optional LLM fallback** (off by default; `NLP_LLM_FALLBACK=true`, extra `llm`, credentials with `ant auth login`
+  or `ANTHROPIC_API_KEY`): when the confidence is below `NLP_LLM_THRESHOLD`, Claude fills the fields the rules
+  missed. Any failure keeps the rules' answer.
+- **Map page:** "Type your request…" under the search button. The card shows what was understood, the confidence,
+  the explanation (NLP), the price and the spot; it asks for a missing field and parses the answer with the request.
+  "Book" books directly; VIP spots of non-members and "Change the details" open the spot with the form filled in.
+- **Synthetic plates** (`make plates`): 200 Georgian plates AA-123-BB as photos (blue GE band, tilt, perspective,
+  blur, noise, car background) in `app/datasources/mock/plates`, 9.6 MB of JPEGs with the plate in the file comment.
+- **Plate reading** (`ai/vision`, Neural Networks): preprocessing for phone photos (EXIF turn, resize, gray,
+  contrast, plate search by vertical edges, deskew), then EasyOCR, or our own character CNN (3 conv blocks, 60 292
+  weights), or a simulated reader when neither is available. On 200 unseen synthetic plates the CNN is right on 96%
+  of the characters and 78% of the plates; 85% of the plates are cut into 7 characters. Real photos depend mostly on
+  EasyOCR; put your own in `backend/tests/plates_real/` (named after the plate) to test them.
+- **`POST /api/vision/recognize-plate`** (photo upload): the plate, the confidence, the reader and the place of the
+  plate; it checks in the caller's waiting booking with method `plate` (an admin: any car). `GET /api/vision/status`
+  and `GET /api/vision/sample-plate` (a synthetic photo of your own plate, simulated).
+- **Scan page:** tabs "QR code" and "Recognize plate" with the camera on phones, the gallery, the found plate
+  marked on the photo, the result with its area badge (or the Simulated badge), and a test photo of your plate.
+
 ## [Step 8] Machine learning: regression, driver clusters and an LSTM (2026-12-22)
 
 After pulling: `make install` (new: scikit-learn, PyTorch for the CPU), then `make train`. Run `make train` again after
