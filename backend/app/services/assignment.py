@@ -19,7 +19,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, ErrorKey
 from app.core.explanation import Explanation
 from app.datasources import DataSource
-from app.models import GraphNode, GraphNodeType, Spot, SpotType, UserRole, Zone
+from app.models import GraphNode, GraphNodeType, Lot, Spot, SpotType, UserRole, Zone
 from app.services.alternatives import open_spots
 from app.services.rules import is_peak
 from app.services.spot_search import load_graph
@@ -29,6 +29,7 @@ def assign(
     session: Session, source: DataSource, requests: Sequence[Request], settings: Settings
 ) -> Plan:
     zones = {z.id: z for z in session.scalars(select(Zone))}
+    lot_codes = dict(session.execute(select(Lot.id, Lot.code)).all())
     position = {z.code: (z.x, z.y) for z in zones.values()}
     if any(r.preferred_zone not in (None, *position) for r in requests):
         raise AppError(404, ErrorKey.ZONE_NOT_FOUND)
@@ -48,6 +49,7 @@ def assign(
             s.type,
             zones[s.zone_id].code,
             distance.get(s.id, zones[s.zone_id].entrance_distance_m),
+            lot_codes.get(zones[s.zone_id].lot_id, ""),
         )
         for s in session.scalars(select(Spot).where(Spot.is_active))
     ]
@@ -107,6 +109,7 @@ def explain_plan(requests: Sequence[Request], plan: Plan, load_limit: float) -> 
             "There, drivers with a higher trust score choose first."
         )
     over = [z for z, load in plan.load_after.items() if load > load_limit]
+    over += [lot for lot, load in (plan.lot_load_after or {}).items() if load > load_limit]
     if over:
         names = ", ".join(over)
         ka.append(
@@ -118,8 +121,8 @@ def explain_plan(requests: Sequence[Request], plan: Plan, load_limit: float) -> 
             "placed there."
         )
     else:
-        ka.append(f"არც ერთი ზონა არ აჭარბებს {limit}%-ს.")
-        en.append(f"No zone is above {limit}%.")
+        ka.append(f"არც ერთი პარკინგი და სექცია არ აჭარბებს {limit}%-ს.")
+        en.append(f"No lot and no section is above {limit}%.")
     return Explanation(ka=" ".join(ka), en=" ".join(en))
 
 

@@ -1,4 +1,4 @@
-"""The road network of the parking lot.
+"""The road network of the campus: one gate, the campus roads, the aisles of the lots, spots.
 
 AI area: Search
 """
@@ -17,8 +17,10 @@ class Node:
     y: float
     #: Only for nodes that are parking spots.
     spot_id: int | None = None
-    #: Zone code; None on the main road.
+    #: Zone (section) code; None on the campus roads.
     zone: str | None = None
+    #: Spots only: walking distance to the main building.
+    walk_m: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -31,7 +33,8 @@ class Edge:
 
 
 class RoadGraph:
-    """Two-way road network."""
+    """Two-way road network: the gate is the entrance and the exit, so every road carries
+    traffic in both directions."""
 
     def __init__(self, nodes: Iterable[Node], segments: Iterable[tuple[int, int, float]]) -> None:
         self.nodes = {node.id: node for node in nodes}

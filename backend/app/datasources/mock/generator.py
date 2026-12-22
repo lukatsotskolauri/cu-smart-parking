@@ -21,9 +21,18 @@ from sqlalchemy.dialects.postgresql import Range
 from app.ai.knowledge import TrustFacts, new_trust_score
 from app.core.clock import TBILISI
 from app.core.config import get_settings
-from app.datasources.mock.config import MockConfig, ZoneConfig
+from app.datasources.mock import campus
+from app.datasources.mock.config import MockConfig, SectionConfig
 from app.datasources.mock.names import FIRST_NAMES, LAST_NAMES, LECTURE_TITLES
-from app.models import BookingStatus, EventType, GraphNodeType, PaymentStatus, SpotType, UserRole
+from app.models import (
+    BookingStatus,
+    CampusFeatureKind,
+    EventType,
+    GraphNodeType,
+    PaymentStatus,
+    SpotType,
+    UserRole,
+)
 from app.services.pricing import Band, Charges, Cost, PriceList, no_show_cost, nothing, price_stay
 from app.services.punctuality import minutes_between
 from app.services.tariffs import DEFAULT_BANDS, band_row, charges_of
@@ -36,7 +45,9 @@ PLATE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 class MockDataset:
     """Rows per table, with explicit ids."""
 
+    lots: list[Row] = field(default_factory=list)
     zones: list[Row] = field(default_factory=list)
+    campus_features: list[Row] = field(default_factory=list)
     spots: list[Row] = field(default_factory=list)
     graph_nodes: list[Row] = field(default_factory=list)
     graph_edges: list[Row] = field(default_factory=list)
@@ -94,7 +105,8 @@ class _Graph:
     def chain(self, nodes: list[Row]) -> None:
         """Connect consecutive nodes with road segments."""
         for a, b in zip(nodes, nodes[1:], strict=False):
-            length = round(math.dist((a["x"], a["y"]), (b["x"], b["y"])), 2)
+            # Rounded up: no road may be shorter than the straight line, or A* is not optimal.
+            length = math.ceil(math.dist((a["x"], a["y"]), (b["x"], b["y"])) * 100 - 1e-6) / 100
             self._data.graph_edges.append(
                 {
                     "id": len(self._data.graph_edges) + 1,
@@ -123,129 +135,196 @@ class _Graph:
 
 
 def _build_layout(config: MockConfig, data: MockDataset) -> dict[int, float]:
-    """Create zones, spots and the road graph; return spot id -> distance from an entrance.
+    """Create lots, sections, spots, the road graph and the campus map from ``campus.py``.
 
-    A main road joins the entrances. Every zone hangs off it by two lanes (left and right)
-    joined by parallel aisles, with a row of spots on both sides of each aisle.
+    Returns spot id -> how far the spot feels: the driving distance from the gate plus the
+    walking distance to the main door, weighted by ``walking_weight``.
     """
     graph = _Graph(data)
-    entrances = [
-        graph.node(e.code, GraphNodeType.ENTRANCE, e.x, config.main_road_y)
-        for e in config.entrances
-    ]
-    gates = [
-        _build_zone(config, data, graph, zone_id, zone)
-        for zone_id, zone in enumerate(config.zones, start=1)
-    ]
-    road = entrances + [gate for pair in gates for gate in pair]
-    graph.chain(sorted(road, key=lambda n: n["x"]))
+    nodes = {"ENT-1": graph.node("ENT-1", GraphNodeType.ENTRANCE, *campus.GATE)}
+    for code, (x, y) in campus.JUNCTIONS.items():
+        nodes[code] = graph.node(code, GraphNodeType.INTERSECTION, x, y)
+    for a, b in campus.CAMPUS_ROAD_SEGMENTS:
+        graph.chain([nodes[a], nodes[b]])
 
-    node_distance = graph.distances_from([e["id"] for e in entrances])
-    spot_distance = {
+    zone_id = 0
+    for lot_id, lot in enumerate(config.lots, start=1):
+        for section in lot.sections:
+            zone_id += 1
+            _build_section(config, data, graph, nodes, lot_id, zone_id, section)
+
+    node_distance = graph.distances_from([nodes["ENT-1"]["id"]])
+    drive = {
         n["spot_id"]: node_distance[n["id"]] for n in data.graph_nodes if n["spot_id"] is not None
     }
-    zone_distance = [min(node_distance[g["id"]] for g in pair) for pair in gates]
-    vip_counts = _vip_counts(config, zone_distance)
-    for zone_id, zone in enumerate(config.zones, start=1):
-        data.zones.append(
+    for spot in data.spots:
+        spot["walk_m"] = round(math.dist((spot["x"], spot["y"]), campus.MAIN_DOOR), 1)
+    effort = {s["id"]: drive[s["id"]] + config.walking_weight * s["walk_m"] for s in data.spots}
+    for zone in data.zones:
+        ends = (nodes[f"{zone['code']}-S"], nodes[f"{zone['code']}-E"])
+        zone["entrance_distance_m"] = round(min(node_distance[n["id"]] for n in ends), 1)
+    for lot_id, lot in enumerate(config.lots, start=1):
+        data.lots.append(
             {
-                "id": zone_id,
-                "code": zone.code,
-                "name_ka": zone.name_ka,
-                "name_en": zone.name_en,
-                "x": zone.x,
-                "y": zone.y,
-                "entrance_distance_m": zone_distance[zone_id - 1],
-                "capacity": zone.capacity,
+                "id": lot_id,
+                "code": lot.code,
+                "name_ka": lot.name_ka,
+                "name_en": lot.name_en,
+                "outline": [list(p) for p in campus.LOT_OUTLINES[lot.code]],
+                "entrance_distance_m": min(
+                    z["entrance_distance_m"] for z in data.zones if z["lot_id"] == lot_id
+                ),
             }
         )
-        _assign_spot_types(config, data, zone_id, spot_distance, vip_counts[zone_id - 1])
-    return spot_distance
+    _assign_spot_types(config, data, effort)
+    _build_campus_features(data)
+    return effort
 
 
-def _vip_counts(config: MockConfig, zone_distance: list[float]) -> list[int]:
-    """VIP spots per zone: the total, split evenly between the zones nearest an entrance."""
-    total = round(sum(z.capacity for z in config.zones) * config.vip_spot_share)
-    nearest = sorted(range(len(zone_distance)), key=lambda i: (zone_distance[i], i))
-    chosen = nearest[: config.vip_zone_count]
-    counts = [0] * len(zone_distance)
-    for rank, index in enumerate(chosen):
-        counts[index] = total // len(chosen) + (rank < total % len(chosen))
-    return counts
+def _unit(vector: tuple[float, float]) -> tuple[float, float]:
+    length = math.hypot(*vector)
+    return vector[0] / length, vector[1] / length
 
 
-def _build_zone(
-    config: MockConfig, data: MockDataset, graph: _Graph, zone_id: int, zone: ZoneConfig
-) -> list[Row]:
-    """Build one zone and return its two gates (the junctions on the main road)."""
+def _build_section(
+    config: MockConfig,
+    data: MockDataset,
+    graph: _Graph,
+    nodes: dict[str, Row],
+    lot_id: int,
+    zone_id: int,
+    section: SectionConfig,
+) -> None:
+    """One aisle: a stop for every pair of facing spots, joined at both ends as configured."""
+    aisle = campus.AISLES[section.code]
+    ux, uy = _unit(aisle.direction)
+    left = (uy, -ux)  # to the left of the direction on the screen (y grows downwards)
+    if aisle.follows is not None:
+        end = nodes[f"{aisle.follows}-E"]
+        start = (end["x"], end["y"])
+    else:
+        start = aisle.start
+    width, depth, lane = config.spot_width_m, config.spot_depth_m, config.lane_width_m
+    per_row = math.ceil(section.spots / len(aisle.sides))
+    length = per_row * width
+
+    def at(along: float, across: float = 0.0) -> tuple[float, float]:
+        return (
+            round(start[0] + along * ux + across * left[0], 2),
+            round(start[1] + along * uy + across * left[1], 2),
+        )
+
     cross = GraphNodeType.INTERSECTION
-    lane = config.lane_width_m
-    right_x = zone.x + lane + config.spots_per_row * config.spot_width_m
-    spot_offset = (lane + config.spot_depth_m) / 2
-    per_aisle = 2 * config.spots_per_row
+    if aisle.follows is not None:
+        first = nodes[f"{aisle.follows}-E"]  # the aisle goes on where the other one ends
+    else:
+        first = graph.node(f"{section.code}-S", cross, *at(0))
+    last = graph.node(f"{section.code}-E", cross, *at(length))
+    nodes[f"{section.code}-S"], nodes[last["code"]] = first, last
+    stops = [
+        graph.node(f"{section.code}-{k + 1:02d}", cross, *at((k + 0.5) * width))
+        for k in range(per_row)
+    ]
+    graph.chain([first, *stops, last])
+    if aisle.joins_start is not None:
+        graph.chain([nodes[aisle.joins_start], first])
+    if aisle.joins_end is not None:
+        graph.chain([last, nodes[aisle.joins_end]])
 
-    left_lane: list[Row] = []
-    right_lane: list[Row] = []
+    offset = (lane + depth) / 2
     number = 0
-    for aisle in range(math.ceil(zone.capacity / per_aisle)):
-        y = zone.y + config.spot_depth_m + lane / 2 + aisle * (lane + 2 * config.spot_depth_m)
-        prefix = f"{zone.code}-{aisle + 1}"
-        left = graph.node(f"{prefix}-L", cross, zone.x, y)
-        right = graph.node(f"{prefix}-R", cross, right_x, y)
-        left_lane.append(left)
-        right_lane.append(right)
-
-        count = min(per_aisle, zone.capacity - number)
-        top_row = math.ceil(count / 2)
-        # One stopping point per pair of facing spots.
-        stops = []
-        for column in range(top_row):
-            x = zone.x + lane / 2 + (column + 0.5) * config.spot_width_m
-            stops.append(graph.node(f"{prefix}-{column + 1:02d}", cross, x, y))
-        graph.chain([left, *stops, right])
-
-        for i in range(count):
+    for side in aisle.sides:
+        for k, stop in enumerate(stops):
+            if number == section.spots:
+                break
             number += 1
-            in_top_row = i < top_row
-            stop = stops[i if in_top_row else i - top_row]
-            spot_y = y - spot_offset if in_top_row else y + spot_offset
+            code = f"{section.code}-{number:03d}"
+            x, y = at((k + 0.5) * width, side * offset)
             spot_id = len(data.spots) + 1
-            code = f"{zone.code}-{number:03d}"
             data.spots.append(
                 {
                     "id": spot_id,
                     "zone_id": zone_id,
                     "code": code,
                     "type": SpotType.REGULAR,
-                    "x": stop["x"],
-                    "y": spot_y,
+                    "x": x,
+                    "y": y,
+                    "walk_m": 0.0,  # filled in by _build_layout
                     "is_active": True,
                 }
             )
-            graph.chain([stop, graph.node(code, GraphNodeType.SPOT, stop["x"], spot_y, spot_id)])
+            graph.chain([stop, graph.node(code, GraphNodeType.SPOT, x, y, spot_id)])
 
-    gates = []
-    for side, x, junctions in (("L", zone.x, left_lane), ("R", right_x, right_lane)):
-        gate = graph.node(f"{zone.code}-GATE-{side}", cross, x, config.main_road_y)
-        graph.chain(sorted([*junctions, gate], key=lambda n: n["y"]))
-        gates.append(gate)
-    return gates
-
-
-def _assign_spot_types(
-    config: MockConfig, data: MockDataset, zone_id: int, distance: dict[int, float], vip: int
-) -> None:
-    """The most convenient spots are for disabled drivers, then EV chargers, VIP and staff."""
-    spots = [s for s in data.spots if s["zone_id"] == zone_id]
-    spots.sort(key=lambda s: (distance[s["id"]], s["id"]))
-    reserved = (
-        [SpotType.DISABLED] * round(len(spots) * config.disabled_spot_share)
-        + [SpotType.EV] * config.ev_spots_per_zone
-        + [SpotType.VIP] * vip
-        + [SpotType.STAFF] * round(len(spots) * config.staff_spot_share)
+    sides = [side * offset for side in aisle.sides]
+    near = min(-lane / 2, min(sides) - depth / 2)
+    far = max(lane / 2, max(sides) + depth / 2)
+    outline = [at(-0.5, near), at(length + 0.5, near), at(length + 0.5, far), at(-0.5, far)]
+    data.zones.append(
+        {
+            "id": zone_id,
+            "lot_id": lot_id,
+            "code": section.code,
+            "name_ka": section.name_ka,
+            "name_en": section.name_en,
+            "x": min(x for x, _ in outline),
+            "y": min(y for _, y in outline),
+            "entrance_distance_m": 0.0,  # filled in by _build_layout
+            "capacity": section.spots,
+            "outline": [list(p) for p in outline],
+        }
     )
-    for spot, spot_type in zip(spots, reserved, strict=False):
-        spot["type"] = spot_type
+
+
+def _assign_spot_types(config: MockConfig, data: MockDataset, effort: dict[int, float]) -> None:
+    """Disabled spots are the best of every section. Then VIP spots, the best of the whole
+    campus; then EV chargers and staff spots, the best that remain in every section."""
+
+    def best(spots: list[Row]) -> list[Row]:
+        free = [s for s in spots if s["type"] == SpotType.REGULAR]
+        return sorted(free, key=lambda s: (effort[s["id"]], s["id"]))
+
+    by_zone = defaultdict(list)
+    for spot in data.spots:
+        by_zone[spot["zone_id"]].append(spot)
+
+    def per_zone(spot_type: SpotType, count) -> None:
+        for spots in by_zone.values():
+            for spot in best(spots)[: count(len(spots))]:
+                spot["type"] = spot_type
+
+    per_zone(SpotType.DISABLED, lambda n: round(n * config.disabled_spot_share))
+    for spot in best(data.spots)[: round(len(data.spots) * config.vip_spot_share)]:
+        spot["type"] = SpotType.VIP
+    per_zone(SpotType.EV, lambda n: config.ev_spots_per_zone)
+    per_zone(SpotType.STAFF, lambda n: round(n * config.staff_spot_share))
+
+
+def _build_campus_features(data: MockDataset) -> None:
+    def add(kind: CampusFeatureKind, code: str, ka: str, en: str, points, width=None) -> None:
+        data.campus_features.append(
+            {
+                "id": len(data.campus_features) + 1,
+                "kind": kind,
+                "code": code,
+                "name_ka": ka,
+                "name_en": en,
+                "points": [list(p) for p in points],
+                "width_m": width,
+            }
+        )
+
+    for road in campus.ROADS:
+        kind = CampusFeatureKind.ROAD if road.is_campus else CampusFeatureKind.STREET
+        add(kind, road.code, road.name_ka, road.name_en, road.points, road.width_m)
+    for building in campus.BUILDINGS:
+        add(
+            CampusFeatureKind.BUILDING,
+            building.code,
+            building.name_ka,
+            building.name_en,
+            building.outline,
+        )
+    add(CampusFeatureKind.ENTRANCE, "ENT-1", "შესასვლელი", "Entrance", [campus.GATE])
 
 
 # --------------------------------------------------------------------------- users
@@ -321,7 +400,7 @@ def _build_users(config: MockConfig, data: MockDataset) -> list[_Driver]:
                 user_id=user_id,
                 role=role,
                 has_ev=rng.random() < config.ev_driver_share,
-                favourite_zone_id=rng.randint(1, len(config.zones)),
+                favourite_zone_id=rng.randint(1, sum(len(lot.sections) for lot in config.lots)),
                 no_show_rate=_personal_no_show_rate(config, rng),
                 is_vip_member=is_member,
             )

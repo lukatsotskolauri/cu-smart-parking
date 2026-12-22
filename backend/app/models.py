@@ -84,6 +84,15 @@ class PaymentStatus(StrEnum):
     SIMULATED_REFUNDED = "simulated_refunded"
 
 
+class CampusFeatureKind(StrEnum):
+    #: Campus roads that cars use to reach the lots.
+    ROAD = "road"
+    #: Public streets around the campus; drawn, but not part of the search graph.
+    STREET = "street"
+    BUILDING = "building"
+    ENTRANCE = "entrance"
+
+
 class GraphNodeType(StrEnum):
     ENTRANCE = "entrance"
     INTERSECTION = "intersection"
@@ -100,12 +109,53 @@ TimestampTZ = DateTime(timezone=True)
 Money = Numeric(10, 2)
 
 
+#: A polygon or polyline in campus meters: [[x, y], ...].
+Points = list[list[float]]
+
+
+class Lot(Base):
+    """A parking lot of the campus. Its sections are the rows of ``zones``."""
+
+    __tablename__ = "lots"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(3), unique=True)
+    name_ka: Mapped[str] = mapped_column(String(100))
+    name_en: Mapped[str] = mapped_column(String(100))
+    outline: Mapped[Points] = mapped_column(JSONB)
+    #: Driving distance from the entrance to the nearest section.
+    entrance_distance_m: Mapped[float] = mapped_column(Float)
+
+
+class CampusFeature(Base):
+    """Roads, buildings and the entrance, for drawing the campus map."""
+
+    __tablename__ = "campus_features"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[CampusFeatureKind] = mapped_column(
+        _pg_enum(CampusFeatureKind, "campus_feature_kind")
+    )
+    code: Mapped[str] = mapped_column(String(30), unique=True)
+    name_ka: Mapped[str] = mapped_column(String(100))
+    name_en: Mapped[str] = mapped_column(String(100))
+    #: A polygon for buildings, a polyline for roads, one point for the entrance.
+    points: Mapped[Points] = mapped_column(JSONB)
+    #: Roads only.
+    width_m: Mapped[float | None] = mapped_column(Float)
+
+
 class Zone(Base):
+    """A section of a lot: one aisle with its rows of spots."""
+
     __tablename__ = "zones"
     __table_args__ = (CheckConstraint("capacity >= 0", name="ck_zones_capacity"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    code: Mapped[str] = mapped_column(String(1), unique=True)
+    #: Null only before ``make seed`` has run on an old database.
+    lot_id: Mapped[int | None] = mapped_column(ForeignKey("lots.id"), index=True)
+    #: E.g. W1: the lot code and a number.
+    code: Mapped[str] = mapped_column(String(4), unique=True)
     name_ka: Mapped[str] = mapped_column(String(100))
     name_en: Mapped[str] = mapped_column(String(100))
     #: Top-left corner on the map, in meters (y grows downwards).
@@ -114,6 +164,8 @@ class Zone(Base):
     #: Driving distance from the nearest entrance to the zone.
     entrance_distance_m: Mapped[float] = mapped_column(Float)
     capacity: Mapped[int]
+    #: Around the aisle and its spots.
+    outline: Mapped[Points] = mapped_column(JSONB, default=list, server_default=text("'[]'"))
 
 
 class Spot(Base):
@@ -126,6 +178,8 @@ class Spot(Base):
     #: Center of the spot on the map, in meters.
     x: Mapped[float] = mapped_column(Float)
     y: Mapped[float] = mapped_column(Float)
+    #: Walking distance to the door of the main university building.
+    walk_m: Mapped[float] = mapped_column(Float, default=0, server_default=text("0"))
     is_active: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
 
 

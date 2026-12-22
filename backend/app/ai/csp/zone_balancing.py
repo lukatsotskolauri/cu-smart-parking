@@ -1,9 +1,11 @@
-"""Assigns booking requests to spots and keeps the zones balanced.
+"""Assigns booking requests to spots and keeps the lots and their sections (zones) balanced.
 
 Hard constraints
     - the spot type is allowed for the driver, and the spot is free for the whole period
     - overlapping requests get different spots
-    - nobody stands in a zone above the load limit if they could be in one that stays below it
+    - nobody stands in a lot or a section above the load limit if they could be in one that
+      stays below it (a section is balanced against the other sections of its lot, and a lot
+      against the other lots)
 Soft constraints (the order in which values are tried)
     - the preferred zone, otherwise the closest one to it
     - spots reserved for the driver's role, so that regular ones stay free for others
@@ -54,6 +56,17 @@ class ParkingSpot:
     zone: str
     #: Driving distance from the nearest entrance.
     distance_m: float
+    #: The lot of the zone; empty when the parking has no lots.
+    lot: str = ""
+
+    @property
+    def groups(self) -> tuple[str, ...]:
+        """Everything that has a load limit: the section, and its lot."""
+        return (self.zone, LOT + self.lot) if self.lot else (self.zone,)
+
+
+#: Lots and zones share one table of loads; lot keys start with this.
+LOT = "lot:"
 
 
 @dataclass(frozen=True)
@@ -67,6 +80,9 @@ class Plan:
     load_before: dict[str, float]
     load_after: dict[str, float]
     stats: Stats
+    #: The same by lot code.
+    lot_load_before: dict[str, float] | None = None
+    lot_load_after: dict[str, float] | None = None
 
 
 class ZoneBalancer:
@@ -87,14 +103,17 @@ class ZoneBalancer:
         self.free = {period: frozenset(ids) for period, ids in free.items()}
         self.zone_gap = zone_gap
         self.load_limit = load_limit
+        #: Spots by zone code and by lot (``LOT`` + code).
         self.zone_size: dict[str, int] = defaultdict(int)
         for spot in spots:
-            self.zone_size[spot.zone] += 1
+            for group in spot.groups:
+                self.zone_size[group] += 1
         self.taken: dict[Period, dict[str, int]] = {}
         for period, ids in self.free.items():
             taken = dict(self.zone_size)
             for spot_id in ids:
-                taken[self.spots[spot_id].zone] -= 1
+                for group in self.spots[spot_id].groups:
+                    taken[group] -= 1
             self.taken[period] = taken
 
         self.domains = {
@@ -115,18 +134,26 @@ class ZoneBalancer:
         added = {
             spot
             for request, spot in assignment.items()
-            if self.spots[spot].zone == zone
+            if zone in self.spots[spot].groups
             and spot in self.free[period]
             and self.requests[request].overlaps(period)
         }
         return (self.taken[period][zone] + len(added) + extra) / self.zone_size[zone]
 
-    def _peak_loads(self, assignment: Mapping[str, int]) -> dict[str, float]:
-        """The highest load of every zone in any of the periods."""
+    def _peak_loads(self, assignment: Mapping[str, int], lots: bool = False) -> dict[str, float]:
+        """The highest load of every zone (or lot) in any of the periods."""
         return {
-            zone: max((self._load(p, zone, assignment) for p in self.free), default=0.0)
-            for zone in sorted(self.zone_size)
+            group.removeprefix(LOT): max(
+                (self._load(p, group, assignment) for p in self.free), default=0.0
+            )
+            for group in sorted(self.zone_size)
+            if group.startswith(LOT) == lots
         }
+
+    def _is_over(self, period: Period, spot: ParkingSpot, assignment, extra: int = 0) -> bool:
+        return any(
+            self._load(period, group, assignment, extra) > self.load_limit for group in spot.groups
+        )
 
     # --- preferences and priorities ---
 
@@ -193,6 +220,8 @@ class ZoneBalancer:
             load_before=self._peak_loads({}),
             load_after=self._peak_loads(assignment),
             stats=stats,
+            lot_load_before=self._peak_loads({}, lots=True),
+            lot_load_after=self._peak_loads(assignment, lots=True),
         )
 
     def _best_assignment(self, stats: Stats) -> dict[str, int]:
@@ -230,14 +259,17 @@ class ZoneBalancer:
     def _order_values(
         self, request_id: str, domain: set[int], assignment: Mapping[str, int]
     ) -> list[int]:
-        """The wish list, but spots in zones above the limit come last."""
+        """The wish list, but spots in zones or lots above the limit come last."""
         period = self.requests[request_id].period
         is_over = {
-            zone: self._load(period, zone, assignment, extra=1) > self.load_limit
-            for zone in self.zone_size
+            group: self._load(period, group, assignment, extra=1) > self.load_limit
+            for group in self.zone_size
         }
         place = self.place[request_id]
-        return sorted(domain, key=lambda s: (is_over[self.spots[s].zone], place[s]))
+        return sorted(
+            domain,
+            key=lambda s: (any(is_over[g] for g in self.spots[s].groups), place[s]),
+        )
 
     def _alternatives(self, request_id: str, assignment: Mapping[str, int]) -> list[int]:
         used = {assignment[n] for n in self.neighbours[request_id] if n in assignment}
@@ -256,15 +288,24 @@ class ZoneBalancer:
             moved = False
             for request in sorted(assignment, key=self._claim, reverse=True):
                 period = self.requests[request].period
-                zone = self.spots[assignment[request]].zone
-                if self._load(period, zone, assignment) <= self.load_limit:
+                here = self.spots[assignment[request]]
+                over = {
+                    g for g in here.groups if self._load(period, g, assignment) > self.load_limit
+                }
+                if not over:
                     continue
                 affected = [p for p in self.free if self.requests[request].overlaps(p)]
                 rest = {r: s for r, s in assignment.items() if r != request}
                 for spot in self._alternatives(request, assignment):
-                    target = self.spots[spot].zone
-                    loads = [self._load(p, target, {**rest, request: spot}) for p in affected]
-                    if target != zone and max(loads) <= self.load_limit:
+                    target = self.spots[spot]
+                    if over & set(target.groups):
+                        continue  # would stay in the overfull lot or section
+                    moved_there = {**rest, request: spot}
+                    if all(
+                        self._load(p, g, moved_there) <= self.load_limit
+                        for p in affected
+                        for g in target.groups
+                    ):
                         assignment[request] = spot
                         moved = True
                         break

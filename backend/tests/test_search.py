@@ -1,7 +1,8 @@
-"""Search algorithms on small hand-built graphs and on the real mock road network."""
+"""Search algorithms on small hand-built graphs and on the campus road network."""
 
 import heapq
 import random
+from datetime import timedelta
 from math import hypot
 
 import pytest
@@ -16,22 +17,34 @@ from app.ai.search import (
     straight_line_heuristic,
 )
 from app.ai.search.costs import PARKING_EFFORT_M, congestion
+from app.core.config import get_settings
+from app.datasources.mock import campus
 from app.datasources.mock.config import DEFAULT_CONFIG
 from app.datasources.mock.generator import MockDataset, _build_layout
-from app.models import Booking, GraphEdge, GraphNode, Spot, Zone
+from app.models import (
+    Booking,
+    CampusFeature,
+    Event,
+    EventType,
+    GraphEdge,
+    GraphNode,
+    Lot,
+    Spot,
+    Zone,
+)
 from app.services.spot_search import load_graph
 from tests.conftest import add_users, auth
 
 BFS, DFS, GREEDY, ASTAR = Algorithm
 
 
-def run(algorithm, graph, start, goals, zone_load=None, weight=0.0):
+def run(algorithm, graph, start, goals, zone_load=None, weight=0.0, road=0.0, walking=0.0):
     return SEARCHES[algorithm](
         graph,
         start,
         lambda node: node.id in goals,
-        driving_cost(zone_load or {}, weight),
-        straight_line_heuristic(graph, goals),
+        driving_cost(zone_load or {}, weight, road, walking),
+        straight_line_heuristic(graph, goals, walking),
     )
 
 
@@ -133,6 +146,8 @@ def layout():
 
 def insert_layout(db, layout):
     for model, rows in (
+        (Lot, layout.lots),
+        (CampusFeature, layout.campus_features),
         (Zone, layout.zones),
         (Spot, layout.spots),
         (GraphNode, layout.graph_nodes),
@@ -149,16 +164,16 @@ def graph(db, layout):
     return load_graph(db)
 
 
+LOAD = {"W1": 0.97, "W2": 0.94, "C1": 0.8, "NE1": 0.4, "NE2": 0.26}
+
+
 def problems(graph):
-    """Twenty typical mornings, from both entrances: (start, goals, load by zone)."""
-    load = {"A": 0.97, "B": 0.56, "C": 0.56, "D": 0.94, "E": 0.26, "F": 0.95}
-    starts = [n.id for n in graph.nodes.values() if n.code.startswith("ENT")]
-    assert len(starts) == 2
+    """Twenty typical mornings at the only gate: (start, goals, load by zone)."""
+    (start,) = [n.id for n in graph.nodes.values() if n.code.startswith("ENT")]
     for seed in range(20):
         dice = random.Random(seed)
-        goals = {n.id for n in graph.nodes.values() if n.spot_id and dice.random() > load[n.zone]}
-        for start in starts:
-            yield start, goals, load
+        goals = {n.id for n in graph.nodes.values() if n.spot_id and dice.random() > LOAD[n.zone]}
+        yield start, goals, LOAD
 
 
 def cheapest_costs(graph, goals, cost_fn):
@@ -178,24 +193,66 @@ def cheapest_costs(graph, goals, cost_fn):
     return best
 
 
-def test_nodes_belong_to_zones(graph):
+def test_nodes_belong_to_zones(graph, layout):
     zones = {n.code: n.zone for n in graph.nodes.values()}
-    assert zones["A-001"] == zones["A-1-01"] == zones["A-1-L"] == "A"
-    assert zones["A-GATE-L"] is zones["ENT-1"] is None
+    assert zones["W1-001"] == zones["W1-01"] == zones["W1-S"] == "W1"
+    assert zones["NE2-013"] == "NE2"
+    assert zones["R-PS"] is zones["ENT-1"] is None
+    walk = {s["id"]: s["walk_m"] for s in layout.spots}
+    assert all(n.walk_m == walk[n.spot_id] for n in graph.nodes.values() if n.spot_id)
 
 
-@pytest.mark.parametrize("weight", [0, 0.5, 2])
-def test_heuristic_never_overestimates_and_astar_is_optimal(graph, weight):
+def test_one_gate_and_every_lot_reachable(graph):
+    (gate,) = [n for n in graph.nodes.values() if n.code.startswith("ENT")]
+    reached = run(BFS, graph, gate.id, set()).expansion_order  # no goal: explores everything
+    assert len(set(reached)) == len(graph.nodes)
+    # From the barrier of the West lot one aisle leads north and one south.
+    end = next(n.id for n in graph.nodes.values() if n.code == "R-WG")
+    assert {e.target.code for e in graph.edges_from(end)} == {"R-BR", "R-C", "W1-S", "W2-S"}
+
+
+@pytest.mark.parametrize(("weight", "road", "walking"), [(0, 0, 0), (0.5, 0.9, 2), (2, 1, 5)])
+def test_heuristic_never_overestimates_and_astar_is_optimal(graph, weight, road, walking):
     for start, goals, load in problems(graph):
-        cost_fn = driving_cost(load, weight)
-        heuristic = straight_line_heuristic(graph, goals)
+        cost_fn = driving_cost(load, weight, road, walking)
+        heuristic = straight_line_heuristic(graph, goals, walking)
         real = cheapest_costs(graph, goals, cost_fn)
-        assert len(real) == len(graph.nodes) == 800
+        assert len(real) == len(graph.nodes)
         for node in graph.nodes.values():
             assert heuristic(node) <= real[node.id] + 1e-9  # admissible
             for edge in graph.edges_from(node.id):  # consistent
                 assert heuristic(node) <= cost_fn(edge) + heuristic(edge.target) + 1e-9
-        assert run(ASTAR, graph, start, goals, load, weight).cost == pytest.approx(real[start])
+        found = run(ASTAR, graph, start, goals, load, weight, road, walking)
+        assert found.cost == pytest.approx(real[start])
+
+
+def test_two_way_traffic_costs_only_on_the_campus_roads(graph):
+    edges = [e for n in graph.nodes.values() for e in graph.edges_from(n.id)]
+    road = next(e for e in edges if e.source.zone is None and e.target.zone is None)
+    aisle = next(e for e in edges if e.source.zone and e.target.zone and not e.target.spot_id)
+    busy = driving_cost({}, 1, road_load=1.0)
+    assert busy(road) == pytest.approx(2 * road.length_m)  # a full campus: traffic both ways
+    assert busy(aisle) == aisle.length_m
+    assert driving_cost({}, 1, road_load=0.5)(road) == road.length_m  # half full: no queue
+
+
+def test_walking_leads_to_spots_near_the_main_building(graph):
+    (start,) = [n.id for n in graph.nodes.values() if n.code.startswith("ENT")]
+    goals = {n.id for n in graph.nodes.values() if n.spot_id}
+    nearest = graph.nodes[run(ASTAR, graph, start, goals).path[-1]]
+    walking = graph.nodes[run(ASTAR, graph, start, goals, walking=2).path[-1]]
+    assert nearest.zone in ("W1", "W2")  # the West barrier is the first one on Aspindza Turn
+    assert walking.walk_m <= nearest.walk_m
+    assert walking.walk_m == pytest.approx(min(graph.nodes[g].walk_m for g in goals), abs=8)
+
+
+def test_another_lot_when_one_is_full(graph):
+    """West is full: A* drives on to the Central lot, which is the next one on the road."""
+    (start,) = [n.id for n in graph.nodes.values() if n.code.startswith("ENT")]
+    load = {**LOAD, "W1": 1.0, "W2": 1.0}
+    goals = {n.id for n in graph.nodes.values() if n.spot_id and n.zone[0] != "W"}
+    found = run(ASTAR, graph, start, goals, load, 0.5, 0.9, 2)
+    assert graph.nodes[found.path[-1]].zone in ("C1", "C2")
 
 
 def test_no_road_is_shorter_than_the_straight_line(graph):
@@ -205,19 +262,27 @@ def test_no_road_is_shorter_than_the_straight_line(graph):
             assert edge.length_m >= hypot(a.x - b.x, a.y - b.y) - 1e-9
 
 
-def test_astar_expands_fewer_nodes_than_bfs(graph):
-    """Overall, for any free spot; and in every single case when one zone is wanted.
+def test_astar_is_cheapest_and_beats_bfs_and_dfs_near_the_building(graph):
+    """A* always finds the cheapest route and checks fewer nodes than DFS. In the busy West
+    lot, where most searches end, it also checks fewer than BFS.
 
-    With many free spots BFS can stumble over one early, so it may win a single search.
+    BFS stops at the spot with the fewest segments, so on this small graph it can be quicker
+    to the far lots; but that spot is often not the cheapest one.
     """
     total = dict.fromkeys(Algorithm, 0)
+    west = dict.fromkeys((ASTAR, BFS), 0)
     for start, goals, load in problems(graph):
-        for algorithm in Algorithm:
-            total[algorithm] += run(algorithm, graph, start, goals, load, 0.5).nodes_expanded
-        in_e = {g for g in goals if graph.nodes[g].zone == "E"}
-        astar, bfs = (run(a, graph, start, in_e, load, 0.5) for a in (ASTAR, BFS))
-        assert astar.nodes_expanded < bfs.nodes_expanded
-    assert total[ASTAR] < 0.8 * total[BFS]
+        found = {a: run(a, graph, start, goals, load, 0.5, 0.9, 2) for a in Algorithm}
+        for algorithm, result in found.items():
+            total[algorithm] += result.nodes_expanded
+            assert found[ASTAR].cost <= result.cost + 1e-9
+        in_west = {g for g in goals if graph.nodes[g].zone == "W1"}
+        for algorithm in west:
+            west[algorithm] += run(
+                algorithm, graph, start, in_west, load, 0.5, 0.9, 2
+            ).nodes_expanded
+    assert total[ASTAR] < total[DFS]
+    assert west[ASTAR] < west[BFS]
 
 
 # --- API ---
@@ -242,24 +307,43 @@ def spot_type(layout, spot_id):
 
 
 def test_best_spot(api, lot, layout):
+    settings = get_settings()
     body = search(api).json()
     assert body["algorithm"] == "astar"
-    assert body["path"][0] == {"node_id": 1, "x": -20, "y": 60}
+    assert body["path"][0] == {"node_id": 1, "x": campus.GATE[0], "y": campus.GATE[1]}
     assert len(body["expansion_order"]) == body["nodes_expanded"]
-    assert body["cost"] == body["distance_m"]  # an empty lot has no congestion
-    start = f"Chose {body['spot_code']}: {round(body['distance_m'])} m from the entrance, zone "
+    spot = next(s for s in layout.spots if s["id"] == body["spot_id"])
+    # An empty campus has no congestion: driving plus the weighted walk.
+    walk = settings.search_walking_weight * spot["walk_m"]
+    assert body["cost"] == pytest.approx(body["distance_m"] + walk)
+    meters, on_foot = round(body["distance_m"]), round(spot["walk_m"])
+    start = f"Chose {body['spot_code']} (West lot): {meters} m from the entrance, {on_foot} m "
     assert body["explanation"]["en"].startswith(start)
-    assert "0% full" in body["explanation"]["en"] and "0%-ით" in body["explanation"]["ka"]
-    assert spot_type(layout, body["spot_id"]) in ("regular", "ev")
-    other = search(api, entrance="ENT-2", algorithm="bfs").json()
-    assert other["algorithm"] == "bfs" and other["spot_id"] != body["spot_id"]
+    assert "The lot is 0% full" in body["explanation"]["en"]
+    assert "დასავლეთის პარკინგი" in body["explanation"]["ka"]
+    assert spot["type"] in ("regular", "ev")
+    other = search(api, algorithm="bfs").json()
+    assert other["algorithm"] == "bfs" and other["cost"] >= body["cost"]  # A* is the cheapest
+
+
+def test_best_spot_in_another_lot_when_the_west_lot_is_full(api, db, lot, layout, clock):
+    zone_lot = {z["id"]: z["lot_id"] for z in layout.zones}
+    west = [s["id"] for s in layout.spots if zone_lot[s["zone_id"]] == 1]
+    db.add_all(
+        Event(spot_id=spot, type=EventType.ENTER, timestamp=clock.now() - timedelta(hours=1))
+        for spot in west
+    )
+    db.commit()
+    body = search(api).json()
+    assert body["spot_code"].startswith("C")
+    assert "(Central lot)" in body["explanation"]["en"]
 
 
 def test_best_spot_respects_role_and_zone(api, lot, layout):
     assert spot_type(layout, search(api, user=102).json()["spot_id"]) == "disabled"
     for algorithm in Algorithm:
-        found = search(api, algorithm=algorithm, preferences={"zone": "E"}).json()
-        assert found["spot_code"].startswith("E-")
+        found = search(api, algorithm=algorithm, preferences={"zone": "NE1"}).json()
+        assert found["spot_code"].startswith("NE1-")
 
 
 def test_best_spot_can_be_booked(api, lot, clock):
@@ -297,17 +381,18 @@ def test_search_errors(api, db, lot):
     def error(response):
         return response.status_code, response.json()["detail"]
 
-    assert error(search(api, entrance="A-1-L")) == (404, "errors.entrance_not_found")
+    assert error(search(api, entrance="W1-S")) == (404, "errors.entrance_not_found")
     assert error(search(api, preferences={"zone": "X"})) == (404, "errors.zone_not_found")
     assert error(search(api, algorithm="magic")) == (422, "errors.validation")
     db.query(Spot).filter(Spot.zone_id == 1).update({"is_active": False})
     db.commit()
     for action in ("best-spot", "compare"):
-        response = search(api, action, preferences={"zone": "A"})
+        response = search(api, action, preferences={"zone": "W1"})
         assert error(response) == (404, "errors.no_matching_spot")
 
 
-def test_road_graph(api, lot):
+def test_road_graph(api, lot, layout):
     body = api.get("/api/search/graph").json()
-    assert (len(body["nodes"]), len(body["edges"])) == (800, 817)
-    assert [n["code"] for n in body["nodes"] if n["type"] == "entrance"] == ["ENT-1", "ENT-2"]
+    sizes = (len(body["nodes"]), len(body["edges"]))
+    assert sizes == (len(layout.graph_nodes), len(layout.graph_edges))
+    assert [n["code"] for n in body["nodes"] if n["type"] == "entrance"] == ["ENT-1"]

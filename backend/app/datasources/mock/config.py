@@ -13,21 +13,21 @@ from app.models import CheckInMethod, UserRole
 
 
 @dataclass(frozen=True)
-class ZoneConfig:
+class SectionConfig:
+    """One aisle of a lot (a row of ``zones``); its geometry is in ``campus.AISLES``."""
+
     code: str
     name_ka: str
     name_en: str
-    #: Top-left corner on the map, in meters (y grows downwards).
-    x: float
-    y: float
-    capacity: int
+    spots: int
 
 
 @dataclass(frozen=True)
-class EntranceConfig:
+class LotConfig:
     code: str
-    #: Entrances sit on the main road, so only the position along it is needed.
-    x: float
+    name_ka: str
+    name_en: str
+    sections: tuple[SectionConfig, ...]
 
 
 @dataclass(frozen=True)
@@ -40,35 +40,52 @@ class MockConfig:
     #: Public holidays: lectures are cancelled and the load is the same as on a weekend.
     holidays: tuple[date, ...] = (date(2026, 10, 14), date(2026, 11, 23))
 
-    # --- Layout (capacities add up to the total spot count) ---
-    zones: tuple[ZoneConfig, ...] = (
-        ZoneConfig("A", "მთავარი კორპუსი", "Main Building", 0, 0, 90),
-        ZoneConfig("B", "ბიბლიოთეკა", "Library", 60, 0, 90),
-        ZoneConfig("C", "სპორტული დარბაზი", "Sports Hall", 120, 0, 80),
-        ZoneConfig("D", "ბიზნესის სკოლა", "Business School", 20, 72, 80),
-        ZoneConfig("E", "ტექნოლოგიების სკოლა", "School of Technology", 80, 72, 80),
-        ZoneConfig("F", "სტუდენტური ცენტრი", "Student Center", 140, 72, 80),
+    # --- Layout: the real campus (geometry in campus.py) ---
+    #: Spot counts: West and Central are counted on street-level photos (img_1 to img_5 next to
+    #: the campus map), North-east is estimated from the map (img_6, 0.347 m per pixel from its
+    #: scale bar): 2.5 x 5 m spots on one aisle of about 33 m with a row on each side.
+    lots: tuple[LotConfig, ...] = (
+        LotConfig(
+            "W",
+            "დასავლეთის პარკინგი",
+            "West lot",
+            (
+                SectionConfig("W1", "დასავლეთი, ჩრდილოეთი", "West, north", 20),
+                SectionConfig("W2", "დასავლეთი, სამხრეთი", "West, south", 20),
+            ),
+        ),
+        LotConfig(
+            "C",
+            "ცენტრალური პარკინგი",
+            "Central lot",
+            (SectionConfig("C1", "ცენტრალური ეზო", "Central yard", 16),),
+        ),
+        LotConfig(
+            "NE",
+            "ჩრდილო-აღმოსავლეთის პარკინგი",
+            "North-east lot",
+            (
+                SectionConfig("NE1", "ჩრდ.-აღმ., სამხრეთი", "North-east, south", 13),
+                SectionConfig("NE2", "ჩრდ.-აღმ., ჩრდილოეთი", "North-east, north", 13),
+            ),
+        ),
     )
-    entrances: tuple[EntranceConfig, ...] = (
-        EntranceConfig("ENT-1", -20),
-        EntranceConfig("ENT-2", 240),
-    )
-    main_road_y: float = 60
-    spots_per_row: int = 15  # each aisle has one row on either side
     spot_width_m: float = 2.5
     spot_depth_m: float = 5.0
     lane_width_m: float = 6.0
+    #: A meter walked to the main building counts like this many meters driven when drivers
+    #: choose a spot. This is what makes the West lot fill first.
+    walking_weight: float = 2.0
     disabled_spot_share: float = 0.05
     staff_spot_share: float = 0.10
-    ev_spots_per_zone: int = 3
-    #: Share of all spots, split between the zones nearest to an entrance. Right after the
-    #: disabled and EV spots, so they are among the best in those zones.
+    ev_spots_per_zone: int = 1
+    #: Share of all spots: the most convenient ones after the disabled spots, by driving
+    #: distance plus walking distance (so all in the West lot, near the main door).
     vip_spot_share: float = 0.05
-    vip_zone_count: int = 2
 
     # --- Users ---
-    #: The main demand knob: 610 users fill about 90% of the 500 spots at the weekday peak.
-    user_count: int = 610
+    #: The main demand knob: about 1.2 users per spot fill ~90% of them at the weekday peak.
+    user_count: int = 106
     #: Students get the remainder.
     role_shares: tuple[tuple[UserRole, float], ...] = (
         (UserRole.STAFF, 0.15),
@@ -78,7 +95,7 @@ class MockConfig:
     #: Share of users with an electric car; they prefer EV spots.
     ev_driver_share: float = 0.06
     #: Share of users (not admins) who are VIP members; they prefer VIP spots.
-    vip_member_share: float = 0.04
+    vip_member_share: float = 0.08
     #: Reserved domain, so synthetic addresses never belong to a real person.
     email_domain: str = "cu.example"
 
@@ -152,8 +169,8 @@ class MockConfig:
     #: Registered users who park without booking on a given day.
     registered_walk_in_rate: float = 0.08
     #: Anonymous visitors per day.
-    walk_ins_per_workday: tuple[int, int] = (70, 110)
-    walk_ins_per_day_off: tuple[int, int] = (5, 15)
+    walk_ins_per_workday: tuple[int, int] = (12, 18)
+    walk_ins_per_day_off: tuple[int, int] = (1, 3)
     #: Share of workday visitors who arrive in the morning window.
     walk_in_morning_share: float = 0.6
     walk_in_morning_window: tuple[time, time] = (time(8, 30), time(10, 30))
@@ -162,9 +179,9 @@ class MockConfig:
 
     # --- Choosing a spot ---
     #: Free spots a driver compares before picking the closest one. More = near zones fill first.
-    spots_compared: int = 80
+    spots_compared: int = 30
     #: Random variation in how far a spot feels, in meters. More = zones fill more evenly.
-    spot_choice_noise_m: float = 40
+    spot_choice_noise_m: float = 25
     #: A user's favourite zone feels this much closer, in meters.
     favourite_zone_bonus_m: float = 15
 

@@ -33,7 +33,9 @@ class Preferences(BaseModel):
 
 
 class CompareRequest(BaseModel):
-    entrance: str = Field(description="Code of an entrance, e.g. ENT-1")
+    entrance: str = Field(
+        description="Code of the entrance: ENT-1, the gate on Pata Saakadze street"
+    )
     preferences: Preferences = Preferences()
 
 
@@ -137,7 +139,12 @@ def best_spot(
 ) -> SearchOut:
     """The spot that the chosen algorithm finds, with the way there."""
     problem = get_problem(body, user, session, source, clock)
-    (found,) = recommend(problem, [body.algorithm], settings.search_congestion_weight)
+    (found,) = recommend(
+        problem,
+        [body.algorithm],
+        settings.search_congestion_weight,
+        settings.search_walking_weight,
+    )
     return _to_out(problem.graph, found)
 
 
@@ -147,7 +154,12 @@ def compare(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> CompareOut:
     """All four algorithms on the same problem."""
-    found = recommend(problem, list(Algorithm), settings.search_congestion_weight)
+    found = recommend(
+        problem,
+        list(Algorithm),
+        settings.search_congestion_weight,
+        settings.search_walking_weight,
+    )
     return CompareOut(
         goals=sorted(problem.goals), results=[_to_out(problem.graph, f) for f in found]
     )

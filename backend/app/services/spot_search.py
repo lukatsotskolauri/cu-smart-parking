@@ -24,7 +24,7 @@ from app.ai.search import (
 from app.core.errors import AppError, ErrorKey
 from app.core.explanation import Explanation
 from app.datasources import DataSource, OccupancySnapshot, SpotStatus
-from app.models import GraphEdge, GraphNode, GraphNodeType, Spot, SpotType, Zone
+from app.models import GraphEdge, GraphNode, GraphNodeType, Lot, Spot, SpotType, Zone
 from app.services.alternatives import open_spots
 
 #: The searches take about a millisecond, so one measurement would be mostly noise.
@@ -39,6 +39,12 @@ class SearchProblem:
     goals: frozenset[int]
     #: Share of taken (occupied or booked) spots by zone code.
     zone_load: dict[str, float]
+    #: The same for the whole campus: the traffic on the campus roads, in and out.
+    road_load: float = 0.0
+    #: Zone code -> (lot code, lot name in ka, en), for the explanation.
+    lots: dict[str, tuple[str, str, str]] | None = None
+    #: Share of taken spots by lot code.
+    lot_load: dict[str, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -51,20 +57,24 @@ class Recommendation:
 
 
 def load_graph(session: Session) -> RoadGraph:
-    spots = session.execute(select(Spot.id, Zone.code).join(Zone, Zone.id == Spot.zone_id))
-    zone_of_spot = {spot_id: code for spot_id, code in spots}
+    spots = session.execute(
+        select(Spot.id, Zone.code, Spot.walk_m).join(Zone, Zone.id == Spot.zone_id)
+    )
+    zone_of_spot, walk = {}, {}
+    for spot_id, code, walk_m in spots:
+        zone_of_spot[spot_id], walk[spot_id] = code, walk_m
     zones = set(zone_of_spot.values())
 
     def zone(node: GraphNode) -> str | None:
         if node.spot_id is not None:
             return zone_of_spot[node.spot_id]
-        # Aisles are called "<zone>-<aisle>-…". Gates ("<zone>-GATE-…") are on the main road,
-        # where drivers to other zones pass as well.
-        prefix, _, rest = node.code.partition("-")
-        return prefix if prefix in zones and not rest.startswith("GATE") else None
+        # Aisle nodes are called "<zone>-…"; the campus roads ("R-…") belong to no zone.
+        prefix = node.code.partition("-")[0]
+        return prefix if prefix in zones else None
 
     nodes = [
-        Node(n.id, n.code, n.x, n.y, n.spot_id, zone(n)) for n in session.scalars(select(GraphNode))
+        Node(n.id, n.code, n.x, n.y, n.spot_id, zone(n), walk.get(n.spot_id, 0.0))
+        for n in session.scalars(select(GraphNode))
     ]
     segments = session.execute(
         select(GraphEdge.from_node_id, GraphEdge.to_node_id, GraphEdge.length_m)
@@ -76,6 +86,24 @@ def zone_loads(snapshot: OccupancySnapshot) -> dict[str, float]:
     total = Counter(s.zone_code for s in snapshot.spots)
     free = Counter(s.zone_code for s in snapshot.spots if s.status == SpotStatus.FREE)
     return {code: 1 - free[code] / count for code, count in total.items()}
+
+
+def campus_load(snapshot: OccupancySnapshot) -> float:
+    if not snapshot.spots:
+        return 0.0
+    return 1 - sum(s.status == SpotStatus.FREE for s in snapshot.spots) / len(snapshot.spots)
+
+
+def lot_loads(
+    zone_load: dict[str, float], sizes: dict[str, int], lots: dict[str, tuple[str, str, str]]
+) -> dict[str, float]:
+    taken: Counter[str] = Counter()
+    total: Counter[str] = Counter()
+    for zone, load in zone_load.items():
+        lot = lots[zone][0]
+        taken[lot] += load * sizes[zone]
+        total[lot] += sizes[zone]
+    return {lot: taken[lot] / total[lot] for lot in total if total[lot]}
 
 
 def build_problem(
@@ -105,11 +133,31 @@ def build_problem(
     )
     if not goals:
         raise AppError(404, ErrorKey.NO_MATCHING_SPOT)
-    return SearchProblem(graph, entrance_id, goals, zone_loads(source.get_current_occupancy(start)))
+    snapshot = source.get_current_occupancy(start)
+    zone_load = zone_loads(snapshot)
+    rows = session.execute(
+        select(Zone.code, Zone.capacity, Lot.code, Lot.name_ka, Lot.name_en).join(
+            Lot, Lot.id == Zone.lot_id
+        )
+    ).all()
+    lots = {zone: (lot, ka, en) for zone, _, lot, ka, en in rows}
+    sizes = Counter(s.zone_code for s in snapshot.spots)
+    return SearchProblem(
+        graph,
+        entrance_id,
+        goals,
+        zone_load,
+        road_load=campus_load(snapshot),
+        lots=lots,
+        lot_load=lot_loads(zone_load, dict(sizes), lots),
+    )
 
 
 def recommend(
-    problem: SearchProblem, algorithms: Collection[Algorithm], congestion_weight: float
+    problem: SearchProblem,
+    algorithms: Collection[Algorithm],
+    congestion_weight: float,
+    walking_weight: float = 0.0,
 ) -> list[Recommendation]:
     found = []
     for algorithm in algorithms:
@@ -121,8 +169,10 @@ def recommend(
                 problem.graph,
                 problem.start,
                 lambda node: node.id in problem.goals,
-                driving_cost(problem.zone_load, congestion_weight),
-                straight_line_heuristic(problem.graph, problem.goals),
+                driving_cost(
+                    problem.zone_load, congestion_weight, problem.road_load, walking_weight
+                ),
+                straight_line_heuristic(problem.graph, problem.goals, walking_weight),
             )
             times.append(time.perf_counter() - started)
         if not result.path:
@@ -137,8 +187,20 @@ def _explain(problem: SearchProblem, result: SearchResult) -> Explanation:
     """Which spot and why, followed by how the algorithm works."""
     spot = problem.graph.nodes[result.path[-1]]
     meters = round(result.distance_m)
+    walk = round(spot.walk_m)
     load = round(problem.zone_load[spot.zone] * 100)
     how = result.explanation
+    if problem.lots and spot.zone in problem.lots:
+        lot, ka, en = problem.lots[spot.zone]
+        lot_load = round((problem.lot_load or {}).get(lot, 0) * 100)
+        return Explanation(
+            ka=f"არჩეულია {spot.code} ({ka}): შესასვლელიდან {meters} მ, მთავარ კორპუსამდე "
+            f"{walk} მ ფეხით. პარკინგი {lot_load}%-ით, სექცია {spot.zone} {load}%-ით არის "
+            f"დატვირთული. {how.ka}",
+            en=f"Chose {spot.code} ({en}): {meters} m from the entrance, {walk} m on foot to "
+            f"the main building. The lot is {lot_load}% full, section {spot.zone} {load}%. "
+            f"{how.en}",
+        )
     return Explanation(
         ka=f"არჩეულია {spot.code}: შესასვლელიდან {meters} მ, ზონა {spot.zone} "
         f"{load}%-ით არის დატვირთული. {how.ka}",

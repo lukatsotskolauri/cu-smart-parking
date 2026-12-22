@@ -5,11 +5,11 @@ from datetime import date, datetime, time, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import Booking, BookingStatus
+from app.models import Booking, BookingStatus, Lot, Spot, Zone
 
 ArrivalVerdict = Literal["early", "on_time", "late"]
 DepartureVerdict = Literal["left_early", "on_time", "overstayed"]
@@ -60,6 +60,14 @@ def _tolerance(settings: Settings) -> int:
     return settings.punctuality_tolerance_minutes
 
 
+class LotPunctuality(BaseModel):
+    lot: str
+    arrivals: int
+    on_time_percent: float | None
+    late_arrivals: int
+    no_shows: int
+
+
 class PunctualityStats(BaseModel):
     day: date
     tolerance_minutes: int
@@ -73,6 +81,7 @@ class PunctualityStats(BaseModel):
     no_shows: int
     departures: int
     overstayed: int
+    by_lot: list[LotPunctuality] = Field(default_factory=list)
 
 
 def punctuality_stats(
@@ -126,6 +135,7 @@ def punctuality_stats(
     )
 
     on_time = arrivals - early - late
+    by_lot = _by_lot(session, midnight, next_midnight, now, tolerance, noticed)
     return PunctualityStats(
         day=day,
         tolerance_minutes=tolerance,
@@ -138,4 +148,47 @@ def punctuality_stats(
         no_shows=no_shows,
         departures=departures,
         overstayed=overstayed,
+        by_lot=by_lot,
     )
+
+
+def _by_lot(session, midnight, next_midnight, now, tolerance, noticed) -> list[LotPunctuality]:
+    arrival = Booking.arrival_delta_minutes
+    begins = func.lower(Booking.period)
+    arrived = and_(
+        Booking.checked_in_at >= midnight,
+        Booking.checked_in_at < next_midnight,
+        Booking.checked_in_at <= now,
+        arrival.is_not(None),
+    )
+    missed = and_(
+        Booking.status == BookingStatus.NO_SHOW,
+        begins >= midnight,
+        begins < next_midnight,
+        noticed <= now,
+    )
+    rows = session.execute(
+        select(
+            Lot.code,
+            func.count(Booking.id).filter(arrived),
+            func.count(Booking.id).filter(arrived, func.abs(arrival) <= tolerance),
+            func.count(Booking.id).filter(arrived, arrival > tolerance),
+            func.count(Booking.id).filter(missed),
+        )
+        .select_from(Lot)
+        .join(Zone, Zone.lot_id == Lot.id)
+        .join(Spot, Spot.zone_id == Zone.id)
+        .outerjoin(Booking, and_(Booking.spot_id == Spot.id, or_(arrived, missed)))
+        .group_by(Lot.id, Lot.code)
+        .order_by(Lot.id)
+    ).all()
+    return [
+        LotPunctuality(
+            lot=code,
+            arrivals=arrivals,
+            on_time_percent=round(100 * on_time / arrivals, 1) if arrivals else None,
+            late_arrivals=late,
+            no_shows=no_shows,
+        )
+        for code, arrivals, on_time, late, no_shows in rows
+    ]

@@ -21,15 +21,17 @@ SourceDep = Annotated[DataSource, Depends(get_data_source)]
 
 
 class ZoneOut(BaseModel):
-    """free + booked + occupied = total"""
+    """A section of a lot. free + booked + occupied = total"""
 
     id: int
+    lot_id: int | None
     code: str
     name_ka: str
     name_en: str
     x: float
     y: float
     entrance_distance_m: float
+    outline: list[list[float]] = Field(description="Around its aisle and spots, in meters")
     total: int = Field(description="Active spots")
     free: int
     booked: int
@@ -43,6 +45,7 @@ class SpotOut(BaseModel):
     type: SpotType
     x: float
     y: float
+    walk_m: float = Field(description="Walking distance to the main building")
     status: SpotStatus
     leaving_at: datetime | None = Field(description="Only while the status is leaving_soon")
 
@@ -55,7 +58,7 @@ class ZoneSpotsOut(BaseModel):
 
 @router.get("", response_model=list[ZoneOut])
 def list_zones(session: SessionDep, source: SourceDep, clock: ClockDep) -> list[ZoneOut]:
-    """Zones with their current occupancy."""
+    """Sections of the lots with their current occupancy."""
     counts: dict[str, Counter[SpotStatus]] = defaultdict(Counter)
     for spot in source.get_current_occupancy(clock.now()).spots:
         counts[spot.zone_code][spot.status] += 1
@@ -66,12 +69,14 @@ def list_zones(session: SessionDep, source: SourceDep, clock: ClockDep) -> list[
         zones.append(
             ZoneOut(
                 id=zone.id,
+                lot_id=zone.lot_id,
                 code=zone.code,
                 name_ka=zone.name_ka,
                 name_en=zone.name_en,
                 x=zone.x,
                 y=zone.y,
                 entrance_distance_m=zone.entrance_distance_m,
+                outline=zone.outline,
                 total=by_status.total(),
                 free=by_status[SpotStatus.FREE],
                 booked=by_status[SpotStatus.BOOKED],
@@ -108,6 +113,7 @@ def list_spots(
                 type=s.type,
                 x=s.x,
                 y=s.y,
+                walk_m=s.walk_m,
                 status=state[s.id].status,
                 leaving_at=state[s.id].leaving_at,
             )

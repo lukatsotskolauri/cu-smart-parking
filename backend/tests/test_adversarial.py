@@ -123,7 +123,7 @@ def recommend(api, user=None, **body):
 
 def test_recommend_zone(api, lot):
     body = recommend(api).json()
-    assert body["recommended_zone"] == body["zones"][0]["zone"] == "A"  # closest to an entrance
+    assert body["recommended_zone"] == body["zones"][0]["zone"] == "W1"  # closest to the gate
     assert 0 <= body["risk"] < 0.01
     assert body["rivals_per_turn"] == 1  # nobody arrived in the empty lot
     assert body["alpha_beta"]["nodes"] < body["minimax"]["nodes"]
@@ -142,12 +142,12 @@ def test_recommend_zone(api, lot):
 
 
 def test_recommend_zone_uses_the_wish_and_the_rights(api, lot):
-    assert recommend(api, preferred_zone="E").json()["recommended_zone"] == "E"
+    assert recommend(api, preferred_zone="NE1").json()["recommended_zone"] == "NE1"
     student, disabled = (recommend(api, user=u).json()["zones"][0]["free"] for u in (1, 102))
     assert disabled > student
-    # Even 77 free spots are no use if 100 cars may come: avoid the attractive zones.
+    # Free spots are no use if 100 cars may come: avoid the attractive zones.
     crowded = recommend(api, rivals_per_turn=100, depth=2).json()
     risks = {z["zone"]: z["risk"] for z in crowded["zones"]}
-    assert crowded["recommended_zone"] != "A" and risks["A"] == 1
+    assert crowded["recommended_zone"] != "W1" and risks["W1"] == 1
     assert recommend(api, preferred_zone="X").json()["detail"] == "errors.zone_not_found"
     assert recommend(api, depth=9).json()["detail"] == "errors.validation"

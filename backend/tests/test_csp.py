@@ -99,7 +99,8 @@ def test_solver_gives_up_at_the_node_limit():
 # --- balancing ---
 
 
-def make_spots(per_zone=10, zones="ABC"):
+def make_spots(per_zone=10, zones="ABC", lots=None):
+    """``lots``: zone -> lot code; without it the parking has no lots."""
     types = [SpotType.DISABLED, SpotType.STAFF, SpotType.EV]
     return [
         ParkingSpot(
@@ -108,6 +109,7 @@ def make_spots(per_zone=10, zones="ABC"):
             type=types[n] if n < 3 else SpotType.REGULAR,
             zone=zone,
             distance_m=100 * z + n,
+            lot=(lots or {}).get(zone, ""),
         )
         for z, zone in enumerate(zones)
         for n in range(per_zone)
@@ -231,6 +233,32 @@ def test_a_popular_zone_stops_at_the_limit():
     assert len(plan.moved_for_balance) == 1
 
 
+def test_a_full_lot_sends_drivers_to_another_lot():
+    """Zone A has room, but its lot X (A and B) would go above the limit: one driver goes to
+    lot Y, although zone B is nearer."""
+    spots = make_spots(lots={"A": "X", "B": "X", "C": "Y"})
+    taken = {s.id for s in spots if s.zone == "B"} | {1, 2, 4, 5, 6}  # A 5 of 10, B full
+    requests = [make_request(f"R{n}") for n in range(4)]
+    plan, free = plan_for(requests, spots, taken)
+    assert sorted(plan.spots[r.id].zone for r in requests) == ["A", "A", "A", "C"]
+    assert plan.lot_load_before == {"X": 0.75, "Y": 0.0}
+    assert plan.lot_load_after == {"X": 0.9, "Y": 0.1}
+    assert plan.load_after["A"] == 0.8  # the section alone would have taken all four
+    assert len(plan.moved_for_balance) == 1
+    assert_valid(requests, spots, free, plan)
+    without_lots, _ = plan_for(requests, make_spots(), taken)
+    assert sorted(without_lots.spots[r.id].zone for r in requests) == ["A"] * 4
+
+
+def test_sections_of_a_lot_are_balanced_too():
+    spots = make_spots(lots={"A": "X", "B": "X", "C": "Y"})
+    taken = {1, 2, 4, 5, 6, 7}  # A 6 of 10
+    requests = [make_request(f"R{n}") for n in range(4)]
+    plan, _ = plan_for(requests, spots, taken)
+    assert sorted(plan.spots[r.id].zone for r in requests) == ["A", "A", "A", "B"]
+    assert plan.lot_load_after["X"] == 0.5
+
+
 def test_the_limit_never_costs_anybody_a_spot():
     """If all other zones are full, a zone may go above the limit."""
     spots = make_spots()
@@ -293,7 +321,9 @@ def test_assign(api, lot, layout, clock):  # noqa: F811
         assert types[assigned["spot_id"]] in RIGHTS[request["role"]]
         assert assigned["zone"] == request["preferred_zone"] or request["preferred_zone"] is None
         assert set(assigned["explanation"]) == {"ka", "en"}
-    assert [z["zone"] for z in body["zones"]] == list("ABCDEF")
+    assert [z["zone"] for z in body["zones"]] == ["C1", "NE1", "NE2", "W1", "W2"]
+    assert [lot["zone"] for lot in body["lots"]] == ["C", "NE", "W"]
+    assert all(lot["after"] >= lot["before"] for lot in body["lots"])
     assert sum(z["after"] for z in body["zones"]) > sum(z["before"] for z in body["zones"])
     assert "30 of 30 requests got a spot" in body["explanation"]["en"]
     assert "30" in body["explanation"]["ka"]

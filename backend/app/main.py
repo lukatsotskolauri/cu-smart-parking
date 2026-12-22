@@ -10,6 +10,7 @@ from app.api import (
     adversarial,
     auth,
     bookings,
+    campus,
     csp,
     dev,
     health,
@@ -59,6 +60,7 @@ def create_app(*, run_jobs: bool = True) -> FastAPI:
     for module in (
         health,
         auth,
+        campus,
         zones,
         spots,
         search,

@@ -14,10 +14,12 @@ from app.datasources.mock.config import DEFAULT_CONFIG, MockConfig
 from app.datasources.mock.generator import generate
 from app.models import (
     Booking,
+    CampusFeature,
     Event,
     GraphEdge,
     GraphNode,
     Lecture,
+    Lot,
     Notification,
     Payment,
     Spot,
@@ -38,6 +40,7 @@ def seed(
     data = generate(config, charges=charges_of(settings or get_settings()))
     # Parents before children, so foreign keys are satisfied.
     tables: list[tuple[type[Base], list[dict[str, Any]]]] = [
+        (Lot, data.lots),
         (Zone, data.zones),
         (Spot, data.spots),
         (GraphNode, data.graph_nodes),
@@ -47,6 +50,7 @@ def seed(
         (Booking, data.bookings),
         (Event, data.events),
         (Tariff, data.tariffs),
+        (CampusFeature, data.campus_features),
         (Payment, data.payments),
         (Notification, []),  # only emptied
     ]

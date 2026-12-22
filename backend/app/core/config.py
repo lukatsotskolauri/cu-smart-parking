@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     #: How much busy zones count against a route (0 = only the distance matters). With 1, a
     #: meter in a completely full zone costs as much as two on a free road.
     search_congestion_weight: float = Field(0.5, ge=0)
+    #: A meter walked from the spot to the main building costs like this many meters driven.
+    search_walking_weight: float = Field(2.0, ge=0)
 
     # --- Zone balancing ---
     #: No zone is filled above this share while another zone has space.

@@ -17,7 +17,7 @@ from app.core.security import create_access_token
 from app.datasources import get_data_source
 from app.datasources.mock import MockDataSource
 from app.main import create_app
-from app.models import Spot, SpotType, User, UserRole, Zone
+from app.models import Lot, Spot, SpotType, User, UserRole, Zone
 from app.services.predictions import Predictor, get_predictor
 
 TEST_DATABASE = "parking_test"
@@ -108,9 +108,22 @@ def api(app, client, session_factory, clock):
 
 
 def add_parking(db, users: int = 3) -> None:
-    """One zone with a spot of every type (ids 1-4), one more regular spot (5), and users."""
+    """One lot with one zone, a spot of every type (ids 1-4), one more regular spot (5), and
+    users."""
+    db.add(Lot(id=1, code="W", name_ka="ლ", name_en="Lot", outline=[], entrance_distance_m=1))
+    db.flush()
     db.add(
-        Zone(id=1, code="A", name_ka="ა", name_en="A", x=0, y=0, entrance_distance_m=1, capacity=5)
+        Zone(
+            id=1,
+            lot_id=1,
+            code="A",
+            name_ka="ა",
+            name_en="A",
+            x=0,
+            y=0,
+            entrance_distance_m=1,
+            capacity=5,
+        )
     )
     db.flush()
     types = [SpotType.REGULAR, SpotType.DISABLED, SpotType.STAFF, SpotType.EV, SpotType.REGULAR]
@@ -156,7 +169,7 @@ def factory(db_engine):
         db.commit()
     yield factory
     with db_engine.begin() as connection:
-        connection.execute(text("TRUNCATE zones, users RESTART IDENTITY CASCADE"))
+        connection.execute(text("TRUNCATE lots, zones, users RESTART IDENTITY CASCADE"))
 
 
 def auth(user_id: int) -> dict[str, str]:

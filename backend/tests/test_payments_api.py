@@ -218,3 +218,14 @@ def test_punctuality_stats(api, clock, run_jobs):
     assert (stats["no_shows"], stats["tolerance_minutes"]) == (1, 5)
     other_day = api.get("/api/stats/punctuality", params={"day": "2026-10-06"}).json()
     assert (other_day["arrivals"], other_day["on_time_percent"]) == (0, None)
+    (lot,) = stats["by_lot"]
+    assert lot == {
+        "lot": "W",
+        "arrivals": 2,
+        "on_time_percent": 50.0,
+        "late_arrivals": 1,
+        "no_shows": 1,
+    }
+    assert other_day["by_lot"] == [
+        {"lot": "W", "arrivals": 0, "on_time_percent": None, "late_arrivals": 0, "no_shows": 0}
+    ]

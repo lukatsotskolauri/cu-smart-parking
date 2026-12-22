@@ -42,16 +42,62 @@ def test_history_window():
     assert january.history_start == date(2026, 11, 28)
 
 
-def test_spots(data):
-    assert [z["code"] for z in data.zones] == list("ABCDEF")
-    assert len(data.spots) == sum(z["capacity"] for z in data.zones) == 500
-    assert len({s["code"] for s in data.spots}) == 500
-    assert len({z["entrance_distance_m"] for z in data.zones}) == 6
+def test_lots_and_spots(data):
+    assert [(lot["id"], lot["code"]) for lot in data.lots] == [(1, "W"), (2, "C"), (3, "NE")]
+    assert [z["code"] for z in data.zones] == ["W1", "W2", "C1", "NE1", "NE2"]
+    capacity = Counter()
+    for zone in data.zones:
+        capacity[zone["lot_id"]] += zone["capacity"]
+    assert dict(capacity) == {1: 40, 2: 16, 3: 26}  # West and Central counted on photos
+    assert len(data.spots) == sum(z["capacity"] for z in data.zones) == 82
+    assert len({s["code"] for s in data.spots}) == 82
+    # Along Aspindza Turn: the West barrier, then the Central one; the North-east lot is far.
+    west, central, north_east = (lot["entrance_distance_m"] for lot in data.lots)
+    assert west < central < north_east
     for zone in data.zones:
         types = Counter(s["type"] for s in data.spots if s["zone_id"] == zone["id"])
-        assert types[SpotType.DISABLED] / zone["capacity"] == pytest.approx(0.05, abs=0.01)
-        assert types[SpotType.STAFF] / zone["capacity"] == pytest.approx(0.10, abs=0.01)
-        assert types[SpotType.EV] >= 2
+        assert types[SpotType.DISABLED] == round(zone["capacity"] * 0.05)
+        assert types[SpotType.STAFF] == round(zone["capacity"] * 0.10)
+        assert types[SpotType.EV] == 1
+
+
+def test_spots_lie_in_their_lot(data):
+    """Every spot center is inside the lot as traced from the map (a little slack for the
+    corners of the drawn outline)."""
+
+    def inside(point, polygon):
+        x, y = point
+        hits = False
+        for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1], strict=True):
+            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+                hits = not hits
+        return hits
+
+    lot_of_zone = {z["id"]: z["lot_id"] for z in data.zones}
+    outline = {lot["id"]: lot["outline"] for lot in data.lots}
+    outside = [
+        s["code"]
+        for s in data.spots
+        if not inside((s["x"], s["y"]), outline[lot_of_zone[s["zone_id"]]])
+    ]
+    assert len(outside) <= len(data.spots) * 0.1, outside
+
+
+def test_walking_distance_to_the_main_building(data):
+    walk = defaultdict(list)
+    lot_of_zone = {z["id"]: z["lot_id"] for z in data.zones}
+    for spot in data.spots:
+        assert spot["walk_m"] > 0
+        walk[lot_of_zone[spot["zone_id"]]].append(spot["walk_m"])
+    average = {lot: sum(w) / len(w) for lot, w in walk.items()}
+    assert average[1] < average[2] < average[3]  # West, Central, North-east
+
+
+def test_campus_map(data):
+    kinds = Counter(f["kind"] for f in data.campus_features)
+    assert kinds["entrance"] == 1 and kinds["building"] >= 2
+    codes = {f["code"] for f in data.campus_features}
+    assert {"pata-saakadze", "aspindza", "main", "ENT-1"} <= codes
 
 
 def test_every_graph_node_is_reachable(data):
@@ -61,7 +107,7 @@ def test_every_graph_node_is_reachable(data):
         neighbours[edge["from_node_id"]].append(edge["to_node_id"])
         neighbours[edge["to_node_id"]].append(edge["from_node_id"])
     entrances = [n["id"] for n in data.graph_nodes if n["type"] == GraphNodeType.ENTRANCE]
-    assert len(entrances) == 2
+    assert len(entrances) == 1  # the gate on Pata Saakadze street is the only way in and out
     seen, stack = {entrances[0]}, [entrances[0]]
     while stack:
         for node in neighbours[stack.pop()]:
@@ -94,7 +140,8 @@ def test_rates(data):
     assert statuses[BookingStatus.NO_SHOW] / len(data.bookings) == pytest.approx(0.08, abs=0.01)
     events = Counter(e["type"] for e in data.events)
     assert events[EventType.ENTER] == events[EventType.EXIT]
-    assert events[EventType.LEAVING_SOON] / events[EventType.EXIT] == pytest.approx(0.15, abs=0.01)
+    # One month on 82 spots: few enough events that the share wanders a little.
+    assert events[EventType.LEAVING_SOON] / events[EventType.EXIT] == pytest.approx(0.15, abs=0.02)
     assert any(e["user_id"] is None for e in data.events)
 
 
@@ -116,7 +163,7 @@ def test_arrivals_follow_lectures(data):
         lead = enter.replace(hour=min(held).hour, minute=min(held).minute, second=0) - enter
         before += timedelta(0) <= lead <= timedelta(minutes=40)
         total += 1
-    assert total > 1500
+    assert total > 1000
     assert before / total > 0.95
 
 
@@ -140,13 +187,15 @@ def test_punctuality_is_recorded(data):
     assert 0 < sum(m > 5 for m in departures) / len(departures) < 0.15
 
 
-def test_vip_spots_are_near_an_entrance(data):
+def test_vip_spots_are_near_the_building_and_the_entrance(data):
     vip = [s for s in data.spots if s["type"] == SpotType.VIP]
-    assert len(vip) == 25  # 5% of 500
-    nearest = sorted(data.zones, key=lambda z: z["entrance_distance_m"])[:2]
-    assert {s["zone_id"] for s in vip} == {z["id"] for z in nearest}
+    assert len(vip) == 4  # 5% of 82
+    west = {z["id"] for z in data.zones if z["lot_id"] == 1}
+    assert {s["zone_id"] for s in vip} <= west
+    regular = sorted(s["walk_m"] for s in data.spots if s["type"] == SpotType.REGULAR)
+    assert max(s["walk_m"] for s in vip) < regular[len(regular) // 4]
     members = {u["id"] for u in data.users if u["is_vip_member"]}
-    assert 10 < len(members) < 40
+    assert 5 < len(members) < 20
     assert all(u["role"] != UserRole.ADMIN for u in data.users if u["is_vip_member"])
 
 
@@ -236,11 +285,12 @@ def test_morning_peak_and_quiet_days_off(data):
     assert day_off_average < workday_average * 0.15
 
 
-def test_weekday_peak_fills_near_zones_first(full_data):
+def test_weekday_peak_fills_the_west_lot_first(full_data):
+    """Peak occupancy is 85-95% overall; the West lot fills most, the North-east lot least."""
     data = full_data
-    """Peak occupancy is 85-95% overall, highest near the entrances and 60-70% far away."""
-    capacity = {z["id"]: z["capacity"] for z in data.zones}
-    zone_of = {s["id"]: s["zone_id"] for s in data.spots}
+    lot_of_zone = {z["id"]: z["lot_id"] for z in data.zones}
+    capacity = Counter(lot_of_zone[s["zone_id"]] for s in data.spots)
+    zone_of = {s["id"]: lot_of_zone[s["zone_id"]] for s in data.spots}
     parked_by_day = defaultdict(Counter)
     for event in data.events:
         day = event["timestamp"].date()
@@ -252,17 +302,18 @@ def test_weekday_peak_fills_near_zones_first(full_data):
 
     daily = [parked.total() / sum(capacity.values()) for parked in parked_by_day.values()]
     assert 0.85 <= sum(daily) / len(daily) <= 0.95
-    assert min(daily) > 0.80
-    assert max(daily) < 0.97
+    # With 82 spots one car is more than 1%, so single days spread more.
+    assert min(daily) > 0.75
+    assert max(daily) < 1  # never completely full
 
-    nearest, *_, farthest = sorted(data.zones, key=lambda z: z["entrance_distance_m"])
     average = {
-        zone: sum(parked[zone] for parked in parked_by_day.values()) / len(daily) / capacity[zone]
-        for zone in capacity
+        lot: sum(parked[lot] for parked in parked_by_day.values()) / len(daily) / capacity[lot]
+        for lot in capacity
     }
-    assert average[nearest["id"]] >= 0.94
-    assert 0.60 <= average[farthest["id"]] <= 0.72
-    assert min(average, key=average.get) == farthest["id"]
+    west, central, north_east = (average[lot] for lot in (1, 2, 3))
+    assert west >= 0.95
+    assert west > central > north_east
+    assert 0.75 <= north_east <= 0.92
 
 
 def test_demo_starts_on_the_last_workday():
@@ -276,8 +327,9 @@ def test_trust_scores_follow_the_history(full_data):
     scores = [u["trust_score"] for u in data.users]
     assert min(scores) >= 0 and max(scores) == 150
     assert len(set(scores)) > 30
-    assert 5 < sum(s < 50 for s in scores) < 60  # some drivers are restricted in peak hours
+    restricted = sum(s < 50 for s in scores)
+    assert 2 < restricted < len(scores) * 0.1  # some drivers are restricted in peak hours
     no_shows = Counter(b["user_id"] for b in data.bookings if b["status"] == BookingStatus.NO_SHOW)
-    worst = [user for user, _ in no_shows.most_common(50)]
+    worst = [user for user, _ in no_shows.most_common(20)]
     average = sum(scores) / len(scores)
-    assert sum(u["trust_score"] for u in data.users if u["id"] in worst) / 50 < average - 30
+    assert sum(u["trust_score"] for u in data.users if u["id"] in worst) / 20 < average - 30

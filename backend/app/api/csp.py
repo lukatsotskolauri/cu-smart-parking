@@ -69,6 +69,7 @@ class ZoneLoadOut(BaseModel):
 class AssignOut(BaseModel):
     assignments: list[AssignmentOut]
     zones: list[ZoneLoadOut]
+    lots: list[ZoneLoadOut] = Field(description="The same by lot; `zone` holds the lot code")
     load_limit: float
     contested_zones: list[str] = Field(description="Higher trust scores chose first here")
     nodes: int = Field(description="Values the solver tried")
@@ -86,7 +87,8 @@ def samples(
     hours_ahead: Annotated[float, Query(ge=0, le=24)] = 0,
 ) -> list[RequestModel]:
     """Invented requests for trying out the assignment."""
-    zones = session.scalars(select(Zone.code).order_by(Zone.code)).all()
+    # Nearest to the entrance first: those are the most popular ones.
+    zones = session.scalars(select(Zone.code).order_by(Zone.entrance_distance_m, Zone.code)).all()
     now: datetime = clock.now() + timedelta(hours=hours_ahead)
     return [
         RequestModel.model_validate(r, from_attributes=True)
@@ -137,6 +139,10 @@ def assign_batch(
         zones=[
             ZoneLoadOut(zone=z, before=before, after=plan.load_after[z])
             for z, before in plan.load_before.items()
+        ],
+        lots=[
+            ZoneLoadOut(zone=lot, before=before, after=(plan.lot_load_after or {})[lot])
+            for lot, before in (plan.lot_load_before or {}).items()
         ],
         load_limit=settings.zone_load_limit,
         contested_zones=list(plan.contested_zones),
