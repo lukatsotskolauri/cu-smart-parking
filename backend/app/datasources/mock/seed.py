@@ -13,6 +13,8 @@ from app.core.db import Base, SessionLocal, check_database
 from app.datasources.mock.config import DEFAULT_CONFIG, MockConfig
 from app.datasources.mock.generator import generate
 from app.models import (
+    AppSetting,
+    AuditEntry,
     Booking,
     CampusFeature,
     Event,
@@ -53,6 +55,9 @@ def seed(
         (CampusFeature, data.campus_features),
         (Payment, data.payments),
         (Notification, []),  # only emptied
+        # What admins changed and a simulation snapshot: they name rows that are gone.
+        (AuditEntry, []),
+        (AppSetting, []),
     ]
     names = ", ".join(model.__tablename__ for model, _ in tables)
     session.execute(text(f"TRUNCATE {names} RESTART IDENTITY"))

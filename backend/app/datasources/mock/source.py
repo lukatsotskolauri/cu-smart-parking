@@ -47,6 +47,9 @@ class MockDataSource(DataSource):
     def is_available(self) -> bool:
         return True
 
+    def within(self, session_factory: sessionmaker[Session]) -> "MockDataSource":
+        return MockDataSource(session_factory)
+
     def get_demo_start(self) -> datetime:
         return DEFAULT_CONFIG.demo_start
 

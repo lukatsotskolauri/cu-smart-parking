@@ -7,6 +7,7 @@ so the history stays correct when the demo clock jumps.
 
 import asyncio
 import logging
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -95,7 +96,13 @@ def run_due_jobs(
     return JobReport(len(no_shows), len(to_remind), len(overdue), notices)
 
 
+#: Set while the simulator runs: it runs the jobs itself, once every simulated minute.
+held = threading.Event()
+
+
 def _tick() -> JobReport:
+    if held.is_set():
+        return JobReport(0, 0, 0)
     with SessionLocal() as session:
         return run_due_jobs(session, get_clock().now(), get_settings(), get_data_source())
 

@@ -51,6 +51,15 @@ FEATURES = {
     "services/plate_training.py": "Neural Networks",
     "api/vision.py": "Neural Networks",
 }
+#: They use the AI modules but are no area themselves: assistant, simulator, admin panel.
+NO_AREA = [
+    "ai/agent.py",
+    "services/agent.py",
+    "api/agent.py",
+    "api/admin.py",
+    "api/sim.py",
+    *(p.relative_to(APP).as_posix() for p in sorted((APP / "simulation").glob("*.py"))),
+]
 MODULES = [
     (path.relative_to(APP).as_posix(), path.relative_to(APP).parts[1])
     for path in sorted((APP / "ai").glob("*/**/*.py"))
@@ -70,6 +79,11 @@ def test_every_ai_module_names_its_area(module, package):
 @pytest.mark.parametrize(("module", "area"), FEATURES.items())
 def test_services_and_endpoints_name_the_area(module, area):
     assert areas_of(module) == [area]
+
+
+@pytest.mark.parametrize("module", NO_AREA)
+def test_what_connects_the_areas_has_none_of_its_own(module):
+    assert areas_of(module) == []
 
 
 @pytest.mark.parametrize("language", ["ka", "en"])

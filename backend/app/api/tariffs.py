@@ -8,11 +8,13 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
+from app.core.clock import VirtualClock, get_clock
 from app.core.config import Settings, get_settings
 from app.core.db import get_session
 from app.core.errors import error_responses
 from app.core.security import AdminUser
-from app.models import SpotType
+from app.models import AuditAction, SpotType
+from app.services import audit
 from app.services.pricing import FALLBACK_TYPE, Band
 from app.services.tariffs import load_bands, replace_bands
 
@@ -88,9 +90,10 @@ def tariffs(
 def replace_tariff(
     spot_type: SpotType,
     bands: list[BandIn],
-    _: AdminUser,
+    admin: AdminUser,
     session: SessionDep,
     settings: Annotated[Settings, Depends(get_settings)],
+    clock: Annotated[VirtualClock, Depends(get_clock)],
 ) -> TariffsOut:
     """Replace all bands of one spot type. They must cover the week exactly once (422
     `errors.tariff_gap` / `errors.tariff_overlap`). An empty list makes the type pay the regular
@@ -111,4 +114,13 @@ def replace_tariff(
             for b in bands
         ],
     )
+    audit.record(
+        session,
+        AuditAction.TARIFFS,
+        clock.now(),
+        admin,
+        spot_type=spot_type.value,
+        bands=len(bands),
+    )
+    session.commit()
     return _out(session, settings)

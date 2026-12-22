@@ -3,6 +3,7 @@
 AI area: Knowledge
 """
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import cache
@@ -11,7 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.ai.knowledge.base import KnowledgeBase, Situation
+from app.ai.knowledge.base import KnowledgeBase, KnowledgeFile, Situation
 from app.ai.knowledge.inference import ModelCheck, check_models, forward_chain
 from app.ai.knowledge.language import Atom, GroundRule, Parameter
 from app.ai.knowledge.proof import Inference, Proof, RuleResult
@@ -29,13 +30,66 @@ ALLOWED = Explanation(
 )
 
 
-@cache
-def knowledge_base() -> KnowledgeBase:
-    kb = KnowledgeBase.load(RULES_FILE)
+@dataclass(frozen=True)
+class KnowledgeChanges:
+    """What an admin changed in the rules file while the app runs; the file stays as it is."""
+
+    #: Parameter name -> new value, e.g. ``low_trust`` -> 40.
+    parameters: dict[str, int] = field(default_factory=dict)
+    #: Trust rule id -> how many points its penalty or reward is.
+    points: dict[str, int] = field(default_factory=dict)
+    #: Rules that no longer take part in any inference.
+    disabled: frozenset[str] = frozenset()
+
+
+_changes = KnowledgeChanges()
+
+
+def build_knowledge_base(changes: KnowledgeChanges) -> KnowledgeBase:
+    """The rules file with these changes. Raises ValueError if they do not fit it."""
+    data = json.loads(RULES_FILE.read_text(encoding="utf-8"))
+    for name, value in changes.parameters.items():
+        if name not in data["parameters"]:
+            raise ValueError(f"unknown parameter {name}")
+        data["parameters"][name]["value"] = value
+    known = {rule["id"]: rule for rule in data["rules"]}
+    for rule_id, amount in changes.points.items():
+        rule = known.get(rule_id)
+        predicate = rule and rule["then"].split("(")[0]
+        if predicate not in ("Penalty", "Reward") or amount < 0:
+            raise ValueError(f"rule {rule_id} has no points to change")
+        rule["then"] = f"{predicate}(user, {amount})"
+    if not changes.disabled <= known.keys():
+        raise ValueError("unknown rule")
+    data["rules"] = [rule for rule in data["rules"] if rule["id"] not in changes.disabled]
+    kb = KnowledgeBase(KnowledgeFile.model_validate(data))
     for rule in kb.rules.values():
         if (rule.conclusion.atom.predicate == CAN_BOOK.predicate) != (rule.error is not None):
             raise ValueError(f"rule {rule.id}: an error belongs to rules that forbid a booking")
     return kb
+
+
+@cache
+def knowledge_base() -> KnowledgeBase:
+    return build_knowledge_base(_changes)
+
+
+def original_knowledge_base() -> KnowledgeBase:
+    """As the file says, for the defaults that the admin page shows."""
+    return build_knowledge_base(KnowledgeChanges())
+
+
+def change_knowledge_base(changes: KnowledgeChanges) -> KnowledgeBase:
+    """From now on every inference uses the rules with these changes."""
+    global _changes  # noqa: PLW0603 - one knowledge base for the whole app
+    kb = build_knowledge_base(changes)
+    _changes = changes
+    knowledge_base.cache_clear()
+    return kb
+
+
+def knowledge_changes() -> KnowledgeChanges:
+    return _changes
 
 
 # --- may this booking be made? ---

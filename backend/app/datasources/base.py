@@ -84,6 +84,12 @@ class DataSource(ABC):
     def is_available(self) -> bool:
         """Whether the underlying source can currently serve data."""
 
+    def within(self, session_factory: Any) -> "DataSource":
+        """The same source reading through these sessions, e.g. in a transaction that is
+        rolled back (the simulator's comparison). Sources without a database return
+        themselves."""
+        return self
+
     def get_demo_start(self) -> datetime | None:
         """Where the virtual clock should start in dev mode; None means the real time."""
         return None

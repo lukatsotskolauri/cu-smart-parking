@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     version: str = "0.1.0"
     #: "dev" enables /api/dev/* and `make seed`; set APP_ENV=prod for a real deployment.
     app_env: Literal["dev", "prod"] = "dev"
+    #: Every signed-in user may run the simulator (a presentation). Default: in dev mode only.
+    demo_mode: bool | None = None
     database_url: str = "postgresql+psycopg://parking:parking@localhost:5433/parking"
     data_source: str = "mock"
     timezone: str = "Asia/Tbilisi"
@@ -117,6 +119,10 @@ class Settings(BaseSettings):
     @property
     def is_dev(self) -> bool:
         return self.app_env == "dev"
+
+    @property
+    def is_demo(self) -> bool:
+        return self.is_dev if self.demo_mode is None else self.demo_mode
 
     @property
     def cors_origin_list(self) -> list[str]:

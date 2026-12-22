@@ -1,4 +1,5 @@
-"""ORM models: layout, people, bookings, events, timetable, road graph, tariffs, payments."""
+"""ORM models: layout, people, bookings, events, timetable, road graph, tariffs, payments,
+runtime settings and the audit log."""
 
 from __future__ import annotations
 
@@ -69,6 +70,8 @@ class CheckInMethod(StrEnum):
     BUTTON = "button"
     PLATE = "plate"
     GEOFENCE = "geofence"
+    #: By an admin, on behalf of the driver.
+    ADMIN = "admin"
 
 
 class EventType(StrEnum):
@@ -381,3 +384,44 @@ class GraphEdge(Base):
     from_node_id: Mapped[int] = mapped_column(ForeignKey("graph_nodes.id"))
     to_node_id: Mapped[int] = mapped_column(ForeignKey("graph_nodes.id"), index=True)
     length_m: Mapped[float] = mapped_column(Float)
+
+
+class AppSetting(Base):
+    """Something an admin changed at runtime, or the state of a running simulation."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(TimestampTZ)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+class AuditAction(StrEnum):
+    """What an admin did; the life of a booking itself comes from its events and payments."""
+
+    CHECK_IN = "check_in"
+    CHECK_OUT = "check_out"
+    CANCEL = "cancel"
+    TRUST = "trust"
+    SPOT = "spot"
+    SETTINGS = "settings"
+    KNOWLEDGE = "knowledge"
+    TARIFFS = "tariffs"
+
+
+class AuditEntry(Base):
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(TimestampTZ, index=True)
+    #: The admin; null for the simulation.
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    action: Mapped[str] = mapped_column(String(40))
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    spot_id: Mapped[int | None] = mapped_column(ForeignKey("spots.id"))
+    #: E.g. the reason and the scores before and after.
+    details: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'")
+    )
