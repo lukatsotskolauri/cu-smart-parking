@@ -27,6 +27,9 @@
   --status-occupied-fg: #ffffff;
   --status-predicted: #1d4ed8;
   --status-predicted-fg: #ffffff;
+
+  /* VIP spots: a violet frame and crown, never a status color. >= 4.5:1 on surface and zone. */
+  --vip: #7e22ce;
 }
 
 .dark {
@@ -49,6 +52,8 @@
   --status-occupied-fg: #450a0a;
   --status-predicted: #60a5fa;
   --status-predicted-fg: #172554;
+
+  --vip: #d8b4fe;
 }
 
 @theme inline {
@@ -73,6 +78,7 @@
   --color-status-occupied-fg: var(--status-occupied-fg);
   --color-status-predicted: var(--status-predicted);
   --color-status-predicted-fg: var(--status-predicted-fg);
+  --color-vip: var(--vip);
 }
 
 html {

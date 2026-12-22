@@ -11,6 +11,8 @@ export interface User {
   role: Role;
   plate_number: string;
   trust_score: number;
+  /** Missing in sessions saved before step 6.5. */
+  is_vip_member?: boolean;
 }
 
 interface SessionState {

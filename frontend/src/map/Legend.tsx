@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { StatusGlyph } from './glyphs';
+import { StatusGlyph, TypeGlyph } from './glyphs';
 import { STATUS_STYLE, STATUSES } from './status';
 
 export function Legend() {
@@ -18,6 +18,12 @@ export function Legend() {
           <span className="truncate">{t(`status.${status}`)}</span>
         </li>
       ))}
+      <li className="flex items-center gap-1.5 rounded-md border-2 border-vip px-2 py-0.5 text-xs font-semibold">
+        <span className="text-vip">
+          <TypeGlyph type="vip" size="1.1em" />
+        </span>
+        <span className="truncate">{t('spot.vipLegend')}</span>
+      </li>
     </ul>
   );
 }

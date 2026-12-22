@@ -11,11 +11,13 @@ import {
   type Booking,
 } from '../api/bookings';
 import { useVirtualClock } from '../api/health';
+import { formatMoney, isZero } from '../api/payments';
 import { formatPeriod, formatTime } from '../lib/time';
 import { STATUS_STYLE } from '../map/status';
 import { SimulatedBadge } from './badges';
 import { Countdown } from './Countdown';
 import { Icon } from './Icon';
+import { Punctuality } from './Punctuality';
 import { ErrorState, LoadingState } from './States';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './buttons';
 
@@ -24,8 +26,16 @@ const EXTEND_MINUTES = [15, 30, 60];
 const MINUTE_MS = 60_000;
 
 /** The current booking with its QR code and everything the driver can do with it. */
-export function BookingCard({ booking }: { booking: Booking }) {
-  const { t } = useTranslation();
+export function BookingCard({
+  booking,
+  onCheckedOut,
+}: {
+  booking: Booking;
+  /** Opens the payment screen for what is due. */
+  onCheckedOut: (booking: Booking) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const estimate = booking.estimated_cost?.total;
   const isBooked = booking.status === 'booked';
   const badge =
     STATUS_STYLE[isBooked ? 'booked' : booking.leaving_at ? 'leaving_soon' : 'occupied'].badge;
@@ -57,15 +67,29 @@ export function BookingCard({ booking }: { booking: Booking }) {
               {t('booking.checkInBy', { time: formatTime(new Date(booking.check_in_deadline)) })}
             </p>
           )}
+          <Punctuality booking={booking} />
+          {estimate && (
+            <p className="text-sm">
+              {t('money.estimate', { amount: formatMoney(t, estimate, i18n.language) })}
+              {!isZero(booking.paid) &&
+                ` · ${t('money.prepaid', { amount: formatMoney(t, booking.paid, i18n.language) })}`}
+            </p>
+          )}
         </div>
-        <Actions booking={booking} />
+        <Actions booking={booking} onCheckedOut={onCheckedOut} />
       </div>
       <QrCode booking={booking} />
     </article>
   );
 }
 
-function Actions({ booking }: { booking: Booking }) {
+function Actions({
+  booking,
+  onCheckedOut,
+}: {
+  booking: Booking;
+  onCheckedOut: (booking: Booking) => void;
+}) {
   const { t } = useTranslation();
   const { now } = useVirtualClock();
   const { data: rules } = useBookingRules();
@@ -108,7 +132,9 @@ function Actions({ booking }: { booking: Booking }) {
         <button
           type="button"
           disabled={isBusy}
-          onClick={() => action.mutate(bookingCalls.checkOut(booking.id))}
+          onClick={() =>
+            action.mutate(bookingCalls.checkOut(booking.id), { onSuccess: onCheckedOut })
+          }
           className={PRIMARY_BUTTON}
         >
           {t('bookings.checkOut')}

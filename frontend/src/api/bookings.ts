@@ -1,6 +1,8 @@
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSessionStore } from '../stores/session';
 import { apiCall, apiGet, apiGetText, type ApiCall } from './client';
+import type { SpotType } from './parking';
+import type { Cost, Money, Payment } from './payments';
 
 export type BookingStatus = 'booked' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
 
@@ -15,6 +17,18 @@ export interface Booking {
   checked_in_at: string | null;
   checked_out_at: string | null;
   leaving_at: string | null;
+  spot_type: SpotType;
+  /** Check-in against the booked start; negative minutes = early. */
+  arrival: { minutes: number; verdict: 'early' | 'on_time' | 'late' } | null;
+  /** Check-out against the booked end; positive minutes = overstayed. */
+  departure: { minutes: number; verdict: 'left_early' | 'on_time' | 'overstayed' } | null;
+  /** While the booking is live, if the driver comes and leaves on time. */
+  estimated_cost: Cost | null;
+  /** Once it is over, from the real stay. */
+  final_cost: Cost | null;
+  paid: Money;
+  due: Money;
+  payments: Payment[];
 }
 
 export interface BookingRules {
@@ -28,6 +42,8 @@ export interface BookingRequest {
   spot_id: number;
   start: string;
   end: string;
+  /** Pay the estimate now (simulated). Opens VIP spots to drivers who are not members. */
+  prepay?: boolean;
 }
 
 export interface Alternative {
@@ -106,6 +122,18 @@ function useBookingChange<Variables>(mutationFn: (variables: Variables) => Promi
 }
 
 export const useBookingAction = () => useBookingChange((call: ApiCall) => apiCall<Booking>(call));
+
+/** The simulated payment of what is due. No card data is sent: the form stays in the browser. */
+export const usePayment = () =>
+  useBookingChange(
+    async (bookingId: number) =>
+      (
+        await apiCall<{ payment: Payment; booking: Booking }>({
+          method: 'POST',
+          path: `/bookings/${bookingId}/pay`,
+        })
+      ).booking,
+  );
 
 /** True while any change to a booking is being sent, from whichever screen. */
 export const useBookingBusy = () => useIsMutating({ mutationKey: MUTATION_KEY }) > 0;

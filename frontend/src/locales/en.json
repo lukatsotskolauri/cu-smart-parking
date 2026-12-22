@@ -76,7 +76,8 @@
     },
     "loginToBook": "Log in to book",
     "leavesIn": "Leaves in {{time}}",
-    "leavesNow": "Leaves any moment"
+    "leavesNow": "Leaves any moment",
+    "vipLegend": "VIP spot"
   },
   "booking": {
     "date": "Date",
@@ -95,7 +96,10 @@
     "bookInstead": "Book {{spot}} instead",
     "done": "Booked: {{period}}.",
     "checkInBy": "Check in before {{time}}.",
-    "showMine": "My bookings"
+    "showMine": "My bookings",
+    "vipPrepay": "VIP spot: free for VIP members and staff. You can book it by paying the VIP tariff in advance.",
+    "prepay": "Pay now",
+    "payAndBook": "Pay and book"
   },
   "bookings": {
     "active": "Current booking",
@@ -214,7 +218,12 @@
     "entrance_not_found": "Entrance not found.",
     "no_matching_spot": "No free spot matches your wishes.",
     "daily_limit": "You can book at most {{max_per_day}} times per day.",
-    "low_trust_in_peak": "Your trust score is low, so in peak hours you can book at most {{low_trust_hours}} hour ahead."
+    "low_trust_in_peak": "Your trust score is low, so in peak hours you can book at most {{low_trust_hours}} hour ahead.",
+    "admin_only": "Only administrators can do this.",
+    "vip_prepay_required": "VIP spots are for VIP members and staff. Pay the VIP tariff in advance to book one.",
+    "nothing_to_pay": "There is nothing to pay.",
+    "tariff_gap": "The bands leave a gap on day {{weekday}} (0 = Monday) at {{time}}.",
+    "tariff_overlap": "Two bands overlap on day {{weekday}} (0 = Monday) at {{time}}."
   },
   "notifications": {
     "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
@@ -494,5 +503,49 @@
     "badge": "Simulated",
     "data": "The cars and their history are generated. The algorithms really run.",
     "requests": "The requests are invented; the algorithm really computes the plan."
+  },
+  "money": {
+    "amount": "{{value}} ₾",
+    "estimate": "Estimated cost: {{amount}}",
+    "prepaid": "paid in advance: {{amount}}",
+    "total": "Total",
+    "overtimeBand": "{{band}}, after the booked end",
+    "overtimeFee": "Overtime fee",
+    "noShowFee": "No-show fee",
+    "cost": "Cost: {{amount}}",
+    "paid": "Paid {{amount}}",
+    "refunded": "Refunded {{amount}}",
+    "payDue": "Pay {{amount}}"
+  },
+  "tariffs": {
+    "bands": {
+      "peak": "Peak",
+      "day": "Day",
+      "evening": "Evening",
+      "night": "Night"
+    }
+  },
+  "payment": {
+    "title": "Payment",
+    "notice": "No real payment: nothing is charged, and the card details never leave this page.",
+    "cardNumber": "Card number",
+    "expiry": "Expiry (MM/YY)",
+    "cvc": "CVC",
+    "cancel": "Cancel",
+    "pay": "Pay {{amount}}",
+    "processing": "Paying…",
+    "done": "Paid {{amount}}."
+  },
+  "punctuality": {
+    "arrival": {
+      "early": "Arrived {{minutes}} min early",
+      "on_time": "Arrived on time",
+      "late": "Arrived {{minutes}} min late"
+    },
+    "departure": {
+      "left_early": "Left {{minutes}} min early",
+      "on_time": "Left on time",
+      "overstayed": "Overstayed by {{minutes}} min"
+    }
   }
 }

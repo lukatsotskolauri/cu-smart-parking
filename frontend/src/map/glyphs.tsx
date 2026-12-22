@@ -50,3 +50,10 @@ export function TypeGlyph({ type, ...place }: Place & { type: SpotType }) {
   const path = TYPE_PATHS[type];
   return path && <Glyph path={path} {...place} />;
 }
+
+/** The crown in the VIP color, for lists and panels (on the map it sits on the status color). */
+export const VipMark = ({ size }: { size: string }) => (
+  <span className="text-vip">
+    <TypeGlyph type="vip" size={size} />
+  </span>
+);

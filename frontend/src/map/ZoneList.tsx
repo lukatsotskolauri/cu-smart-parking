@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { zoneLoad, zoneName, type Spot } from '../api/parking';
 import { Countdown } from '../components/Countdown';
-import { TypeGlyph } from './glyphs';
+import { TypeGlyph, VipMark } from './glyphs';
 import { STATUS_STYLE } from './status';
 import type { MapZone } from './geometry';
 
@@ -56,7 +56,11 @@ export function ZoneList({ zones, selectedId, onSelect }: Props) {
                       >
                         <span className="flex items-center gap-1.5 font-semibold">
                           {spot.code}
-                          <TypeGlyph type={spot.type} size="1em" />
+                          {spot.type === 'vip' ? (
+                            <VipMark size="1em" />
+                          ) : (
+                            <TypeGlyph type={spot.type} size="1em" />
+                          )}
                         </span>
                         <span className="block text-xs text-fg-muted">
                           {t(`spot.types.${spot.type}`)}

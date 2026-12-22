@@ -252,6 +252,19 @@ const SpotLayer = memo(function SpotLayer({
             strokeWidth={0.2}
             className={STATUS_STYLE[spot.status].fill}
           />
+          {spot.type === 'vip' && (
+            // A frame around the status color, so VIP spots stand out at every zoom level.
+            <rect
+              data-vip
+              x={-1.3}
+              y={-2.5}
+              width={2.6}
+              height={5}
+              rx={0.5}
+              strokeWidth={0.35}
+              className="fill-none stroke-vip"
+            />
+          )}
           {detailed && (
             <g className={STATUS_STYLE[spot.status].text}>
               <TypeGlyph type={spot.type} x={-0.6} y={-2.15} size={1.2} />

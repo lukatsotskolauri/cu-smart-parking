@@ -10,7 +10,7 @@ import { formatPeriod, formatTime } from '../lib/time';
 import { useSessionStore } from '../stores/session';
 import { BookingForm } from './BookingForm';
 import { SpotChance } from './SpotChance';
-import { StatusGlyph, TypeGlyph } from './glyphs';
+import { StatusGlyph, TypeGlyph, VipMark } from './glyphs';
 import { STATUS_STYLE } from './status';
 
 interface Props {
@@ -92,7 +92,11 @@ export function SpotPanel({ spot, zone, confirmed, onBooked, onClose }: Props) {
         </dd>
         <dt className="text-fg-muted">{t('spot.type')}</dt>
         <dd className="flex items-center gap-1.5 font-semibold">
-          <TypeGlyph type={spot.type} size="1.2em" />
+          {spot.type === 'vip' ? (
+            <VipMark size="1.2em" />
+          ) : (
+            <TypeGlyph type={spot.type} size="1.2em" />
+          )}
           {t(`spot.types.${spot.type}`)}
         </dd>
         <dt className="text-fg-muted">{t('spot.zone')}</dt>
