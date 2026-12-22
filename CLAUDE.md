@@ -118,6 +118,20 @@ within that time.
   then EasyOCR (extra `ocr`), our character CNN (`make train`) or, without both, the simulated reader (badge).
   `plates.py` checks the format `AA-123-BB`. A read plate checks in only the caller's own booking (an admin's: any
   car), with method `plate`. Real photos for `tests/test_plates_real.py` go into `tests/plates_real/` (not in git).
+- **Lecture schedule** (`services/schedule.py`, `/api/schedule`): weekly `lectures` of a driver; "Load from university
+  timetable" replaces them with `DataSource.get_timetable` (mock: the seeded schedule). Cancellations come from
+  `get_cancellations` / `set_cancelled` (mock: `lectures.cancelled_dates`; dev: `POST /api/dev/lectures/{id}/cancel`).
+  A lecture needs a booking from `lecture_booking_before_minutes` (20) before to `lecture_booking_after_minutes` (10)
+  after; lectures of a day share one while it stays within `booking_max_hours`. A lecture counts as booked only if a
+  booking spans it. The job `notify_cancellations` sends `lecture_cancelled` once per booking and lecture day, with a
+  release action.
+- **Agent** (`ai/agent.py`, pure; `services/agent.py` gives it the modules as `Tools`; no area of its own):
+  perceive -> decide -> act, documented in PEAS terms. `GET /api/agent/recommendations` returns at most
+  `agent_max_recommendations` (3), ranked by utility; each has an explanation, the price from `BookingService.quote`
+  and its `contributions` (area, method, finding): Minimax at peak hours, the regression forecast, A*
+  (`spot_search.best_spot`), the knowledge base (`decide_booking`, never `ai/logic`) and Bayes/HMM (only within
+  `MAX_AHEAD`). It books nothing; a refused booking has no action. The forecast, not the stored future, gives the loads
+  (`observed_at=now`). The Map page shows it as "Recommended for you", the Schedule page as suggested bookings.
 - **No algorithm showcase page:** AI results appear inside the driver's flow (map, search, booking), each with its
   `AiExplanation`. The endpoints that only explain an algorithm stay in the API.
 
@@ -139,18 +153,20 @@ use the pair together.
 backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (managed with uv)
   app/api/          HTTP routers (mounted under /api) and the /ws/occupancy WebSocket
   app/core/         config (incl. booking rules), db, virtual clock, errors, JWT, Explanation model
-  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, history, predictions, background jobs, pricing, tariffs, payments, punctuality
+  app/services/     business logic: bookings, alternatives, live statuses, spot search, rules, assignment, zone choice, history, predictions, background jobs, pricing, tariffs, payments, punctuality, schedule, agent
   app/models.py     ORM models (all tables)
   app/datasources/  DataSource interface + MockDataSource (adapter pattern)
     mock/           config.py (all generator parameters), campus.py (traced geometry), generator.py,
                     seed.py, source.py
   scripts/          small command-line reports
-  app/ai/           search, knowledge, logic, csp, adversarial, probability, ml, neural, nlp, vision
+  app/ai/           search, knowledge, logic, csp, adversarial, probability, ml, neural, nlp, vision;
+                    agent.py (the parking assistant)
   models/           trained models of `make train` (not in git)
   alembic/          migrations (0001 enables btree_gist, 0002 creates the tables, 0003 adds
                     deadlines and notifications, 0004 adds the read state, 0005 adds VIP spots
                     and members, 0006 adds tariffs, payments, punctuality and costs, 0007 adds lots,
-                    walking distances and the campus map)
+                    walking distances and the campus map, 0008 adds lecture-cancelled notifications
+                    with their `meta`)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```

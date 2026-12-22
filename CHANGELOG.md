@@ -1,5 +1,26 @@
 # Changelog
 
+## [Step 10] Lecture schedule and the parking assistant (2026-12-22)
+
+After pulling: `make migrate` (0008: notification type `lecture_cancelled` and `notifications.meta`).
+
+### Added
+- **My schedule page** (`/schedule`): add, change and delete weekly lectures, or load the university timetable
+  (simulated: the schedule the seed generated). The next 7 days show each lecture as booked, cancelled or open; in
+  dev mode each one can be cancelled or restored (simulated).
+- **Suggested bookings:** each lecture day without a booking gets one from 20 minutes before to 10 minutes after the
+  lecture; lectures close together share one up to the 6-hour limit. One tap books it.
+- **Timetable adapter:** `DataSource.get_timetable`, `get_cancellations` and `set_cancelled`, with the mock in
+  `MockDataSource`. `POST /api/dev/lectures/{id}/cancel` cancels a lecture on a day and notifies at once; the
+  background job also checks every round.
+- **Notification "Your lecture … was cancelled. Release spot …?"** with a Release button.
+- **Parking assistant** (`app/ai/agent.py`): an agent with percepts (occupancy, forecast, schedule, bookings, trust
+  score, cancellations), actions (release, check in, book, park now) and a utility as its performance measure. Its
+  plans use Minimax, the regression forecast, A*, the knowledge base and Bayes/HMM; every recommendation names them
+  and carries the estimated price. `GET /api/agent/recommendations`.
+- **Map page:** the card "Recommended for you" above the search, with one-tap actions and "How it was decided".
+- `/api/schedule`: `GET/POST /lectures`, `PUT/DELETE /lectures/{id}`, `POST /load-timetable`, `GET /upcoming`.
+
 ## [Step 9] NLP booking requests and plate recognition (2026-12-22)
 
 After pulling: `make install` (new: Pillow, SciPy, python-multipart; extra `ocr` with EasyOCR, whose models download
