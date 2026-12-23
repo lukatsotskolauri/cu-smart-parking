@@ -241,7 +241,9 @@ def test_walking_leads_to_spots_near_the_main_building(graph):
     goals = {n.id for n in graph.nodes.values() if n.spot_id}
     nearest = graph.nodes[run(ASTAR, graph, start, goals).path[-1]]
     walking = graph.nodes[run(ASTAR, graph, start, goals, walking=2).path[-1]]
-    assert nearest.zone in ("W1", "W2")  # the West barrier is the first one on Aspindza Turn
+    # The West and Central lots both start at the junction by the guard booth; the stalls of
+    # the Central lot's west row are right at its start, those of the West lot behind a lawn.
+    assert nearest.zone in ("W1", "W2", "C1")
     assert walking.walk_m <= nearest.walk_m
     assert walking.walk_m == pytest.approx(min(graph.nodes[g].walk_m for g in goals), abs=8)
 
@@ -317,10 +319,15 @@ def test_best_spot(api, lot, layout):
     walk = settings.search_walking_weight * spot["walk_m"]
     assert body["cost"] == pytest.approx(body["distance_m"] + walk)
     meters, on_foot = round(body["distance_m"]), round(spot["walk_m"])
-    start = f"Chose {body['spot_code']} (West lot): {meters} m from the entrance, {on_foot} m "
+    # The West lot or the Central one: both start by the main building.
+    lot_id = next(z["lot_id"] for z in layout.zones if z["id"] == spot["zone_id"])
+    chosen = next(row for row in layout.lots if row["id"] == lot_id)
+    assert chosen["code"] in ("W", "C")
+    start = f"Chose {body['spot_code']} ({chosen['name_en']}): {meters} m from the entrance, "
+    start += f"{on_foot} m "
     assert body["explanation"]["en"].startswith(start)
     assert "The lot is 0% full" in body["explanation"]["en"]
-    assert "დასავლეთის პარკინგი" in body["explanation"]["ka"]
+    assert chosen["name_ka"] in body["explanation"]["ka"]
     assert spot["type"] in ("regular", "ev")
     other = search(api, algorithm="bfs").json()
     assert other["algorithm"] == "bfs" and other["cost"] >= body["cost"]  # A* is the cheapest

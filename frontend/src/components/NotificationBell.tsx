@@ -19,7 +19,7 @@ export function NotificationBell() {
   return (
     <Popover
       label={unread ? t('notifications.unread', { count: unread }) : t('notifications.title')}
-      buttonClassName="relative flex size-10 items-center justify-center rounded-lg border border-line hover:bg-surface"
+      buttonClassName="relative flex size-11 items-center justify-center rounded-lg border border-line hover:bg-surface"
       button={
         <>
           <Icon name="bell" />

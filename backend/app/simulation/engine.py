@@ -41,13 +41,14 @@ from app.models import (
     UserRole,
     Zone,
 )
-from app.services.agent import forecast_loads
+from app.services.agent import MINIMAX_DEPTH, forecast_loads
 from app.services.alternatives import open_spots
 from app.services.assignment import assign
 from app.services.bookings import BookingService
 from app.services.jobs import run_due_jobs
 from app.services.rules import bookable_types, is_peak
 from app.services.spot_search import best_spot, load_graph
+from app.services.zone_choice import recent_arrivals, recommend_zone, zone_options
 from app.simulation.metrics import Metrics
 from app.simulation.plan import Driver, assign_users, draw
 from app.simulation.scenarios import SIM_DAY, Scenario
@@ -126,6 +127,8 @@ class Engine:
         self._forecast: dict[datetime, dict[str, float]] = {}
         self._judged_hours: set[datetime] = set()
         self._logged = 0
+        self._rivals: tuple[datetime, int] | None = None
+        self._advice: dict[tuple, str] = {}
 
     # --- set up ---
 
@@ -288,6 +291,8 @@ class Engine:
         requests = []
         for driver in batch:
             user = self._user(session, driver)
+            in_peak = is_peak(driver.start, driver.end, self.settings)
+            wish = self._contested_wish(session, driver, user) if in_peak else driver.preferred_zone
             requests.append(
                 Request(
                     id=str(driver.n),
@@ -295,8 +300,8 @@ class Engine:
                     trust_score=user.trust_score,
                     start=driver.start,
                     end=driver.end,
-                    preferred_zone=driver.preferred_zone,
-                    in_peak=is_peak(driver.start, driver.end, self.settings),
+                    preferred_zone=wish,
+                    in_peak=in_peak,
                 )
             )
         try:
@@ -319,6 +324,44 @@ class Engine:
                 f"{wish} would be above {limit}%.",
             )
         return {int(r.id): plan.spots[r.id].zone if r.id in plan.spots else None for r in requests}
+
+    def _contested_wish(self, session: Session, driver: Driver, user: User) -> str | None:
+        """Minimax at peak hours: if the wished section has fewer free spots than cars arrive
+        in one turn, the worst case decides where to try instead."""
+        wish = driver.preferred_zone
+        free = {z.code: z.free for z in self.metrics.zones}
+        if wish is None:
+            return None
+        if self._rivals is None or self._rivals[0] != self.now:
+            self._rivals = (self.now, recent_arrivals(self.source, self.now))
+        rivals = self._rivals[1]
+        if free.get(wish, 0) > rivals:
+            return wish
+        types = self._wanted_types(user, driver)[1][0]
+        key = (self.now, wish, types)
+        if key not in self._advice:
+            try:
+                options = zone_options(
+                    session, self.source, types, wish, driver.start, driver.end - driver.start
+                )
+                advice = recommend_zone(options, rivals, MINIMAX_DEPTH)
+            except AppError:
+                return wish
+            best = advice.zones[0]
+            self._advice[key] = best.code
+            if best.code != wish:
+                risk = round(best.risk * 100)
+                self._say(
+                    "search",
+                    "minimax",
+                    ka=f"Minimax/Alpha-Beta: {wish}-ში {free.get(wish, 0)} ადგილია, 10 წუთში კი "
+                    f"{rivals} მანქანა მოდის. საუკეთესოა {best.code} ({best.free} თავისუფალი, "
+                    f"უარეს შემთხვევაში რისკი {risk}%).",
+                    en=f"Minimax/Alpha-Beta: {wish} has {free.get(wish, 0)} spots and "
+                    f"{rivals} cars arrive per 10 minutes. {best.code} is the best choice "
+                    f"({best.free} free, worst-case risk {risk}%).",
+                )
+        return self._advice[key]
 
     def _book_with_search(
         self, session: Session, driver: Driver, user: User, zone: str | None

@@ -16,8 +16,7 @@
     "bookings": "My bookings",
     "forecast": "Forecast",
     "admin": "Admin",
-    "schedule": "My schedule",
-    "simulation": "Simulation"
+    "schedule": "My schedule"
   },
   "common": {
     "close": "Close",
@@ -25,7 +24,8 @@
     "retry": "Retry",
     "comingSoon": "Coming soon",
     "percent": "{{value}}%",
-    "percentOf": "{{code}} {{value}}%"
+    "percentOf": "{{code}} {{value}}%",
+    "none": "–"
   },
   "clock": {
     "title": "Virtual clock",
@@ -117,7 +117,6 @@
     "findSpot": "Find a spot",
     "checkIn": "Check in",
     "checkOut": "Check out",
-    "scan": "Scan QR code",
     "opensAt": "Check-in opens at {{time}}.",
     "extend": "Extend the booking",
     "cancel": "Cancel booking",
@@ -125,7 +124,7 @@
     "cancelYes": "Yes, cancel",
     "cancelNo": "No, keep it",
     "qrAlt": "QR code of the booking for spot {{spot}}",
-    "qrHint": "Scan it to check in.",
+    "qrHint": "Show it to the scanner at the parking station.",
     "status": {
       "booked": "Booked",
       "checked_in": "Checked in",
@@ -140,22 +139,8 @@
     "leavingUndo": "Press again to change the time. Extending the booking takes it back."
   },
   "scan": {
-    "title": "Check-in",
-    "loginNeeded": "Log in to check in.",
-    "for": "Check in at spot {{spot}}",
-    "hint": "Point the camera at the QR code of the booking.",
-    "noCamera": "The camera is not available. Allow access to it in the browser settings and try again.",
-    "checking": "Checking…",
-    "again": "Scan again",
-    "simulate": "Simulate scan",
-    "simulateHint": "Mock mode: check in without a camera.",
+    "title": "Check in by number plate",
     "done": "You are checked in at spot {{spot}}.",
-    "already": "You have already checked in.",
-    "noBooking": "Book a spot first, then check in here.",
-    "tabs": {
-      "qr": "QR code",
-      "plate": "Recognize plate"
-    },
     "plate": {
       "hint": "Take a photo of your car's number plate, or choose one from the gallery. The booking that waits for the car is checked in.",
       "camera": "Take a photo",
@@ -195,19 +180,30 @@
   "auth": {
     "login": "Log in",
     "logout": "Log out",
-    "chooseUser": "Choose a user",
-    "devHint": "Demo mode: no password needed.",
-    "search": "Search by name, email or plate",
-    "empty": "No users found.",
-    "roleFilter": "Role",
     "roles": {
-      "all": "All",
       "student": "Student",
       "staff": "Staff",
       "disabled": "Disabled driver",
       "admin": "Administrator"
     },
-    "menu": "User menu"
+    "menu": "User menu",
+    "title": "Sign in",
+    "headline": "Find your parking spot before you arrive",
+    "intro": "See where the free spots are, how long they stay free and which one suits you best.",
+    "areas": "The 7 AI areas of the project",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "forgot": "Forgot password?",
+    "register": "Register",
+    "unavailable": "Not available in the demo.",
+    "demo": {
+      "title": "Demo accounts",
+      "student": "Student",
+      "staff": "Staff",
+      "vip": "VIP member",
+      "admin": "Admin"
+    }
   },
   "health": {
     "title": "System health",
@@ -228,6 +224,7 @@
   "errors": {
     "validation": "Some fields are not valid. {{fields}}",
     "not_authenticated": "Please log in.",
+    "invalid_credentials": "Wrong email or password.",
     "not_found": "Not found.",
     "request_failed": "The request failed.",
     "server": "Something went wrong on the server. Please try again.",
@@ -532,94 +529,7 @@
     "needTitle": "Enter the subject.",
     "endAfterStart": "The lecture must end after it starts."
   },
-  "sim": {
-    "title": "Simulation",
-    "intro": "Plays a day of the campus through the real services: every booking, check-in and exit follows the rules, the CSP balances the sections, A* chooses the spots. It runs on a day after the history; reset puts everything back.",
-    "panel": "Simulation panel",
-    "loginNeeded": "Log in to run the simulation.",
-    "controls": "Simulation controls",
-    "scenario": "Scenario",
-    "scenarios": {
-      "normal": {
-        "name": "Normal day",
-        "text": "Drivers come all day, most in the morning."
-      },
-      "peak": {
-        "name": "Peak hour",
-        "text": "The morning rush: the lot fills up within an hour."
-      },
-      "surge": {
-        "name": "Traffic surge",
-        "text": "Twice the morning demand: more drivers than spots."
-      },
-      "lecture_end": {
-        "name": "Lecture ends",
-        "text": "A full lot at noon, then a lecture ends and section W1 empties within minutes."
-      },
-      "zone_closed": {
-        "name": "Zone closed",
-        "text": "The Central lot (C1) is closed for maintenance during the morning rush."
-      }
-    },
-    "policy": "Who chooses the spots",
-    "policies": {
-      "ai": "With AI",
-      "random": "Without AI (random)"
-    },
-    "speed": "Speed",
-    "speedValue": "{{value}} sim-min per second",
-    "start": "Start",
-    "resume": "Resume",
-    "pause": "Pause",
-    "reset": "Reset",
-    "dirty": "Simulated bookings are in the database until you reset.",
-    "status": {
-      "idle": "Not started",
-      "running": "Running",
-      "paused": "Paused",
-      "finished": "Finished"
-    },
-    "metrics": "Live metrics",
-    "at": "{{time}} · {{progress}}%",
-    "progress": "Progress of the scenario",
-    "tiles": {
-      "bookingsPerMinute": "Bookings per minute",
-      "booked": "Booked",
-      "avgDrive": "Average drive from the gate",
-      "avgWalk": "Average walk to the building",
-      "noShows": "No-shows",
-      "onTime": "On time",
-      "noSpot": "Found no spot",
-      "revenue": "Revenue",
-      "balance": "CSP balance score",
-      "accuracy": "Forecast accuracy",
-      "avgMaxLoad": "Fullest section (average)"
-    },
-    "ofRequests": "{{booked}} of {{requests}}",
-    "meters": "{{value}} m",
-    "none": "–",
-    "notTrained": "No models",
-    "zoneLoads": "Load of every section",
-    "zoneTitle": "{{code}}: {{occupied}} occupied, {{booked}} booked, {{free}} free",
-    "log": "Decisions of the algorithms",
-    "logEmpty": "Start a scenario to see what the algorithms decide.",
-    "scene": "Scenario",
-    "compare": "With AI or without?",
-    "compareText": "Plays the scenario twice with the same drivers: once with the CSP and A*, once with random spots. Nothing of it is kept. Takes about a minute.",
-    "compareButton": "Compare on “{{scenario}}”",
-    "comparing": "Comparing…",
-    "compareWhilePaused": "Pause the simulation to compare.",
-    "compareFailed": "The comparison failed. Try again.",
-    "compareCaption": "{{scenario}}, {{drivers}} drivers",
-    "metric": "Metric",
-    "difference": "AI",
-    "better": "{{change}} better",
-    "worse": "{{change}} worse",
-    "same": "same",
-    "points": "{{value}} pts"
-  },
   "admin": {
-    "openSimulation": "Open the simulation",
     "tabs": {
       "label": "Admin sections",
       "dashboard": "Dashboard",

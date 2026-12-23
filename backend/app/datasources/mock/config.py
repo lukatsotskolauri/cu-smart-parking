@@ -31,6 +31,18 @@ class LotConfig:
 
 
 @dataclass(frozen=True)
+class DemoUser:
+    """An account of the login page; it has no bookings or lectures yet."""
+
+    full_name: str
+    email: str
+    password: str
+    role: UserRole
+    plate_number: str
+    is_vip_member: bool = False
+
+
+@dataclass(frozen=True)
 class MockConfig:
     random_seed: int = 42
 
@@ -41,32 +53,31 @@ class MockConfig:
     holidays: tuple[date, ...] = (date(2026, 10, 14), date(2026, 11, 23))
 
     # --- Layout: the real campus (geometry in campus.py) ---
-    #: Spot counts: West and Central are counted on street-level photos (img_1 to img_5 next to
-    #: the campus map), North-east is estimated from the map (img_6, 0.347 m per pixel from its
-    #: scale bar): 2.5 x 5 m spots on one aisle of about 33 m with a row on each side.
+    #: Spot counts: one spot for every stall painted in the campus picture of the map
+    #: (``stalls.py``, ``frontend/src/map/pictureLayout.ts``); the generator checks them.
     lots: tuple[LotConfig, ...] = (
         LotConfig(
             "W",
             "დასავლეთის პარკინგი",
             "West lot",
             (
-                SectionConfig("W1", "დასავლეთი, ჩრდილოეთი", "West, north", 20),
-                SectionConfig("W2", "დასავლეთი, სამხრეთი", "West, south", 20),
+                SectionConfig("W1", "დასავლეთი, ჩრდილოეთი", "West, north", 25),
+                SectionConfig("W2", "დასავლეთი, სამხრეთი", "West, south", 27),
             ),
         ),
         LotConfig(
             "C",
             "ცენტრალური პარკინგი",
             "Central lot",
-            (SectionConfig("C1", "ცენტრალური ეზო", "Central yard", 16),),
+            (SectionConfig("C1", "ცენტრალური ეზო", "Central yard", 14),),
         ),
         LotConfig(
             "NE",
             "ჩრდილო-აღმოსავლეთის პარკინგი",
             "North-east lot",
             (
-                SectionConfig("NE1", "ჩრდ.-აღმ., სამხრეთი", "North-east, south", 13),
-                SectionConfig("NE2", "ჩრდ.-აღმ., ჩრდილოეთი", "North-east, north", 13),
+                SectionConfig("NE1", "ჩრდ.-აღმ., სამხრეთი", "North-east, south", 33),
+                SectionConfig("NE2", "ჩრდ.-აღმ., ჩრდილოეთი", "North-east, north", 33),
             ),
         ),
     )
@@ -85,7 +96,7 @@ class MockConfig:
 
     # --- Users ---
     #: The main demand knob: about 1.2 users per spot fill ~90% of them at the weekday peak.
-    user_count: int = 106
+    user_count: int = 163
     #: Students get the remainder.
     role_shares: tuple[tuple[UserRole, float], ...] = (
         (UserRole.STAFF, 0.15),
@@ -98,6 +109,17 @@ class MockConfig:
     vip_member_share: float = 0.08
     #: Reserved domain, so synthetic addresses never belong to a real person.
     email_domain: str = "cu.example"
+
+    #: Accounts of the login page (``DEMO_ACCOUNTS`` in ``frontend/src/pages/LoginPage.tsx`` has
+    #: the same emails and passwords). ``user_count`` does not include them.
+    demo_users: tuple[DemoUser, ...] = (
+        DemoUser(
+            "დემო სტუდენტი", "student@cu.example", "student123", UserRole.STUDENT, "DE-001-MO"
+        ),
+        DemoUser("დემო თანამშრომელი", "staff@cu.example", "staff123", UserRole.STAFF, "DE-002-MO"),
+        DemoUser("დემო წევრი", "vip@cu.example", "vip123", UserRole.STUDENT, "DE-003-MO", True),
+        DemoUser("დემო ადმინი", "admin@cu.example", "admin123", UserRole.ADMIN, "DE-004-MO"),
+    )
 
     # --- Timetable ---
     lecture_slots: tuple[tuple[time, time], ...] = (

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import {
   bookingCalls,
   isSimulated,
@@ -16,7 +15,6 @@ import { formatPeriod, formatTime } from '../lib/time';
 import { STATUS_STYLE } from '../map/status';
 import { SimulatedBadge } from './badges';
 import { Countdown } from './Countdown';
-import { Icon } from './Icon';
 import { Punctuality } from './Punctuality';
 import { ErrorState, LoadingState } from './States';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './buttons';
@@ -108,20 +106,14 @@ function Actions({
     <div className="grid gap-4">
       {isBooked ? (
         <div className="grid gap-2">
-          <div className="grid gap-2 min-[420px]:grid-cols-2">
-            <button
-              type="button"
-              disabled={isBusy || isTooEarly}
-              onClick={() => action.mutate(bookingCalls.checkIn(booking.id))}
-              className={PRIMARY_BUTTON}
-            >
-              {t('bookings.checkIn')}
-            </button>
-            <Link to="/scan" className={SECONDARY_BUTTON}>
-              <Icon name="scan" />
-              {t('bookings.scan')}
-            </Link>
-          </div>
+          <button
+            type="button"
+            disabled={isBusy || isTooEarly}
+            onClick={() => action.mutate(bookingCalls.checkIn(booking.id))}
+            className={PRIMARY_BUTTON}
+          >
+            {t('bookings.checkIn')}
+          </button>
           {isTooEarly && (
             <p className="text-sm text-fg-muted">
               {t('bookings.opensAt', { time: formatTime(opensAt) })}

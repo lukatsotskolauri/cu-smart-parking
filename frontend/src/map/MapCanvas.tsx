@@ -7,18 +7,18 @@ import { Icon, type IconName } from '../components/Icon';
 import {
   SPOT_LENGTH,
   SPOT_WIDTH,
-  boxOf,
   centroid,
-  fromPairs,
   lotAt,
   spotAt,
   toPoints,
   type MapLot,
+  type MapSpot,
   type MapZone,
   type Point,
 } from './geometry';
 import { StatusGlyph, TypeGlyph } from './glyphs';
 import { LOAD_STYLE, STATUS_STYLE, loadLevel } from './status';
+import { PICTURE } from './pictureLayout';
 import { usePanZoom } from './usePanZoom';
 
 interface Props {
@@ -33,6 +33,8 @@ interface Props {
 /** Space the details panel takes from the map (see SpotPanel), in pixels. */
 const PANEL = { width: 340, height: 400 };
 const WIDE_SCREEN = '(min-width: 768px)';
+/** Pixels on the screen per meter: further in, the picture only gets blurred. */
+const MAX_SCALE = 20;
 
 export function MapCanvas({ campus, lots, selectedId, onSelect, route }: Props) {
   const { t } = useTranslation();
@@ -41,12 +43,11 @@ export function MapCanvas({ campus, lots, selectedId, onSelect, route }: Props) 
   // new bounds: that would redo the whole view.
   const [minX, minY, maxX, maxY] = campus.bounds;
   const bounds = useMemo(
-    // Room for the labels of the gate and the lots at the edges.
-    () => ({ x: minX - 8, y: minY - 14, width: maxX - minX + 16, height: maxY - minY + 22 }),
+    () => ({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }),
     [minX, minY, maxX, maxY],
   );
 
-  const { setElement, endGesture, handlers, ...map } = usePanZoom(bounds);
+  const { setElement, endGesture, handlers, ...map } = usePanZoom(bounds, MAX_SCALE);
   const { scale, x, y } = map.view;
 
   /** Move the map if the details panel is going to cover the spot. */
@@ -114,12 +115,12 @@ export function MapCanvas({ campus, lots, selectedId, onSelect, route }: Props) 
             }
             style={{ transform: `translate(${x}px, ${y}px) scale(${scale})` }}
           >
-            <rect {...bounds} className="fill-map-ground" aria-hidden="true" />
-            <CampusLayer
-              streets={byKind('street')}
-              roads={byKind('road')}
-              buildings={byKind('building')}
-              scale={scale}
+            <image
+              href={PICTURE.src}
+              {...bounds}
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              pointerEvents="none"
             />
             {lots.map((mapLot) => (
               <LotShape
@@ -176,98 +177,6 @@ export function MapCanvas({ campus, lots, selectedId, onSelect, route }: Props) 
   );
 }
 
-/** Streets, campus roads and buildings: drawn once, they never change. */
-const CampusLayer = memo(function CampusLayer({
-  streets,
-  roads,
-  buildings,
-  scale,
-}: {
-  streets: CampusFeature[];
-  roads: CampusFeature[];
-  buildings: CampusFeature[];
-  scale: number;
-}) {
-  const { i18n } = useTranslation();
-  const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-  const fontSize = Math.min(4, 13 / scale);
-  return (
-    <g aria-hidden="true" pointerEvents="none">
-      {[...streets, ...roads].map((road) => (
-        <polyline
-          key={road.code}
-          {...line}
-          points={toPoints(fromPairs(road.points))}
-          strokeWidth={road.width_m ?? 6}
-          className={road.kind === 'street' ? 'stroke-map-street' : 'stroke-map-road'}
-        />
-      ))}
-      {buildings.map((building) => {
-        const points = fromPairs(building.points);
-        // The main building is long: its name goes to the top, clear of the West lot label.
-        const center =
-          building.code === 'main'
-            ? { x: centroid(points).x, y: boxOf(points).y + 22 }
-            : centroid(points);
-        return (
-          <g key={building.code}>
-            <polygon
-              points={toPoints(points)}
-              strokeWidth={0.4}
-              className="fill-map-building stroke-line"
-            />
-            {(building.code === 'main' || scale >= 4) && (
-              <text
-                x={center.x}
-                y={center.y}
-                fontSize={building.code === 'main' ? Math.min(6, 16 / scale) : fontSize}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                className="fill-fg-muted font-semibold"
-              >
-                {zoneName(building, i18n.language)}
-              </text>
-            )}
-          </g>
-        );
-      })}
-      {[...streets, ...roads]
-        .filter((r) => r.code === 'pata-saakadze' || r.code === 'aspindza')
-        .map((road) => (
-          <RoadName key={road.code} road={road} fontSize={fontSize} />
-        ))}
-    </g>
-  );
-});
-
-/** Along the longest segment, turned so that it reads from left to right. */
-function RoadName({ road, fontSize }: { road: CampusFeature; fontSize: number }) {
-  const { i18n } = useTranslation();
-  const points = fromPairs(road.points);
-  const segments = points.slice(1).map((b, i) => [points[i], b] as const);
-  const [a, b] = segments.reduce((best, s) =>
-    Math.hypot(s[1].x - s[0].x, s[1].y - s[0].y) >
-    Math.hypot(best[1].x - best[0].x, best[1].y - best[0].y)
-      ? s
-      : best,
-  );
-  let angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-  if (angle > 90) angle -= 180;
-  if (angle < -90) angle += 180;
-  const [cx, cy] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
-  return (
-    <text
-      transform={`translate(${cx} ${cy}) rotate(${angle})`}
-      fontSize={fontSize}
-      textAnchor="middle"
-      dominantBaseline="middle"
-      className="fill-fg font-semibold"
-    >
-      {zoneName(road, i18n.language)}
-    </text>
-  );
-}
-
 /**
  * From afar a lot is filled with the color of its load. Zoomed in, it shows its sections and
  * their spots instead.
@@ -290,7 +199,7 @@ function LotShape({
         points={toPoints(mapLot.outline)}
         strokeWidth={Math.min(0.8, 3 / scale)}
         strokeLinejoin="round"
-        className={showsSpots ? 'fill-map-zone stroke-line' : LOAD_STYLE[level].shape}
+        className={showsSpots ? 'fill-map-zone/55 stroke-line' : LOAD_STYLE[level].shape}
       />
       {showsSpots &&
         mapLot.zones.map((mapZone) => (
@@ -313,13 +222,10 @@ function LotShape({
 
 function SectionCode({ mapZone: { zone, outline }, scale }: { mapZone: MapZone; scale: number }) {
   const { t } = useTranslation();
-  const [a, b] = outline;
-  if (!a || !b) return null;
+  if (outline.length < 3) return null;
   const fontSize = Math.min(3, 12 / scale);
-  // Before the start of the aisle, so no spot is covered.
-  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length];
-  const at = { x: a.x - ux * fontSize, y: a.y - uy * fontSize };
+  // In the middle of the section: on its aisle, where no spot is.
+  const at = centroid(outline);
   return (
     <text
       x={at.x}
@@ -456,7 +362,6 @@ function LotLabel({
 }
 
 function Entrance({ gate, scale }: { gate: CampusFeature; scale: number }) {
-  const { i18n } = useTranslation();
   const [[gx, gy]] = gate.points;
   const r = Math.max(3, 9 / scale);
   return (
@@ -476,77 +381,155 @@ function Entrance({ gate, scale }: { gate: CampusFeature; scale: number }) {
         strokeLinejoin="round"
         className="stroke-accent-fg"
       />
-      <text
-        x={gx}
-        y={gy - r * 1.5}
-        fontSize={Math.min(5, 14 / scale)}
-        textAnchor="middle"
-        className="fill-accent font-bold"
-      >
-        {zoneName(gate, i18n.language)}
-      </text>
     </g>
   );
 }
 
-/** Skipped while panning: redrawn only when a status or the level of detail changes. */
-const SpotLayer = memo(function SpotLayer({
-  spots,
-  angle,
-  detailed,
-}: {
-  spots: Spot[];
-  angle: number;
-  detailed: boolean;
-}) {
+/** Same spots drawn the same way: a refresh that changed nothing in a section skips it. */
+function sameSpots(a: MapSpot[], b: MapSpot[]): boolean {
   return (
-    <g aria-hidden="true">
-      {spots.map((spot) => (
-        <g key={spot.id} transform={`translate(${spot.x} ${spot.y}) rotate(${angle})`}>
-          <rect
-            x={-2.3}
-            y={-1.1}
-            width={4.6}
-            height={2.2}
-            rx={0.35}
-            strokeWidth={0.2}
-            className={STATUS_STYLE[spot.status].fill}
-          />
-          {spot.type === 'vip' && (
-            // A frame around the status color, so VIP spots stand out at every zoom level.
-            <rect
-              data-vip
-              x={-2.5}
-              y={-1.3}
-              width={5}
-              height={2.6}
-              rx={0.5}
-              strokeWidth={0.35}
-              className="fill-none stroke-vip"
-            />
-          )}
-          {detailed && (
-            <g className={STATUS_STYLE[spot.status].text}>
-              <TypeGlyph type={spot.type} x={-2.1} y={-0.6} size={1.2} />
-              {!spot.leaving_at && (
-                <StatusGlyph status={spot.status} x={-0.75} y={-0.7} size={1.4} />
+    a === b ||
+    (a.length === b.length &&
+      a.every((s, i) => {
+        const o = b[i];
+        return (
+          s.id === o.id &&
+          s.status === o.status &&
+          s.type === o.type &&
+          s.leaving_at === o.leaving_at &&
+          s.x === o.x &&
+          s.y === o.y &&
+          s.angle === o.angle
+        );
+      }))
+  );
+}
+
+/** Skipped while panning: redrawn only when a status or the level of detail changes. */
+const SpotLayer = memo(
+  function SpotLayer({
+    spots,
+    angle,
+    detailed,
+  }: {
+    spots: MapSpot[];
+    angle: number;
+    detailed: boolean;
+  }) {
+    return (
+      <g aria-hidden="true">
+        {spots.map((spot) => (
+          <g key={spot.id}>
+            {spot.outline ? (
+              <>
+                {/* The stall painted in the picture, a little inside its lines so they show. */}
+                <polygon
+                  points={toPoints(scaled(spot.outline, spot, 0.86))}
+                  strokeWidth={0.15}
+                  strokeLinejoin="round"
+                  className={STATUS_STYLE[spot.status].fill}
+                />
+                {spot.type === 'vip' && (
+                  <polygon
+                    data-vip
+                    points={toPoints(scaled(spot.outline, spot, 0.98))}
+                    strokeWidth={0.35}
+                    strokeLinejoin="round"
+                    className="fill-none stroke-vip"
+                  />
+                )}
+              </>
+            ) : (
+              <SpotRect spot={spot} angle={angle} />
+            )}
+            <g
+              transform={`translate(${spot.x} ${spot.y}) rotate(${spot.angle ?? angle}) scale(${labelScale(spot)})`}
+            >
+              {detailed && (
+                <g className={STATUS_STYLE[spot.status].text}>
+                  <TypeGlyph type={spot.type} x={-2.1} y={-0.6} size={1.2} />
+                  {!spot.leaving_at && (
+                    <StatusGlyph status={spot.status} x={-0.75} y={-0.7} size={1.4} />
+                  )}
+                  <text
+                    x={1.35}
+                    y={0.35}
+                    fontSize={0.95}
+                    textAnchor="middle"
+                    className="fill-current font-bold"
+                  >
+                    {spot.code.split('-')[1]}
+                  </text>
+                </g>
               )}
-              <text
-                x={1.35}
-                y={0.35}
-                fontSize={0.95}
-                textAnchor="middle"
-                className="fill-current font-bold"
-              >
-                {spot.code.split('-')[1]}
-              </text>
             </g>
-          )}
-        </g>
-      ))}
+          </g>
+        ))}
+      </g>
+    );
+  },
+  (before, after) =>
+    before.angle === after.angle &&
+    before.detailed === after.detailed &&
+    sameSpots(before.spots, after.spots),
+);
+
+/** A spot of the usual size, where no stall is painted for it. */
+function SpotRect({ spot, angle }: { spot: MapSpot; angle: number }) {
+  return (
+    <g transform={`translate(${spot.x} ${spot.y}) rotate(${spot.angle ?? angle})`}>
+      <rect
+        x={-2.3}
+        y={-1.1}
+        width={4.6}
+        height={2.2}
+        rx={0.35}
+        strokeWidth={0.2}
+        className={STATUS_STYLE[spot.status].fill}
+      />
+      {spot.type === 'vip' && (
+        // A frame around the status color, so VIP spots stand out at every zoom level.
+        <rect
+          data-vip
+          x={-2.5}
+          y={-1.3}
+          width={5}
+          height={2.6}
+          rx={0.5}
+          strokeWidth={0.35}
+          className="fill-none stroke-vip"
+        />
+      )}
     </g>
   );
-});
+}
+
+/**
+ * The symbols and the number of a spot are laid out for 4.6 × 2.2 m; in a smaller painted stall
+ * they shrink to fit it.
+ */
+function labelScale(spot: MapSpot): number {
+  if (!spot.outline) return 1;
+  const [a, b, c, d] = spot.outline;
+  const length = (Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(c.x - d.x, c.y - d.y)) / 2;
+  // The area of the stall over its length: the distance between its two painted lines.
+  const area =
+    Math.abs(
+      spot.outline.reduce((sum, p, i) => {
+        const q = spot.outline![(i + 1) % 4];
+        return sum + p.x * q.y - q.x * p.y;
+      }, 0),
+    ) / 2;
+  const width = area / (length || 1);
+  return Math.min(1, (length * 0.86) / 4.6, (width * 0.86) / 2.2);
+}
+
+/** The points moved toward (`factor` < 1) or away from the center of the spot. */
+const scaled = (outline: Point[], center: Point, factor: number) =>
+  outline.map((p) => ({
+    x: center.x + (p.x - center.x) * factor,
+    y: center.y + (p.y - center.y) * factor,
+  }));
 
 /** The minutes left, instead of the symbol, on spots that become free soon. */
 function CountdownLayer({ spots }: { spots: Spot[] }) {
@@ -613,22 +596,34 @@ function SelectionFrame({
   const zone = zones.find((z) => z.spots.some((s) => s.id === selectedId));
   const spot = zone?.spots.find((s) => s.id === selectedId);
   if (!zone || !spot) return null;
+  const strokeWidth = Math.min(0.5, 4 / scale);
+  if (spot.outline) {
+    return (
+      <polygon
+        points={toPoints(scaled(spot.outline, spot, 1.08))}
+        fill="none"
+        strokeWidth={strokeWidth}
+        strokeLinejoin="round"
+        className="stroke-fg"
+      />
+    );
+  }
   return (
     <rect
-      transform={`translate(${spot.x} ${spot.y}) rotate(${zone.angle})`}
+      transform={`translate(${spot.x} ${spot.y}) rotate(${spot.angle ?? zone.angle})`}
       x={-SPOT_LENGTH / 2}
       y={-SPOT_WIDTH / 2}
       width={SPOT_LENGTH}
       height={SPOT_WIDTH}
       rx={0.5}
       fill="none"
-      strokeWidth={Math.min(0.5, 4 / scale)}
+      strokeWidth={strokeWidth}
       className="stroke-fg"
     />
   );
 }
 
-function MapButton(props: {
+export function MapButton(props: {
   icon: IconName;
   label: string;
   onClick: () => void;

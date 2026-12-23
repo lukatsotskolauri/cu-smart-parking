@@ -30,7 +30,7 @@ from app.ai.probability.hmm import HiddenMarkovModel
 from app.ai.probability.spot_hmm import FREE, STATES, observe, steps_until, train_hmm
 
 MINUTE = timedelta(minutes=1)
-#: Enough for stable matrices: 82 spots with 144 steps per day. One HMM for all spot types: one
+#: Enough for stable matrices: 132 spots with 144 steps per day. One HMM for all spot types: one
 #: per type was not better on the held-out weeks.
 HMM_WORKDAYS = 20
 

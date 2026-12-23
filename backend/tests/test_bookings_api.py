@@ -400,16 +400,6 @@ def test_qr_code(api):
     assert_error(me, 401, "errors.not_authenticated")
 
 
-def test_dev_login(api):
-    found = api.get("/api/auth/dev-users", params={"role": "student", "q": "user2@"}).json()
-    assert [u["id"] for u in found] == [2]
-    login = api.post("/api/auth/dev-login", json={"user_id": 2}).json()
-    me = api.get("/api/auth/me", headers={"Authorization": f"Bearer {login['access_token']}"})
-    assert me.json() == login["user"] == found[0]
-    unknown = api.post("/api/auth/dev-login", json={"user_id": 999})
-    assert_error(unknown, 404, "errors.user_not_found")
-
-
 def test_bad_tokens_are_rejected(api):
     claims = {"sub": "1", "aud": ACCESS_AUDIENCE}
     expired = jwt.encode({**claims, "exp": 1}, get_settings().jwt_secret, algorithm="HS256")

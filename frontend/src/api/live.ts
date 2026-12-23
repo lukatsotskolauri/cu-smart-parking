@@ -8,6 +8,9 @@ export type LiveStatuses = ReadonlyMap<number, { status: SpotStatus; leaving_at:
 /** The server sends something at least every 5 seconds; after this silence it is gone. */
 const SILENCE_MS = 15_000;
 const MAX_DELAY_MS = 10_000;
+/** Changes that arrive within this time are drawn together, so a busy lot does not redraw the
+ * map for every message. */
+export const BATCH_MS = 250;
 
 const url = () => `${window.location.origin.replace(/^http/, 'ws')}/ws/occupancy`;
 
@@ -22,9 +25,19 @@ export function useLiveStatuses(): LiveStatuses | null {
     let failures = 0;
     let retryTimer: number | undefined;
     let silenceTimer: number | undefined;
+    let batchTimer: number | undefined;
+
+    const publish = () => {
+      batchTimer ??= window.setTimeout(() => {
+        batchTimer = undefined;
+        setStatuses(current);
+      }, BATCH_MS);
+    };
 
     const drop = () => {
       window.clearTimeout(silenceTimer);
+      window.clearTimeout(batchTimer);
+      batchTimer = undefined;
       if (!socket) return;
       // A dead connection may report its end much later, so stop listening to it now.
       socket.onmessage = socket.onclose = null;
@@ -80,7 +93,7 @@ export function useLiveStatuses(): LiveStatuses | null {
           next.set(Number(id), { status, leaving_at: leaving[id] ?? null });
         }
         current = next;
-        setStatuses(next);
+        publish();
       };
     }
 

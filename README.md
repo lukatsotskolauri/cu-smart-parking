@@ -22,8 +22,8 @@ curl -X POST localhost:8000/api/dev/clock -H "Content-Type: application/json" \
   -d '{"set": "2026-12-16T09:45:00+04:00", "speed": 60}'
 ```
 
-API documentation: http://localhost:8000/docs. To try it, get a token from `POST /api/auth/dev-login`
-(any user id, dev mode only) and paste it under "Authorize".
+API documentation: http://localhost:8000/docs. To try it, get a token from `POST /api/auth/login`
+(for example `student@cu.example` / `student123`) and paste it under "Authorize".
 
 Open http://localhost:5173. The page calls `GET /api/health` and shows the result.
 

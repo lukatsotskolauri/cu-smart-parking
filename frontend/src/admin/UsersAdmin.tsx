@@ -91,7 +91,7 @@ function UserRow({
           aria-expanded={isEditing}
           onClick={onEdit}
           aria-label={t('admin.users.adjustOf', { name: user.full_name })}
-          className="min-h-10 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-surface"
+          className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-surface"
         >
           {t('admin.users.adjust')}
         </button>

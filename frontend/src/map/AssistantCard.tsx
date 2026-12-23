@@ -32,7 +32,7 @@ export function AssistantCard() {
             type="button"
             aria-expanded={showAll}
             onClick={() => setShowAll(!showAll)}
-            className="min-h-8 rounded-lg px-2 text-sm font-semibold text-accent hover:bg-surface"
+            className="min-h-11 rounded-lg px-2 text-sm font-semibold text-accent hover:bg-surface"
           >
             {showAll ? t('agent.less') : t('agent.more', { count: items.length - 1 })}
           </button>

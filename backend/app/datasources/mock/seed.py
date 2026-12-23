@@ -3,6 +3,8 @@
 Replaces the contents of every parking table, including bookings made in the app.
 """
 
+import sys
+from dataclasses import asdict
 from typing import Any
 
 from sqlalchemy import func, insert, select, text
@@ -10,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.db import Base, SessionLocal, check_database
+from app.core.security import hash_password
 from app.datasources.mock.config import DEFAULT_CONFIG, MockConfig
 from app.datasources.mock.generator import generate
 from app.models import (
@@ -30,6 +33,18 @@ from app.models import (
     Zone,
 )
 from app.services.tariffs import charges_of
+
+
+def add_demo_users(session: Session, config: MockConfig = DEFAULT_CONFIG) -> int:
+    """Add the accounts of the login page that are missing; returns how many were added."""
+    known = set(session.scalars(select(User.email)))
+    missing = [user for user in config.demo_users if user.email not in known]
+    for user in missing:
+        fields = asdict(user)
+        password_hash = hash_password(fields.pop("password"))
+        session.add(User(**fields, password_hash=password_hash))
+    session.flush()
+    return len(missing)
 
 
 def seed(
@@ -71,8 +86,10 @@ def seed(
         # Rows carry explicit ids 1..n, so move the sequence past them.
         sequence = func.pg_get_serial_sequence(model.__tablename__, "id")
         session.execute(select(func.setval(sequence, len(rows))))
+    counts = {model.__tablename__: len(rows) for model, rows in tables}
+    counts["users"] += add_demo_users(session, config)
     session.commit()
-    return {model.__tablename__: len(rows) for model, rows in tables}
+    return counts
 
 
 def main() -> None:
@@ -80,6 +97,11 @@ def main() -> None:
         raise SystemExit("Refusing to seed: this erases all data and APP_ENV is not 'dev'.")
     if not check_database():
         raise SystemExit("Database is unavailable. Run `docker compose up -d db` first.")
+    if "--demo-users" in sys.argv:  # keeps all data
+        with SessionLocal() as session:
+            print(f"Added {add_demo_users(session)} demo users")
+            session.commit()
+        return
     with SessionLocal() as session:
         counts = seed(session)
     print(f"Seeded history from {DEFAULT_CONFIG.history_start} up to {DEFAULT_CONFIG.history_end}")

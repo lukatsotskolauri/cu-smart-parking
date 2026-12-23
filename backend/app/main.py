@@ -98,7 +98,6 @@ def create_app(*, run_jobs: bool = True) -> FastAPI:
         app.include_router(module.router, prefix="/api")
     app.include_router(live.router)
     if settings.is_dev:
-        app.include_router(auth.dev_router, prefix="/api")
         app.include_router(dev.router, prefix="/api")
     return app
 

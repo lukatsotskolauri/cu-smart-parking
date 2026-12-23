@@ -11,6 +11,7 @@ import {
 } from '../api/bookings';
 import { formatMoney, isZero } from '../api/payments';
 import { BookingCard } from '../components/BookingCard';
+import { Icon } from '../components/Icon';
 import { PageShell } from '../components/PageShell';
 import { PaymentDialog } from '../components/PaymentDialog';
 import { Punctuality } from '../components/Punctuality';
@@ -70,6 +71,15 @@ function Lists({ bookings }: { bookings: Booking[] }) {
           <BookingCard key={booking.id} booking={booking} onCheckedOut={askToPay} />
         ))
       )}
+      {active.some((booking) => booking.status === 'booked') && (
+        <Link
+          to="/plate"
+          className="flex min-h-11 items-center gap-1.5 justify-self-start text-sm font-semibold text-accent hover:underline"
+        >
+          <Icon name="camera" />
+          {t('scan.title')}
+        </Link>
+      )}
       <h2 className="mt-2 text-lg font-bold">{t('bookings.history')}</h2>
       {history.length === 0 ? (
         <p className="text-fg-muted">{t('bookings.noHistory')}</p>
@@ -123,7 +133,7 @@ function HistoryRow({ booking: b, onPay }: { booking: Booking; onPay: (b: Bookin
               type="button"
               disabled={isBusy}
               onClick={() => onPay(b)}
-              className={`${SECONDARY_BUTTON} min-h-10!`}
+              className={SECONDARY_BUTTON}
             >
               {t('money.payDue', { amount: money(b.due) })}
             </button>

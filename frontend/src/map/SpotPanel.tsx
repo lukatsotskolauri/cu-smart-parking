@@ -77,7 +77,7 @@ export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose, draft
           type="button"
           onClick={onClose}
           aria-label={t('common.close')}
-          className="-m-1 flex size-10 items-center justify-center rounded-lg hover:bg-surface"
+          className="-m-1 flex size-11 items-center justify-center rounded-lg hover:bg-surface"
         >
           <Icon name="close" />
         </button>

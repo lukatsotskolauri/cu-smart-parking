@@ -13,9 +13,14 @@ south along Aspindza Turn. Street-level photos (``img_1.png`` to ``img_5.png``) 
   aisle. Nothing is parked in the middle, by the booth.
 - Central lot: a small yard behind a barrier, one aisle straight in from Aspindza Turn.
 - North-east lot: along the side road that leaves the branch road to the north-west.
+
+The spots are the stalls painted in the campus picture of the map (``stalls.py``): each lot of
+the picture is mapped onto the lot traced here, so every stall becomes one spot in it.
 """
 
 from dataclasses import dataclass
+
+from app.datasources.mock.stalls import PICTURE_LOT_CORNERS, STALL_CENTERS
 
 Point = tuple[float, float]
 
@@ -213,3 +218,33 @@ LOT_OUTLINES: dict[str, tuple[Point, ...]] = {
         _along_side_road(2, 56),
     ),
 }
+
+
+def _affine(source: tuple[Point, ...], target: tuple[Point, ...]):
+    """The affine map that brings ``source`` closest to ``target`` (least squares)."""
+    rows = [(x, y, 1.0) for x, y in source]
+    # The normal equations, solved for the x and the y of the target separately.
+    ata = [[sum(r[i] * r[j] for r in rows) for j in range(3)] for i in range(3)]
+
+    def solve(values: list[float]) -> list[float]:
+        m = [[*ata[i], sum(r[i] * v for r, v in zip(rows, values, strict=True))] for i in range(3)]
+        for col in range(3):
+            pivot = max(range(col, 3), key=lambda r: abs(m[r][col]))
+            m[col], m[pivot] = m[pivot], m[col]
+            for r in range(3):
+                if r != col:
+                    f = m[r][col] / m[col][col]
+                    m[r] = [a - f * b for a, b in zip(m[r], m[col], strict=True)]
+        return [m[i][3] / m[i][i] for i in range(3)]
+
+    ax, ay = solve([x for x, _ in target]), solve([y for _, y in target])
+    return lambda x, y: (ax[0] * x + ax[1] * y + ax[2], ay[0] * x + ay[1] * y + ay[2])
+
+
+def stall_spots(section: str, lot: str) -> tuple[Point, ...]:
+    """Centers of the section's spots in campus meters, in the order of their numbers."""
+    to_campus = _affine(PICTURE_LOT_CORNERS[lot], LOT_OUTLINES[lot])
+    return tuple(
+        (round(x, 2), round(y, 2))
+        for x, y in (to_campus(*center) for center in STALL_CENTERS[section])
+    )

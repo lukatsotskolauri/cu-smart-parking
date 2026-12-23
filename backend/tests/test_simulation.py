@@ -220,6 +220,34 @@ def test_without_ai_the_same_drivers_walk_further(runs):
     assert "astar" not in {e.kind for e in random.log}
 
 
+def test_minimax_picks_another_section_when_the_wished_one_is_contested(sessions):
+    engine = _engine(sessions)
+    engine.setup()
+    engine.advance(10)
+    driver = next(d for d in engine.drivers if d.preferred_zone == "W1")
+    with sessions() as session:
+        w1 = session.scalar(select(Zone.id).where(Zone.code == "W1"))
+        for spot in session.scalars(select(Spot).where(Spot.zone_id == w1)):
+            spot.is_active = False  # W1 is full
+        session.commit()
+        user = session.get_one(User, engine.users[driver.user])
+        loads = {z.code: z for z in engine.metrics.zones}
+        loads["W1"] = replace(loads["W1"], free=0)
+        engine.metrics.zones = list(loads.values())
+        engine._rivals = (engine.now, 3)
+        wish = engine._contested_wish(session, driver, user)
+        assert wish != "W1"
+        said = engine.log[-1]
+        assert said.kind == "minimax" and said.area == "search"
+        assert said.text.en.startswith("Minimax/Alpha-Beta: W1 has 0 spots")
+        loads["W1"] = replace(loads["W1"], free=20)
+        engine.metrics.zones = list(loads.values())
+        assert engine._contested_wish(session, driver, user) == "W1"  # room enough: no game
+        for spot in session.scalars(select(Spot).where(Spot.zone_id == w1)):
+            spot.is_active = True
+        session.commit()
+
+
 def test_a_closed_section_gets_no_cars(sessions):
     engine = _engine(sessions, scenario=replace(SHORT, closed_zones=("C1",)))
     summary = _play(engine)

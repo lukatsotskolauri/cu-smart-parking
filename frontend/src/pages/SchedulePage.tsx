@@ -197,7 +197,7 @@ function ComingLecture({ day }: { day: LectureDay }) {
                 cancelled: !day.cancelled,
               })
             }
-            className="min-h-9 rounded-lg border border-line px-2 text-xs font-semibold hover:bg-surface-raised"
+            className="min-h-11 rounded-lg border border-line px-2 text-xs font-semibold hover:bg-surface-raised"
           >
             {t(day.cancelled ? 'schedule.restore' : 'schedule.simulateCancel')}
           </button>
@@ -254,7 +254,7 @@ function Weekly({ lectures }: { lectures: Lecture[] }) {
                     type="button"
                     aria-label={t('schedule.edit', { title: lecture.title })}
                     onClick={() => setEditing(lecture)}
-                    className="grid size-10 place-items-center rounded-lg text-fg-muted hover:bg-surface-raised hover:text-fg"
+                    className="grid size-11 place-items-center rounded-lg text-fg-muted hover:bg-surface-raised hover:text-fg"
                   >
                     <Icon name="edit" className="size-4" />
                   </button>
@@ -263,7 +263,7 @@ function Weekly({ lectures }: { lectures: Lecture[] }) {
                     aria-label={t('schedule.delete', { title: lecture.title })}
                     disabled={remove.isPending}
                     onClick={() => remove.mutate(lecture.id)}
-                    className="grid size-10 place-items-center rounded-lg text-fg-muted hover:bg-surface-raised hover:text-danger"
+                    className="grid size-11 place-items-center rounded-lg text-fg-muted hover:bg-surface-raised hover:text-danger"
                   >
                     <Icon name="trash" className="size-4" />
                   </button>

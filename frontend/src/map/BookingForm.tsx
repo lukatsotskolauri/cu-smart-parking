@@ -182,7 +182,7 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
             <button
               type="button"
               onClick={() => edit({ start: null })}
-              className="col-span-2 min-h-10 justify-self-start font-semibold text-accent underline"
+              className="col-span-2 min-h-11 justify-self-start font-semibold text-accent underline"
             >
               {t('booking.startNow')}
             </button>
@@ -211,7 +211,7 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
                 aria-label={t('booking.hours', { count: h })}
                 aria-pressed={Number(fields.hours) === h}
                 onClick={() => edit({ hours: String(h) })}
-                className="h-11 w-9 shrink-0 rounded-lg border border-line font-semibold aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-fg"
+                className="h-11 w-11 shrink-0 rounded-lg border border-line font-semibold aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-fg"
               >
                 {h}
               </button>
@@ -225,7 +225,7 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
         )}
         {!problem && quote.data && (
           <details className="rounded-lg border border-line px-3 py-2 text-sm">
-            <summary className="min-h-8 cursor-pointer font-semibold">
+            <summary className="min-h-11 cursor-pointer font-semibold">
               <span role="status">
                 {t('money.estimate', {
                   amount: formatMoney(t, quote.data.cost.total, i18n.language),
@@ -241,7 +241,7 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
         {needsPrepay ? (
           <p className="rounded-lg border border-vip px-3 py-2 text-sm">{t('booking.vipPrepay')}</p>
         ) : (
-          <label className="flex min-h-10 items-center gap-2 text-sm">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={wantsPrepay}

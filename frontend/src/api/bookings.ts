@@ -161,15 +161,3 @@ export const bookingCalls = {
   }),
   cancel: (id: number): ApiCall => ({ method: 'DELETE', path: `/bookings/${id}` }),
 };
-
-/** Check in with a scanned code. Without a code, "scan" the booking's own one (mock mode). */
-export const useScanCheckIn = () =>
-  useBookingChange(async ({ bookingId, code }: { bookingId: number; code?: string }) => {
-    const path = `/bookings/${bookingId}`;
-    const token = code ?? (await apiGet<{ token: string }>(`${path}/qr-token`)).token;
-    return apiCall<Booking>({
-      method: 'POST',
-      path: `${path}/check-in`,
-      body: { method: 'qr', qr_token: token },
-    });
-  });

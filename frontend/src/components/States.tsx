@@ -25,7 +25,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-10 rounded-lg border border-line px-3 font-semibold hover:bg-surface"
+          className="min-h-11 rounded-lg border border-line px-3 font-semibold hover:bg-surface"
         >
           {t('common.retry')}
         </button>

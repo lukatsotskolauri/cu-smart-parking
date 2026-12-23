@@ -19,6 +19,7 @@ import { RecommendationCard } from '../map/RecommendationCard';
 import { SpotPanel } from '../map/SpotPanel';
 import { ZoneList } from '../map/ZoneList';
 import { buildMapLots, buildMapZones } from '../map/geometry';
+import { buildProjection, projectCampus, projectLots, projectRoute } from '../map/projection';
 
 const VIEWS = [
   { key: 'map', label: 'map.mapView' },
@@ -65,6 +66,23 @@ export function MapPage() {
     () => buildMapLots(campus.data?.lots ?? [], mapZones),
     [campus.data, mapZones],
   );
+  // The map draws the campus on its picture; lists and counts do not need positions.
+  const projection = useMemo(
+    () => (campus.data ? buildProjection(campus.data) : null),
+    [campus.data],
+  );
+  const pictureLots = useMemo(
+    () => (projection ? projectLots(mapLots, projection) : mapLots),
+    [mapLots, projection],
+  );
+  const pictureRoute = useMemo(
+    () => (route && projection ? projectRoute(route, mapLots, projection, pictureLots) : route),
+    [route, mapLots, projection, pictureLots],
+  );
+  const pictureCampus = useMemo(
+    () => (campus.data && projection ? projectCampus(campus.data, projection) : campus.data),
+    [campus.data, projection],
+  );
   // Wait for all zones, so the map does not jump while they arrive.
   const isComplete =
     zones.data !== undefined && campus.data !== undefined && zoneSpots.length === zones.data.length;
@@ -79,7 +97,8 @@ export function MapPage() {
   };
 
   return (
-    <div className="flex h-full flex-col">
+    // On phones the page scrolls, so the map keeps a usable height below the cards.
+    <div className="flex h-full flex-col max-md:overflow-y-auto">
       <div className="grid gap-2 border-b border-line bg-surface-raised p-3 sm:px-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -113,7 +132,7 @@ export function MapPage() {
                 type="button"
                 aria-pressed={view === key}
                 onClick={() => setView(key)}
-                className={`flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold ${
+                className={`flex h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold ${
                   view === key ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'
                 }`}
               >
@@ -165,7 +184,7 @@ export function MapPage() {
         {error && <ErrorState error={error} onRetry={retry} />}
       </div>
 
-      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
+      <div className="relative flex min-h-0 flex-1 flex-col max-md:min-h-[26rem] max-md:shrink-0 md:flex-row">
         {!isComplete ? (
           !error && <LoadingState />
         ) : mapLots.length === 0 || !campus.data ? (
@@ -174,14 +193,14 @@ export function MapPage() {
           </div>
         ) : view === 'map' ? (
           <MapCanvas
-            campus={campus.data}
-            lots={mapLots}
+            campus={pictureCampus ?? campus.data}
+            lots={pictureLots}
             selectedId={selectedId}
             onSelect={(spot) => {
               setDraft(null);
               setSelectedId(spot?.id ?? null);
             }}
-            route={route}
+            route={pictureRoute}
           />
         ) : (
           <div className="h-full overflow-y-auto">

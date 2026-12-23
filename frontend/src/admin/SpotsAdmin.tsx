@@ -38,7 +38,7 @@ export function SpotsAdmin() {
                 type="button"
                 disabled={changeZone.isPending || open === 0}
                 onClick={() => changeZone.mutate({ id: zone.id, is_active: false })}
-                className="min-h-10 rounded-lg border border-danger px-3 text-sm font-semibold text-danger"
+                className="min-h-11 rounded-lg border border-danger px-3 text-sm font-semibold text-danger"
               >
                 {t('admin.spots.closeZone', { zone: zone.code })}
               </button>
@@ -46,7 +46,7 @@ export function SpotsAdmin() {
                 type="button"
                 disabled={changeZone.isPending || open === zone.spots.length}
                 onClick={() => changeZone.mutate({ id: zone.id, is_active: true })}
-                className="min-h-10 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-surface"
+                className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-surface"
               >
                 {t('admin.spots.openZone', { zone: zone.code })}
               </button>
@@ -87,7 +87,7 @@ function SpotRow({ spot }: { spot: AdminSpot }) {
         value={spot.type}
         disabled={change.isPending}
         onChange={(e) => change.mutate({ id: spot.id, type: e.target.value as SpotType })}
-        className="ml-auto min-h-10 min-w-0 rounded-lg border border-line bg-surface px-1 text-sm"
+        className="ml-auto min-h-11 min-w-0 rounded-lg border border-line bg-surface px-1 text-sm"
       >
         {TYPES.map((type) => (
           <option key={type} value={type}>
@@ -102,7 +102,7 @@ function SpotRow({ spot }: { spot: AdminSpot }) {
         aria-label={t('admin.spots.activeOf', { spot: spot.code })}
         disabled={change.isPending}
         onClick={() => change.mutate({ id: spot.id, is_active: !spot.is_active })}
-        className="min-h-10 shrink-0 rounded-lg border border-line px-2 text-sm font-semibold hover:bg-surface"
+        className="min-h-11 shrink-0 rounded-lg border border-line px-2 text-sm font-semibold hover:bg-surface"
       >
         {t(spot.is_active ? 'admin.spots.close' : 'admin.spots.open1')}
       </button>

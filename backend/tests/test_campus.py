@@ -19,7 +19,7 @@ def test_campus_map(api, campus, layout):  # noqa: F811
     body = api.get("/api/campus").json()
     lots = {lot["code"]: lot for lot in body["lots"]}
     assert list(lots) == ["W", "C", "NE"]
-    assert {code: lot["total"] for code, lot in lots.items()} == {"W": 40, "C": 16, "NE": 26}
+    assert {code: lot["total"] for code, lot in lots.items()} == {"W": 52, "C": 14, "NE": 66}
     assert all(lot["free"] == lot["total"] for lot in lots.values())
     assert lots["W"]["name_en"] == "West lot" and lots["NE"]["name_ka"]
     assert len(lots["W"]["outline"]) >= 4
@@ -54,9 +54,9 @@ def test_lot_load_follows_the_spots(api, db, campus, layout, clock):  # noqa: F8
     }
     api.post("/api/bookings", json={"spot_id": regular, **period}, headers=auth(1))
     lots = {lot["code"]: lot for lot in api.get("/api/campus").json()["lots"]}
-    assert (lots["W"]["occupied"], lots["W"]["free"]) == (10, 30)
-    assert (lots["NE"]["booked"], lots["NE"]["free"]) == (1, 25)
-    assert lots["C"]["free"] == 16
+    assert (lots["W"]["occupied"], lots["W"]["free"]) == (10, 42)
+    assert (lots["NE"]["booked"], lots["NE"]["free"]) == (1, 65)
+    assert lots["C"]["free"] == 14
 
 
 def test_zones_carry_their_lot_and_outline(api, campus):

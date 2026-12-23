@@ -93,7 +93,7 @@ function TypeBands({
                           : [...band.weekdays, day].sort(),
                       })
                     }
-                    className={`min-h-10 min-w-10 rounded-md border px-1.5 text-sm font-semibold ${
+                    className={`min-h-11 min-w-11 rounded-md border px-1.5 text-sm font-semibold ${
                       on ? 'border-accent bg-accent text-accent-fg' : 'border-line text-fg-muted'
                     }`}
                   >

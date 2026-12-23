@@ -19,7 +19,7 @@ const topInset = (width: number) => (width < 640 ? 60 : 0);
 function fit(box: Box, width: number, height: number): View {
   const inset = topInset(width);
   const free = Math.max(1, height - inset);
-  const scale = Math.min(width / box.width, free / box.height, MAX_SCALE);
+  const scale = Math.min(width / box.width, free / box.height);
   return {
     scale,
     x: (width - box.width * scale) / 2 - box.x * scale,
@@ -28,7 +28,7 @@ function fit(box: Box, width: number, height: number): View {
 }
 
 /** Pan and zoom with mouse, wheel, touch and pinch. */
-export function usePanZoom(bounds: Box) {
+export function usePanZoom(bounds: Box, maxScale = MAX_SCALE) {
   const [element, setElement] = useState<SVGSVGElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   /** null = the whole map; stays correct when the window changes size. */
@@ -78,11 +78,11 @@ export function usePanZoom(bounds: Box) {
   const zoomAt = useCallback(
     (factor: number, x: number, y: number, animate: boolean) =>
       change((v) => {
-        const scale = Math.min(MAX_SCALE, Math.max(whole.scale, v.scale * factor));
+        const scale = Math.min(maxScale, Math.max(whole.scale, v.scale * factor));
         const ratio = scale / v.scale;
         return { scale, x: x - (x - v.x) * ratio, y: y - (y - v.y) * ratio };
       }, animate),
-    [change, whole],
+    [change, whole, maxScale],
   );
 
   useEffect(() => {
@@ -163,7 +163,18 @@ export function usePanZoom(bounds: Box) {
     /** Zoomed in far enough to read the symbols and numbers on the spots. */
     isDetailed: view !== null && view.scale >= Math.max(5, whole.scale * 1.4),
     showAll: () => change(() => whole, true),
-    zoomTo: (box: Box) => change(() => fit(box, size.width, size.height), true),
+    zoomTo: (box: Box) =>
+      change(() => {
+        const view = fit(box, size.width, size.height);
+        if (view.scale <= maxScale) return view;
+        // As close as allowed, around the middle of the box.
+        const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+        return {
+          scale: maxScale,
+          x: size.width / 2 - cx * maxScale,
+          y: size.height / 2 - cy * maxScale,
+        };
+      }, true),
     zoomBy: (factor: number) => zoomAt(factor, size.width / 2, size.height / 2, true),
     moveBy: (dx: number, dy: number) => change((v) => ({ ...v, x: v.x + dx, y: v.y + dy }), true),
     handlers: { onPointerDown, onPointerMove, onPointerCancel },

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import {
   useAdminOperation,
   useAdminSpots,
@@ -12,7 +11,6 @@ import {
 import { useBookingBusy } from '../api/bookings';
 import { formatMoney } from '../api/payments';
 import { zoneName } from '../api/parking';
-import { Icon } from '../components/Icon';
 import { ErrorState, LoadingState } from '../components/States';
 import { SimulatedBadge } from '../components/badges';
 import { SECONDARY_BUTTON } from '../components/buttons';
@@ -27,17 +25,6 @@ export function Dashboard() {
 
   return (
     <div className="grid gap-4">
-      <Link
-        to="/simulation"
-        className={`${SECONDARY_BUTTON} justify-between sm:justify-self-start`}
-      >
-        <span className="flex items-center gap-2">
-          <Icon name="simulation" />
-          {t('admin.openSimulation')}
-        </span>
-        <SimulatedBadge />
-      </Link>
-
       {dashboard.error ? (
         <ErrorState error={dashboard.error} onRetry={() => void dashboard.refetch()} />
       ) : !dashboard.data ? (
@@ -143,7 +130,7 @@ export function Dashboard() {
                 label={t('admin.dashboard.onTime')}
                 value={
                   punctuality.data.on_time_percent === null
-                    ? t('sim.none')
+                    ? t('common.none')
                     : t('common.percent', { value: Math.round(punctuality.data.on_time_percent) })
                 }
                 big

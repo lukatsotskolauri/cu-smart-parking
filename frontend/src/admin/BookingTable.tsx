@@ -41,7 +41,7 @@ export function BookingTable({
               type="button"
               aria-pressed={scope === key}
               onClick={() => setScope(key)}
-              className={`min-h-10 rounded-md px-3 text-sm font-semibold ${
+              className={`min-h-11 rounded-md px-3 text-sm font-semibold ${
                 scope === key ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'
               }`}
             >
@@ -107,7 +107,7 @@ function BookingRow({
             disabled={isBusy}
             onClick={() => onOperation(booking.id, op)}
             aria-label={t(`admin.bookings.operations.${op}Label`, { spot: booking.spot_code })}
-            className={`min-h-10 rounded-lg border px-3 text-sm font-semibold ${
+            className={`min-h-11 rounded-lg border px-3 text-sm font-semibold ${
               op === 'cancel' ? 'border-danger text-danger' : 'border-line hover:bg-surface'
             }`}
           >

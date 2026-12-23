@@ -52,6 +52,7 @@ class ErrorKey(StrEnum):
     ENTRANCE_NOT_FOUND = "errors.entrance_not_found"
     NO_MATCHING_SPOT = "errors.no_matching_spot"
     # Access, prices and payments
+    INVALID_CREDENTIALS = "errors.invalid_credentials"
     ADMIN_ONLY = "errors.admin_only"
     VIP_PREPAY_REQUIRED = "errors.vip_prepay_required"
     NOTHING_TO_PAY = "errors.nothing_to_pay"

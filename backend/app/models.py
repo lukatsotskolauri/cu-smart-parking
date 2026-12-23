@@ -204,6 +204,8 @@ class User(Base):
     plate_number: Mapped[str] = mapped_column(String(9), unique=True)
     trust_score: Mapped[int] = mapped_column(default=100, server_default=text("100"))
     is_vip_member: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    #: bcrypt; only the demo users have one.
+    password_hash: Mapped[str | None] = mapped_column(String(60))
     #: Filled in later by the clustering module.
     driver_cluster: Mapped[int | None]
 

@@ -50,12 +50,14 @@ within that time.
   `AI area: <area>` in its docstring, and its explanations in the UI show the same area: use `AiExplanation` or
   `AreaBadge` (`src/components/badges.tsx`). New packages and features go into `tests/test_ai_areas.py`.
 - **Simulated or real:** everything simulated shows `SimulatedBadge` ("Simulated / სიმულირებული") where the user
-  sees it: payment, simulated QR scan, mock OCR fallback, simulation engine, mock data source, demo login, virtual
-  clock. Features that really work, such as the algorithms and scanning with the camera, have **no** badge. If real
+  sees it: payment, mock OCR fallback, simulation engine, mock data source, demo login, virtual
+  clock. Features that really work, such as the algorithms, have **no** badge. If real
   work uses simulated data, say so next to the badge (`SimulatedData`).
 - **Spot types:** `regular | vip | disabled | staff | ev`. VIP members (`is_vip_member`) and staff book `vip` spots
   like any other; anybody else only with a prepaid booking (rule `vip_spots`). VIP spots show a violet frame and a
   crown (`--vip` / `stroke-vip`, `VipMark`), never a status color.
+- **Check-in:** the driver presses "Check in" or shows the QR code of the booking at the parking station, which scans
+  it (`check-in` with method `qr`); the app itself has no QR scanner. `/plate` checks in with a photo of the plate.
 - **Money:** prices come from the table `tariffs` through `app/services/pricing.py` (pure: started 15-minute units,
   band of the unit's start, overtime, no-show fee); never compute a price elsewhere. Amounts are `Decimal` (GEL) and
   strings in the API; show them with `formatMoney()`. A finished booking stores `final_cost` and `cost_breakdown`.
@@ -67,6 +69,9 @@ within that time.
 - **Virtual clock:** all time-dependent logic uses `app.core.clock.get_clock().now()` (or the
   `get_clock` FastAPI dependency), **never `datetime.now()`** directly. It supports freezing,
   jumping and speeding up time for demos (`GET/POST /api/dev/clock`, only when `APP_ENV=dev`). Ruff's `DTZ` rules enforce this outside `clock.py`.
+- **Login:** `POST /api/auth/login` (email, bcrypt password) is the only way in; the app shows nothing but `/login`
+  without a session. Only the four `demo_users` of `mock/config.py` have a password; the login page repeats them in
+  `DEMO_ACCOUNTS`, so change both. After a login admins go to `/admin`, everybody else to the map.
 - **API errors are i18n keys:** raise `AppError(status, ErrorKey.X)` (`app/core/errors.py`), never an
   English sentence, and add the key to both locale files. The frontend shows them with `errorText()`.
 - **Background jobs** (`app/services/jobs.py`) use the virtual clock. Tests call `run_due_jobs()` directly
@@ -78,12 +83,21 @@ within that time.
 - **Changes to bookings in the frontend** go through `useBookingAction` (`src/api/bookings.ts`), and
   buttons use `useBookingBusy` to stay disabled meanwhile. Use `LoadingState`, `EmptyState` and
   `ErrorState` (`src/components/States.tsx`) on every screen.
-- **Campus layout:** lot → sections (table `zones`, codes like `W1`) → spots: West 40 (entered through the guard
-  booth in its middle, spots to the left and right, none in the middle), Central 16, North-east 26. The geometry is
+- **Campus layout:** lot → sections (table `zones`, codes like `W1`) → spots: West 52 (entered through the guard
+  booth in its middle, spots to the left and right, none in the middle), Central 14, North-east 66: one for every
+  stall painted in the campus picture. The geometry is
   traced in pixels of `frontend/src/map/docs/img_6.png` in `app/datasources/mock/campus.py` and scaled with its
   scale bar (0.347 m/px, origin at the image's top-left); street photos `img_1.png` to `img_5.png` show the West and
-  Central lots; spot counts are in `mock/config.py`. One gate (`ENT-1`) on Pata Saakadze street is the only way in
-  and out; the campus road ends at the Central lot. The map draws `GET /api/campus` without any tiles or images.
+  Central lots; spot counts are in `mock/config.py`. The spots stand where the stalls are painted in the picture
+  (`mock/stalls.py`: their centers, mapped from the picture's lots onto the traced ones); each one is reached from the
+  point of its aisle level with it. One gate (`ENT-1`) on Pata Saakadze street is the only way in
+  and out; the campus road ends at the Central lot. The map draws `GET /api/campus` on the campus picture (`docs/blueprint.png`, served
+  as `map/campus-picture.jpg`): `map/pictureLayout.ts` has the corners of each lot and the gate in percent of the picture,
+  and `map/projection.ts` turns and moves each lot onto them (meters stay meters, so spots keep their size); routes outside
+  the lots follow one fit of all corners. `LOT_CORNERS` follow the painted green outlines. `STALLS` there has the four
+  corners of every stall painted in the picture, measured from its white lines, per section in spot order: spot N of a
+  section fills stall N exactly (drawn, tapped and framed as that shape) and its route ends in it. A new picture needs
+  new `LOT_CORNERS`, `GATE` and `STALLS`, and the same stalls in `mock/stalls.py` with the counts in `mock/config.py`.
 - **Spot search:** `ai/search` is pure Python; `app/services/spot_search.py` builds the graph and the goals.
   Costs may only add to the length of a road, otherwise A* is no longer optimal: driving + congestion in busy
   sections + two-way traffic on campus roads + the weighted walk to the main building (`spots.walk_m`). The
@@ -137,10 +151,12 @@ within that time.
   once (arrival early/late/never, leaving soon, overstays), so both policies serve the same ones; `engine.py` plays
   them minute by minute only through `BookingService`, `payments` and `run_due_jobs` (the job loop is held meanwhile,
   `jobs.held`). Policy `ai`: CSP (`assignment.assign`) per minute, then A* in that section; `random`: any open spot.
-  Every decision goes into the log with `{ka, en}` and its area. Reset (`runner.Snapshot`, kept in `app_settings`
+  Every decision goes into the log with `{ka, en}` and its area; at peak hours Minimax/Alpha-Beta picks another
+  section when the wished one has fewer free spots than cars arrive in 10 minutes. Reset (`runner.Snapshot`, kept in `app_settings`
   key `simulation`, so it survives a restart) deletes rows above the id watermarks and puts back trust scores, spots,
   live bookings and the clock. The comparison runs both policies in rolled-back transactions
-  (`DataSource.within(factory)`). Admins, and with `DEMO_MODE` (default: dev mode) every signed-in user.
+  (`DataSource.within(factory)`). Admins, and with `DEMO_MODE` (default: dev mode) every signed-in user. It is
+  API-only: the frontend has no Simulation page.
 - **Admin panel** (`/api/admin`, `AdminUser`): dashboard (live counts, today's simulated revenue, VIP use), operations
   on app bookings only (with a `check_in_deadline`; check-in method `admin`, same rules as the driver's), spots and
   sections, trust scores with a reason, rule settings and knowledge-base rules, and the audit log
@@ -185,16 +201,19 @@ backend/            FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest (manag
                     and members, 0006 adds tariffs, payments, punctuality and costs, 0007 adds lots,
                     walking distances and the campus map, 0008 adds lecture-cancelled notifications
                     with their `meta`, 0009 adds `app_settings`, `audit_log` and the check-in method
-                    `admin`)
+                    `admin`, 0010 adds the password hash)
 frontend/           React + Vite + TS, Tailwind v4, react-router, i18next, TanStack Query, zustand
 docker-compose.yml  PostgreSQL 16 (host port 5433 by default; set POSTGRES_PORT in .env)
 ```
 
 - `make dev`: starts the DB, migrates, and runs the backend (:8000) and frontend (:5173, proxies `/api` and `/ws`)
-- `make test`: runs pytest and the i18n parity check (DB tests use a separate `parking_test` database)
+- `make test`: runs pytest, the i18n parity check and the frontend tests (Vitest + Testing Library, `src/**/*.test.tsx`;
+  `npm test` alone). DB tests use a separate `parking_test` database
 - `make lint` / `make fmt`: runs ruff, eslint, tsc and prettier
 - `make seed`: **replaces all data** in the DB with the synthetic data set, tariffs included. The history covers
   2026-09-20 to 2026-12-19. In dev mode the virtual clock starts at 09:45 on the last workday in it
+- `cd backend && uv run python -m app.datasources.mock.seed --demo-users`: only adds the missing demo accounts and
+  keeps all data
 - `make evaluate`: tests the predictions on the last two weeks of the seeded history (held out)
 - `make install`: `uv sync --extra ocr` (EasyOCR) and `npm install`; add `--extra llm` for the LLM fallback
 - `make train`: trains the regression, the LSTM, the driver clusters and the plate CNN (about 2.5 min on a

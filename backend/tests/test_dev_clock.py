@@ -66,5 +66,3 @@ def test_not_available_outside_dev_mode(monkeypatch):
     with TestClient(main.create_app(run_jobs=False)) as client:
         assert client.get(URL).status_code == 404
         assert client.post(URL, json={"speed": 2}).status_code == 404
-        assert client.get("/api/auth/dev-users").status_code == 404
-        assert client.post("/api/auth/dev-login", json={"user_id": 1}).status_code == 404

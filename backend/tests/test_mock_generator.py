@@ -48,9 +48,9 @@ def test_lots_and_spots(data):
     capacity = Counter()
     for zone in data.zones:
         capacity[zone["lot_id"]] += zone["capacity"]
-    assert dict(capacity) == {1: 40, 2: 16, 3: 26}  # West and Central counted on photos
-    assert len(data.spots) == sum(z["capacity"] for z in data.zones) == 82
-    assert len({s["code"] for s in data.spots}) == 82
+    assert dict(capacity) == {1: 52, 2: 14, 3: 66}  # the stalls painted in the campus picture
+    assert len(data.spots) == sum(z["capacity"] for z in data.zones) == 132
+    assert len({s["code"] for s in data.spots}) == 132
     # Along Aspindza Turn: the West barrier, then the Central one; the North-east lot is far.
     west, central, north_east = (lot["entrance_distance_m"] for lot in data.lots)
     assert west < central < north_east
@@ -140,7 +140,7 @@ def test_rates(data):
     assert statuses[BookingStatus.NO_SHOW] / len(data.bookings) == pytest.approx(0.08, abs=0.01)
     events = Counter(e["type"] for e in data.events)
     assert events[EventType.ENTER] == events[EventType.EXIT]
-    # One month on 82 spots: few enough events that the share wanders a little.
+    # One month on 132 spots: few enough events that the share wanders a little.
     assert events[EventType.LEAVING_SOON] / events[EventType.EXIT] == pytest.approx(0.15, abs=0.02)
     assert any(e["user_id"] is None for e in data.events)
 
@@ -189,9 +189,10 @@ def test_punctuality_is_recorded(data):
 
 def test_vip_spots_are_near_the_building_and_the_entrance(data):
     vip = [s for s in data.spots if s["type"] == SpotType.VIP]
-    assert len(vip) == 4  # 5% of 82
-    west = {z["id"] for z in data.zones if z["lot_id"] == 1}
-    assert {s["zone_id"] for s in vip} <= west
+    assert len(vip) == 7  # 5% of 132
+    # In the West and Central lots, the two next to the main building.
+    near = {z["id"] for z in data.zones if z["lot_id"] in (1, 2)}
+    assert {s["zone_id"] for s in vip} <= near
     regular = sorted(s["walk_m"] for s in data.spots if s["type"] == SpotType.REGULAR)
     assert max(s["walk_m"] for s in vip) < regular[len(regular) // 4]
     members = {u["id"] for u in data.users if u["is_vip_member"]}
@@ -302,7 +303,7 @@ def test_weekday_peak_fills_the_west_lot_first(full_data):
 
     daily = [parked.total() / sum(capacity.values()) for parked in parked_by_day.values()]
     assert 0.85 <= sum(daily) / len(daily) <= 0.95
-    # With 82 spots one car is more than 1%, so single days spread more.
+    # With 132 spots one car is more than 1%, so single days spread more.
     assert min(daily) > 0.75
     assert max(daily) < 1  # never completely full
 

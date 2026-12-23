@@ -151,7 +151,7 @@ def _build_layout(config: MockConfig, data: MockDataset) -> dict[int, float]:
     for lot_id, lot in enumerate(config.lots, start=1):
         for section in lot.sections:
             zone_id += 1
-            _build_section(config, data, graph, nodes, lot_id, zone_id, section)
+            _build_section(config, data, graph, nodes, lot_id, lot.code, zone_id, section)
 
     node_distance = graph.distances_from([nodes["ENT-1"]["id"]])
     drive = {
@@ -192,11 +192,19 @@ def _build_section(
     graph: _Graph,
     nodes: dict[str, Row],
     lot_id: int,
+    lot_code: str,
     zone_id: int,
     section: SectionConfig,
 ) -> None:
-    """One aisle: a stop for every pair of facing spots, joined at both ends as configured."""
+    """One aisle and its spots: one for every stall painted in the campus picture.
+
+    A car reaches a spot from the point of the aisle level with it; spots facing each other
+    share that stop. The aisle is joined at both ends as configured.
+    """
     aisle = campus.AISLES[section.code]
+    centers = campus.stall_spots(section.code, lot_code)
+    if len(centers) != section.spots:
+        raise ValueError(f"{section.code}: {len(centers)} painted stalls, {section.spots} spots")
     ux, uy = _unit(aisle.direction)
     left = (uy, -ux)  # to the left of the direction on the screen (y grows downwards)
     if aisle.follows is not None:
@@ -204,16 +212,23 @@ def _build_section(
         start = (end["x"], end["y"])
     else:
         start = aisle.start
-    width, depth, lane = config.spot_width_m, config.spot_depth_m, config.lane_width_m
-    per_row = math.ceil(section.spots / len(aisle.sides))
-    length = per_row * width
+    width, depth = config.spot_width_m, config.spot_depth_m
 
-    def at(along: float, across: float = 0.0) -> tuple[float, float]:
+    def along(point: tuple[float, float]) -> float:
+        return (point[0] - start[0]) * ux + (point[1] - start[1]) * uy
+
+    def across(point: tuple[float, float]) -> float:
+        return (point[0] - start[0]) * left[0] + (point[1] - start[1]) * left[1]
+
+    def at(distance: float, side: float = 0.0) -> tuple[float, float]:
         return (
-            round(start[0] + along * ux + across * left[0], 2),
-            round(start[1] + along * uy + across * left[1], 2),
+            round(start[0] + distance * ux + side * left[0], 2),
+            round(start[1] + distance * uy + side * left[1], 2),
         )
 
+    # Where each spot is met on the aisle: never before its start, nor at the very end.
+    reach = [max(along(c), width / 2) for c in centers]
+    length = max(reach) + width / 2
     cross = GraphNodeType.INTERSECTION
     if aisle.follows is not None:
         first = nodes[f"{aisle.follows}-E"]  # the aisle goes on where the other one ends
@@ -221,9 +236,14 @@ def _build_section(
         first = graph.node(f"{section.code}-S", cross, *at(0))
     last = graph.node(f"{section.code}-E", cross, *at(length))
     nodes[f"{section.code}-S"], nodes[last["code"]] = first, last
+    # One stop for spots that are met within half a spot of each other.
+    levels: list[float] = []
+    for distance in sorted(reach):
+        if not levels or distance - levels[-1] > width / 2:
+            levels.append(distance)
     stops = [
-        graph.node(f"{section.code}-{k + 1:02d}", cross, *at((k + 0.5) * width))
-        for k in range(per_row)
+        graph.node(f"{section.code}-{k + 1:02d}", cross, *at(level))
+        for k, level in enumerate(levels)
     ]
     graph.chain([first, *stops, last])
     if aisle.joins_start is not None:
@@ -231,34 +251,28 @@ def _build_section(
     if aisle.joins_end is not None:
         graph.chain([last, nodes[aisle.joins_end]])
 
-    offset = (lane + depth) / 2
-    number = 0
-    for side in aisle.sides:
-        for k, stop in enumerate(stops):
-            if number == section.spots:
-                break
-            number += 1
-            code = f"{section.code}-{number:03d}"
-            x, y = at((k + 0.5) * width, side * offset)
-            spot_id = len(data.spots) + 1
-            data.spots.append(
-                {
-                    "id": spot_id,
-                    "zone_id": zone_id,
-                    "code": code,
-                    "type": SpotType.REGULAR,
-                    "x": x,
-                    "y": y,
-                    "walk_m": 0.0,  # filled in by _build_layout
-                    "is_active": True,
-                }
-            )
-            graph.chain([stop, graph.node(code, GraphNodeType.SPOT, x, y, spot_id)])
+    for number, ((x, y), distance) in enumerate(zip(centers, reach, strict=True), start=1):
+        code = f"{section.code}-{number:03d}"
+        spot_id = len(data.spots) + 1
+        data.spots.append(
+            {
+                "id": spot_id,
+                "zone_id": zone_id,
+                "code": code,
+                "type": SpotType.REGULAR,
+                "x": x,
+                "y": y,
+                "walk_m": 0.0,  # filled in by _build_layout
+                "is_active": True,
+            }
+        )
+        stop = stops[max(k for k, level in enumerate(levels) if level <= distance + 1e-9)]
+        graph.chain([stop, graph.node(code, GraphNodeType.SPOT, x, y, spot_id)])
 
-    sides = [side * offset for side in aisle.sides]
-    near = min(-lane / 2, min(sides) - depth / 2)
-    far = max(lane / 2, max(sides) + depth / 2)
-    outline = [at(-0.5, near), at(length + 0.5, near), at(length + 0.5, far), at(-0.5, far)]
+    sides = [across(c) for c in centers]
+    near, far = min(sides) - depth / 2, max(sides) + depth / 2
+    lowest = min(0.0, min(along(c) for c in centers) - width / 2)
+    outline = [at(lowest, near), at(length, near), at(length, far), at(lowest, far)]
     data.zones.append(
         {
             "id": zone_id,

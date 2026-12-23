@@ -204,7 +204,7 @@ function KnowledgeForm() {
             className={`grid gap-1.5 rounded-lg border border-line p-2.5 ${draft.enabled[rule.id] ? '' : 'opacity-70'}`}
           >
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex min-h-10 items-center gap-2 font-semibold">
+              <label className="flex min-h-11 items-center gap-2 font-semibold">
                 <input
                   type="checkbox"
                   checked={draft.enabled[rule.id]}

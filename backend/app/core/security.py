@@ -7,6 +7,7 @@ log in as its owner.
 from datetime import timedelta
 from typing import Annotated, Any
 
+import bcrypt
 import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -22,7 +23,7 @@ ALGORITHM = "HS256"
 ACCESS_AUDIENCE = "cu-parking:access"
 QR_AUDIENCE = "cu-parking:qr"
 
-_bearer = HTTPBearer(auto_error=False, description="Token from POST /api/auth/dev-login")
+_bearer = HTTPBearer(auto_error=False, description="Token from POST /api/auth/login")
 
 
 def _decode(token: str, audience: str) -> dict[str, Any] | None:
@@ -36,6 +37,17 @@ def _decode(token: str, audience: str) -> dict[str, Any] | None:
         )
     except jwt.InvalidTokenError:
         return None
+
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+
+def verify_password(password: str, password_hash: str | None) -> bool:
+    """False without a hash: generated drivers cannot log in. bcrypt takes at most 72 bytes."""
+    return password_hash is not None and bcrypt.checkpw(
+        password.encode()[:72], password_hash.encode()
+    )
 
 
 def create_access_token(user_id: int) -> str:

@@ -19,6 +19,7 @@ dependencies = [
     "pillow>=13.0.0",
     "python-multipart>=0.0.37",
     "scipy>=1.17.1",
+    "bcrypt>=5.1.0",
 ]
 
 [project.optional-dependencies]

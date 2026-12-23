@@ -22,9 +22,18 @@ export interface Point {
   y: number;
 }
 
+/**
+ * A spot where the map draws it: `angle` (degrees) only if it differs from its section's, and
+ * `outline` when it fills a stall painted in the picture (its four corners).
+ */
+export interface MapSpot extends Spot {
+  angle?: number;
+  outline?: Point[];
+}
+
 export interface MapZone {
   zone: Zone;
-  spots: Spot[];
+  spots: MapSpot[];
   outline: Point[];
   /** Spots stand across the aisle: their long side turned by this many degrees from x. */
   angle: number;
@@ -153,8 +162,9 @@ const cornersOf = ({ x, y, width, height }: Box): Point[] => [
 ];
 
 /** Is the point on the spot, which is turned by `angle` degrees? */
-function isOnSpot(spot: Spot, angle: number, point: Point): boolean {
-  const radians = (-angle * Math.PI) / 180;
+function isOnSpot(spot: MapSpot, angle: number, point: Point): boolean {
+  if (spot.outline) return isInside(spot.outline, point);
+  const radians = (-(spot.angle ?? angle) * Math.PI) / 180;
   const [dx, dy] = [point.x - spot.x, point.y - spot.y];
   const along = dx * Math.cos(radians) - dy * Math.sin(radians);
   const across = dx * Math.sin(radians) + dy * Math.cos(radians);
@@ -167,4 +177,22 @@ export function spotAt(zones: MapZone[], point: Point): Spot | undefined {
     if (spot) return spot;
   }
   return undefined;
+}
+
+/** The smallest convex polygon around the points (Andrew's monotone chain), clockwise on screen. */
+export function convexHull(points: Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (sorted.length < 3) return sorted;
+  const cross = (o: Point, a: Point, b: Point) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (ps: Point[]) => {
+    const chain: Point[] = [];
+    for (const p of ps) {
+      while (chain.length >= 2 && cross(chain[chain.length - 2], chain[chain.length - 1], p) <= 0)
+        chain.pop();
+      chain.push(p);
+    }
+    return chain.slice(0, -1);
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
 }

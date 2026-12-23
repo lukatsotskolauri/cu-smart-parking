@@ -1,5 +1,52 @@
 # Changelog
 
+## [Step 13.0] Login page (2026-12-23)
+
+After pulling: `make migrate` (0010: `users.password_hash`), then `make seed`, or only add the demo accounts and keep
+all data: `cd backend && uv run python -m app.datasources.mock.seed --demo-users`.
+
+### Added
+- **Login page** (`/login`): email and password, language and Day/Night switches, and four demo accounts (Student,
+  Staff, VIP member, Admin) that log in with one tap. On laptops the headline and the 7 AI areas stand beside the
+  form. "Forgot password?" and "Register" only say that they are not available in the demo (Simulated badge).
+- **`POST /api/auth/login`**: email and password for the same JWT as before; passwords are stored as bcrypt hashes.
+- Four demo users in the seed (`demo_users` in `mock/config.py`), without bookings or lectures.
+
+### Changed
+- Without a login every page leads to `/login`. After it admins see the dashboard, everybody else the map.
+
+### Removed
+- The user picker with `/api/auth/dev-users` and `/api/auth/dev-login`.
+- The QR scanner (`/scan`, the package `html5-qrcode`, the simulated scan): the parking station scans the driver's QR
+  code. A booking has only the "Check in" button and its code; the plate reader moved to its own page, `/plate`.
+
+## [Unreleased]
+
+After pulling: `npm install` in `frontend` (new dev dependencies: Vitest, Testing Library, jsdom, Playwright).
+
+### Added
+- **The map on the campus picture:** the lots, their spots, live statuses, routes and the selected spot are drawn on
+  the picture instead of the drawn streets and buildings. Tapping a lot zooms in on it, as before. The corners of
+  the lots and the gate are in percent in `frontend/src/map/pictureLayout.ts`. Every spot fills a stall painted in the
+  picture: its exact four corners between two white lines (`STALLS`, measured from the painted lines), so the lines
+  show between the spots; a route ends in that stall. The lot outlines follow the painted green ones.
+- **A spot for every painted stall:** 132 spots instead of 82 (West 52, Central 14, North-east 66, with the rows at
+  both ends of the North-east lot and on both sides of its middle line). The mock data places them at the painted stalls
+  (`app/datasources/mock/stalls.py`); 163 drivers instead of 106 keep the same demand per spot. **Run `make seed` and
+  `make train` again.**
+- **Minimax in the simulator:** at peak hours, a contested section makes Minimax/Alpha-Beta choose where to try; the
+  decision goes into the log.
+- **Frontend tests:** `npm test` (Vitest + Testing Library): the booking form, the language switch and the campus
+  projection onto the picture. `make test` runs them.
+
+### Changed
+- Buttons and other controls are at least 44 × 44 px.
+- Live statuses redraw the map at most four times a second, and a section whose spots did not change is not redrawn.
+- On phones the Map page scrolls, so the map keeps at least 70% of the screen height.
+
+### Removed
+- The Simulation page and its navigation entry. The simulator stays available through `/api/sim`.
+
 ## [Step 11] Presentation simulator and admin panel (2026-12-23)
 
 After pulling: `make migrate` (0009: tables `app_settings` and `audit_log`, check-in method `admin`). `make seed`

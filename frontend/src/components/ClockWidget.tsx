@@ -14,7 +14,7 @@ const STEPS = [
   { key: 'clock.hours', count: 24, minutes: 24 * 60 },
 ];
 const SMALL_BUTTON =
-  'min-h-10 rounded-lg border border-line px-2 text-sm font-semibold hover:bg-surface disabled:opacity-60';
+  'min-h-11 rounded-lg border border-line px-2 text-sm font-semibold hover:bg-surface disabled:opacity-60';
 
 export function ClockWidget() {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export function ClockWidget() {
       </time>
     </>
   );
-  const look = 'flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold';
+  const look = 'flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold';
   if (!devMode) return <div className={look}>{face}</div>;
   return (
     <Popover

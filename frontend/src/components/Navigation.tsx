@@ -1,28 +1,20 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
-import { useHealth } from '../api/health';
 import { useSessionStore } from '../stores/session';
 import { Icon, type IconName } from './Icon';
 
-type Access = 'admin' | 'demo';
-
-const ITEMS: { to: string; key: IconName & string; only?: Access }[] = [
+const ITEMS: { to: string; key: IconName & string; adminOnly?: boolean }[] = [
   { to: '/', key: 'map' },
   { to: '/bookings', key: 'bookings' },
   { to: '/schedule', key: 'schedule' },
   { to: '/forecast', key: 'forecast' },
-  { to: '/simulation', key: 'simulation', only: 'demo' },
-  { to: '/admin', key: 'admin', only: 'admin' },
+  { to: '/admin', key: 'admin', adminOnly: true },
 ];
 
 /** Bottom bar on phones, narrow rail on tablets, full sidebar on laptops. */
 export function Navigation() {
   const { t } = useTranslation();
   const isAdmin = useSessionStore((s) => s.user?.role === 'admin');
-  const isLoggedIn = useSessionStore((s) => s.user !== null);
-  const isDemo = useHealth().data?.demo_mode ?? false;
-  // The simulator: for admins, and in demo mode for everybody who is signed in.
-  const allowed = (only?: Access) => !only || isAdmin || (only === 'demo' && isDemo && isLoggedIn);
 
   return (
     <nav
@@ -30,7 +22,7 @@ export function Navigation() {
       className="z-10 order-last shrink-0 border-t border-line bg-surface-raised pb-[env(safe-area-inset-bottom)] md:order-first md:w-24 md:border-t-0 md:border-r md:p-2 lg:w-56 lg:p-3"
     >
       <ul className="flex md:flex-col md:gap-1">
-        {ITEMS.filter((item) => allowed(item.only)).map(({ to, key }) => (
+        {ITEMS.filter((item) => !item.adminOnly || isAdmin).map(({ to, key }) => (
           <li key={key} className="min-w-0 flex-auto">
             <NavLink
               to={to}
