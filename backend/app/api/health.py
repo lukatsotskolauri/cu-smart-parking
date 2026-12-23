@@ -22,6 +22,10 @@ class HealthResponse(BaseModel):
     timezone: str
     virtual_time: datetime
     clock_speed: float
+    #: Whether /api/dev/* (clock controls, login without password) is available.
+    dev_mode: bool
+    #: Whether every signed-in user may run the simulator, not only admins.
+    demo_mode: bool
 
 
 def get_db_check() -> Callable[[], bool]:
@@ -45,4 +49,6 @@ def health(
         timezone=str(clock.tz),
         virtual_time=clock.now(),
         clock_speed=clock.speed,
+        dev_mode=get_settings().is_dev,
+        demo_mode=get_settings().is_demo,
     )

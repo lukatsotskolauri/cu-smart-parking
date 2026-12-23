@@ -1,3 +1,5 @@
-"""Neural networks: CNN for camera-based spot detection, RNN/LSTM for time series.
+"""Neural networks for images: reading licence plates with EasyOCR or our own character CNN,
+trained on synthetic Georgian plates. The LSTM for time series is in ``app.ai.neural``.
 
-Not implemented yet (mock phase scaffold)."""
+AI area: Neural Networks
+"""

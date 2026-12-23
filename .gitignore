@@ -9,6 +9,9 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Trained models (make train)
+backend/models/
+
 # Node
 node_modules/
 dist/
@@ -21,3 +24,7 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Your own plate photos for tests/test_plates_real.py
+backend/tests/plates_real/*
+!backend/tests/plates_real/README.md

@@ -7,7 +7,7 @@ from app.core.config import get_settings
 
 
 class Base(DeclarativeBase):
-    """Declarative base for all ORM models (import models in alembic/env.py)."""
+    """Declarative base for all ORM models (they live in app/models.py)."""
 
 
 engine = create_engine(get_settings().database_url, pool_pre_ping=True, future=True)

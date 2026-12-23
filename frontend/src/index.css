@@ -14,6 +14,13 @@
   --text-muted: #475569;
   --border: #e2e8f0;
   --accent: #1d4ed8;
+  --accent-fg: #ffffff;
+  --danger: #b91c1c;
+  --map-zone: #e2e8f0;
+  --map-road: #94a3b8;
+  --map-street: #cbd5e1;
+  --map-building: #e7e0d0;
+  --map-ground: #eef2e6;
 
   --status-free: #15803d;
   --status-free-fg: #ffffff;
@@ -23,6 +30,14 @@
   --status-occupied-fg: #ffffff;
   --status-predicted: #1d4ed8;
   --status-predicted-fg: #ffffff;
+
+  /* VIP spots: a violet frame and crown, never a status color. >= 4.5:1 on surface and zone. */
+  --vip: #7e22ce;
+
+  /* Chart series, in this fixed order (validated for colorblind readers, also as a scatter). */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
 }
 
 .dark {
@@ -32,6 +47,13 @@
   --text-muted: #94a3b8;
   --border: #1f2937;
   --accent: #60a5fa;
+  --accent-fg: #0b1120;
+  --danger: #f87171;
+  --map-zone: #1e293b;
+  --map-road: #475569;
+  --map-street: #334155;
+  --map-building: #2b2a26;
+  --map-ground: #0f172a;
 
   --status-free: #4ade80;
   --status-free-fg: #052e16;
@@ -41,16 +63,31 @@
   --status-occupied-fg: #450a0a;
   --status-predicted: #60a5fa;
   --status-predicted-fg: #172554;
+
+  --vip: #d8b4fe;
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
 }
 
 @theme inline {
-  --font-sans: 'Inter', 'Noto Sans Georgian', ui-sans-serif, system-ui, sans-serif;
+  /* Inter has no Georgian letters, so those fall through to Noto Sans Georgian. */
+  --font-sans:
+    'Inter Variable', 'Noto Sans Georgian Variable', ui-sans-serif, system-ui, sans-serif;
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-fg: var(--text);
   --color-fg-muted: var(--text-muted);
   --color-line: var(--border);
   --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-map-zone: var(--map-zone);
+  --color-map-road: var(--map-road);
+  --color-map-street: var(--map-street);
+  --color-map-building: var(--map-building);
+  --color-map-ground: var(--map-ground);
   --color-status-free: var(--status-free);
   --color-status-free-fg: var(--status-free-fg);
   --color-status-booked: var(--status-booked);
@@ -59,6 +96,10 @@
   --color-status-occupied-fg: var(--status-occupied-fg);
   --color-status-predicted: var(--status-predicted);
   --color-status-predicted-fg: var(--status-predicted-fg);
+  --color-vip: var(--vip);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
 }
 
 html {
