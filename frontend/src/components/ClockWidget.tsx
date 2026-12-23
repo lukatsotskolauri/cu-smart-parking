@@ -6,6 +6,7 @@ import { formatDay, formatTime, fromInputValue, toInputValue } from '../lib/time
 import { SimulatedBadge } from './badges';
 import { Icon } from './Icon';
 import { Popover } from './Popover';
+import { SMALL_BUTTON } from './buttons';
 
 const SPEEDS = [0, 1, 60, 600];
 const STEPS = [
@@ -13,8 +14,6 @@ const STEPS = [
   { key: 'clock.hours', count: 1, minutes: 60 },
   { key: 'clock.hours', count: 24, minutes: 24 * 60 },
 ];
-const SMALL_BUTTON =
-  'min-h-11 rounded-lg border border-line px-2 text-sm font-semibold hover:bg-surface disabled:opacity-60';
 
 export function ClockWidget() {
   const { t } = useTranslation();
@@ -31,13 +30,13 @@ export function ClockWidget() {
       </time>
     </>
   );
-  const look = 'flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold';
+  const look = 'flex h-11 items-center gap-1.5 rounded-control px-2 text-sm font-semibold';
   if (!devMode) return <div className={look}>{face}</div>;
   return (
     <Popover
       label={t('clock.open', { time })}
       button={face}
-      buttonClassName={`${look} border border-line hover:bg-surface`}
+      buttonClassName={`${look} border border-line hover:bg-accent-soft`}
     >
       {() => <ClockControls />}
     </Popover>
@@ -83,7 +82,7 @@ function ClockControls() {
             onChange={(e) => setText(e.target.value)}
             aria-invalid={invalid}
             autoComplete="off"
-            className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-base tabular-nums"
+            className="min-w-0 flex-1 rounded-control border border-line bg-surface px-3 py-2 text-base tabular-nums"
           />
           <button type="submit" disabled={clock.isPending} className={SMALL_BUTTON}>
             {t('clock.set')}
@@ -118,7 +117,7 @@ function ClockControls() {
               aria-pressed={speed === s}
               disabled={clock.isPending}
               onClick={() => send({ speed: s })}
-              className={`${SMALL_BUTTON} ${speed === s ? 'bg-accent text-accent-fg hover:bg-accent' : ''}`}
+              className={`${SMALL_BUTTON} px-1! ${speed === s ? 'border-accent! bg-accent! text-accent-fg!' : ''}`}
             >
               {s === 0 ? t('clock.paused') : `×${s}`}
             </button>

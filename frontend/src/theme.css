@@ -1,0 +1,384 @@
+/*
+ * The design tokens of the app, and the only file with raw color values.
+ * Components use the names below (`bg-surface-raised`, `rounded-card`, `shadow-float`, …).
+ *
+ * 1. Brand scale   2. Light theme   3. Dark theme   4. Tailwind names   5. Surfaces   6. Motion
+ */
+
+/* --- 1. Brand: 600 is the blue of the university logo (src/assets/cu-logo.svg) --- */
+:root {
+  --brand-50: #f1f7fb;
+  --brand-100: #e0edf6;
+  --brand-200: #c3dcee;
+  --brand-300: #98c3e1;
+  --brand-400: #64a5d1;
+  --brand-500: #3f88bb;
+  --brand-600: #2d71a4;
+  --brand-700: #265c87;
+  --brand-800: #234e70;
+  --brand-900: #1d3f5c;
+  --brand-950: #12283d;
+
+  /* --- 2. Light theme --- */
+  /* Three levels: the page, cards on it, and what floats above both. */
+  --surface: #f3f7fb;
+  --surface-raised: #ffffff;
+  --surface-floating: #ffffff;
+  --text: #11253a;
+  --text-muted: #4a6078;
+  --border: #d8e4ee;
+
+  --accent: var(--brand-600);
+  --accent-strong: var(--brand-700);
+  --accent-fg: #ffffff;
+  /* Pale highlight: the active page, icon tiles, the assistant. */
+  --accent-soft: var(--brand-100);
+  --accent-soft-fg: var(--brand-700);
+  --danger: #b91c1c;
+  --backdrop: rgb(18 40 61 / 0.55);
+  --map-zone: #dfe9f2;
+  /* Drawn on the campus picture, which looks the same in both themes. */
+  --map-shadow: #0b1520;
+  --map-light: #ffffff;
+  --map-lane: rgb(255 255 255 / 0.85);
+
+  /* Strong gradient: login panel and dashboard header, always with --hero-fg. */
+  --hero-from: var(--brand-700);
+  --hero-to: var(--brand-900);
+  --hero-fg: #ffffff;
+  --hero-line: var(--brand-200);
+
+  /* Status colors: fill + foreground pairs with >= 4.5:1 contrast. */
+  --status-free: #15803d;
+  --status-free-fg: #ffffff;
+  --status-booked: #facc15;
+  --status-booked-fg: #422006;
+  --status-occupied: #b91c1c;
+  --status-occupied-fg: #ffffff;
+  /* Bright cyan with dark text, so that it never looks like a brand button. */
+  --status-predicted: #22d3ee;
+  --status-predicted-fg: #083344;
+
+  /* VIP spots: a violet frame and crown, never a status color. >= 4.5:1 on surface and zone. */
+  --vip: #7e22ce;
+
+  /* Chart series, in this fixed order (validated for colorblind readers, also as a scatter). */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+
+  --elevation-card: 0 1px 2px rgb(18 40 61 / 0.05), 0 4px 16px -4px rgb(18 40 61 / 0.08);
+  --elevation-card-hover: 0 2px 4px rgb(18 40 61 / 0.06), 0 12px 28px -8px rgb(18 40 61 / 0.16);
+  --elevation-float: 0 4px 10px rgb(18 40 61 / 0.08), 0 20px 48px -12px rgb(18 40 61 / 0.28);
+}
+
+/* --- 3. Dark theme: deep navy; lighter surfaces and borders instead of shadows --- */
+.dark {
+  --surface: #0a1727;
+  --surface-raised: #112439;
+  --surface-floating: #18304a;
+  --text: #eaf2f9;
+  --text-muted: #a0b6cb;
+  --border: #26425e;
+
+  --accent: var(--brand-400);
+  --accent-strong: var(--brand-300);
+  --accent-fg: #0a1727;
+  --accent-soft: var(--brand-900);
+  --accent-soft-fg: var(--brand-200);
+  --danger: #fb8585;
+  --backdrop: rgb(4 11 20 / 0.7);
+  --map-zone: #1a3049;
+
+  --hero-from: var(--brand-800);
+  --hero-to: var(--brand-950);
+
+  --status-free: #4ade80;
+  --status-free-fg: #052e16;
+  --status-booked: #fde047;
+  --status-booked-fg: #422006;
+  --status-occupied: #f87171;
+  --status-occupied-fg: #450a0a;
+  --status-predicted: #22d3ee;
+  --status-predicted-fg: #083344;
+
+  --vip: #d8b4fe;
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+
+  --elevation-card: none;
+  --elevation-card-hover: none;
+  --elevation-float: 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+/* --- 4. Names for Tailwind --- */
+@theme inline {
+  /* Inter has no Georgian letters, so those fall through to Noto Sans Georgian. */
+  --font-sans:
+    'Inter Variable', 'Noto Sans Georgian Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-floating: var(--surface-floating);
+  --color-fg: var(--text);
+  --color-fg-muted: var(--text-muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-fg: var(--accent-soft-fg);
+  --color-danger: var(--danger);
+  --color-backdrop: var(--backdrop);
+  --color-map-zone: var(--map-zone);
+  --color-map-shadow: var(--map-shadow);
+  --color-map-light: var(--map-light);
+  --color-map-lane: var(--map-lane);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-line: var(--hero-line);
+
+  --color-status-free: var(--status-free);
+  --color-status-free-fg: var(--status-free-fg);
+  --color-status-booked: var(--status-booked);
+  --color-status-booked-fg: var(--status-booked-fg);
+  --color-status-occupied: var(--status-occupied);
+  --color-status-occupied-fg: var(--status-occupied-fg);
+  --color-status-predicted: var(--status-predicted);
+  --color-status-predicted-fg: var(--status-predicted-fg);
+  --color-vip: var(--vip);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+
+  --shadow-card: var(--elevation-card);
+  --shadow-card-hover: var(--elevation-card-hover);
+  --shadow-float: var(--elevation-float);
+}
+
+@theme {
+  /* Every margin, padding and size is a multiple of this. */
+  --spacing: 0.25rem;
+
+  --radius-chip: 0.5rem;
+  --radius-control: 0.75rem; /* buttons, inputs, boxes inside a card */
+  --radius-card: 1.125rem;
+  --radius-sheet: 1.25rem; /* sheets, dialogs, popovers */
+
+  --text-page: 1.625rem;
+  --text-page--line-height: 1.25;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.4;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+
+  --ease-soft: cubic-bezier(0.22, 0.8, 0.3, 1);
+
+  --animate-toast: toast 260ms var(--ease-soft) backwards;
+  --animate-ring: ring 900ms var(--ease-soft) backwards;
+  --animate-enter: enter 220ms var(--ease-soft) backwards;
+  --animate-fade: fade 160ms ease-out backwards;
+  --animate-sheet: sheet 240ms var(--ease-soft) backwards;
+  --animate-panel: panel 220ms var(--ease-soft) backwards;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-pulse-ring: pulse-ring 2s ease-in-out infinite;
+  --animate-glow: glow 2s ease-in-out infinite;
+  --animate-march: march 0.9s linear infinite;
+  --animate-draw: draw 1.1s ease-in-out backwards;
+  --animate-check: draw 360ms 180ms ease-out backwards;
+  --animate-pop: pop 320ms var(--ease-soft) backwards;
+}
+
+/* --- 5. Surfaces and gradients --- */
+@utility card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background-color: var(--surface-raised);
+  box-shadow: var(--elevation-card);
+}
+@utility floating {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sheet);
+  background-color: var(--surface-floating);
+  box-shadow: var(--elevation-float);
+}
+/* A panel over the map: the map shows through a little, the text stays readable. */
+@utility glass-panel {
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  background-color: color-mix(in srgb, var(--surface-floating) 95%, transparent);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: var(--elevation-float);
+}
+/* A card that can be pressed. */
+@utility card-press {
+  transition:
+    transform 160ms var(--ease-soft),
+    box-shadow 160ms,
+    border-color 160ms;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: var(--elevation-card-hover);
+    }
+  }
+}
+/* The strong gradient: only for the login panel and the dashboard header. */
+@utility bg-hero {
+  background-image:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in oklab, var(--brand-400) 20%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(150deg, var(--hero-from), var(--hero-to));
+}
+/* The pale one: only for the assistant's recommendation. */
+@utility bg-hero-soft {
+  background-image:
+    radial-gradient(
+      90% 140% at 100% 0%,
+      color-mix(in oklab, var(--brand-400) 38%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(120deg, var(--accent-soft), var(--surface-raised) 95%);
+}
+/* The top bar, while content scrolls under it. */
+@utility bg-glass {
+  background-color: color-mix(in srgb, var(--surface-raised) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+@utility skeleton {
+  border-radius: var(--radius-chip);
+  background: linear-gradient(
+      90deg,
+      transparent 25%,
+      color-mix(in srgb, var(--surface-raised) 65%, transparent) 50%,
+      transparent 75%
+    )
+    0 0 / 200% 100% var(--border);
+  animation: var(--animate-shimmer);
+}
+
+/* --- 6. Motion --- */
+/* The children come in one after the other; from the 8th on together. */
+@utility stagger {
+  & > * {
+    animation: var(--animate-enter);
+    animation-delay: 245ms;
+  }
+  & > :nth-child(1) {
+    animation-delay: 0ms;
+  }
+  & > :nth-child(2) {
+    animation-delay: 35ms;
+  }
+  & > :nth-child(3) {
+    animation-delay: 70ms;
+  }
+  & > :nth-child(4) {
+    animation-delay: 105ms;
+  }
+  & > :nth-child(5) {
+    animation-delay: 140ms;
+  }
+  & > :nth-child(6) {
+    animation-delay: 175ms;
+  }
+  & > :nth-child(7) {
+    animation-delay: 210ms;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* From below on phones, from the right on larger screens, where the toasts are. */
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translate(var(--toast-x, 0), var(--toast-y, 0));
+  }
+}
+/* A progress ring fills up from zero (pathLength 100). */
+@keyframes ring {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes panel {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes pulse-ring {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+/* The dashes of the route move one dash and gap (see Route: 3 + 2). */
+@keyframes march {
+  to {
+    stroke-dashoffset: calc(var(--dash) * -5);
+  }
+}
+/* For lines with pathLength 1 and a dash as long as the line. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}

@@ -27,7 +27,7 @@ const QUICK_HOURS = [1, 2, 3, 4, 6];
 const MIN_HOURS = 0.5;
 const HOUR_MS = 3_600_000;
 const INPUT =
-  'h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-base tabular-nums md:text-sm aria-invalid:border-danger';
+  'h-11 w-full min-w-0 rounded-control border border-line bg-surface px-2.5 text-base tabular-nums md:text-sm aria-invalid:border-danger';
 
 interface Fields {
   /** "2026-12-18" and "09:45" in Tbilisi time; null = now, following the clock. */
@@ -201,7 +201,7 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
               step={0.5}
               value={fields.hours}
               onChange={(e) => edit({ hours: e.target.value })}
-              className={`${INPUT} flex-1`}
+              className={`${INPUT} flex-[1.6]`}
               {...invalid('hours')}
             />
             {QUICK_HOURS.filter((h) => h <= limits.max_hours).map((h) => (
@@ -211,7 +211,7 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
                 aria-label={t('booking.hours', { count: h })}
                 aria-pressed={Number(fields.hours) === h}
                 onClick={() => edit({ hours: String(h) })}
-                className="h-11 w-11 shrink-0 rounded-lg border border-line font-semibold aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-fg"
+                className="h-11 min-w-0 flex-1 rounded-control border border-line font-semibold aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-fg"
               >
                 {h}
               </button>
@@ -224,8 +224,8 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
           </p>
         )}
         {!problem && quote.data && (
-          <details className="rounded-lg border border-line px-3 py-2 text-sm">
-            <summary className="min-h-11 cursor-pointer font-semibold">
+          <details className="rounded-control border border-line px-3 py-2 text-sm">
+            <summary className="min-h-8 cursor-pointer content-center font-semibold">
               <span role="status">
                 {t('money.estimate', {
                   amount: formatMoney(t, quote.data.cost.total, i18n.language),
@@ -239,7 +239,9 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
         )}
         {quote.error && <ErrorState error={quote.error} />}
         {needsPrepay ? (
-          <p className="rounded-lg border border-vip px-3 py-2 text-sm">{t('booking.vipPrepay')}</p>
+          <p className="rounded-control border border-vip px-3 py-2 text-sm">
+            {t('booking.vipPrepay')}
+          </p>
         ) : (
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
@@ -308,7 +310,7 @@ function Taken({ request, isBusy, onBook }: TakenProps) {
   const { data, error, isFetching } = useAlternative(request);
   const isNoneFree = error instanceof ApiError && error.key === 'errors.no_free_spot';
   return (
-    <section className="grid gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
+    <section className="grid gap-2 rounded-control border border-line bg-surface p-3 text-sm">
       <p role="alert" className="font-bold">
         {t('booking.justBooked')}
       </p>

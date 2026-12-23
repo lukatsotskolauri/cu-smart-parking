@@ -8,11 +8,13 @@ import {
   useVisionStatus,
   type PlateResult,
 } from '../api/vision';
+import { CountUp } from '../components/CountUp';
 import { Icon } from '../components/Icon';
+import { Illustration } from '../components/Illustration';
 import { ErrorState, LoadingState } from '../components/States';
+import { SuccessCheck } from '../components/SuccessCheck';
 import { AiExplanation, SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
-import { STATUS_STYLE } from '../map/status';
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
@@ -60,21 +62,25 @@ export function PlateReader() {
   return (
     <div className="grid gap-4">
       {photo && (
-        <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-lg border border-line">
+        <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-control border border-line">
           <img src={photo} alt={t('scan.plate.photo')} className="block w-full" />
           {recognize.data?.region && <RegionBox region={recognize.data.region} />}
         </div>
       )}
       {recognize.isPending ? (
-        <p role="status" className="text-center text-fg-muted">
-          {t('scan.plate.reading')}
-        </p>
+        <div role="status" className="grid gap-3">
+          <p className="text-center text-fg-muted">{t('scan.plate.reading')}</p>
+          <div className="skeleton mx-auto h-11 w-44" />
+        </div>
       ) : recognize.error ? (
         <ErrorState error={recognize.error} />
       ) : recognize.data ? (
         <Result result={recognize.data} />
       ) : (
-        <p className="text-sm text-fg-muted">{t('scan.plate.hint')}</p>
+        <div className="grid justify-items-center gap-3 rounded-control bg-surface p-5 text-center text-sm text-fg-muted">
+          <Illustration name="parking" />
+          <p className="max-w-md">{t('scan.plate.hint')}</p>
+        </div>
       )}
 
       <div className="grid gap-2 sm:grid-cols-2">
@@ -153,19 +159,19 @@ function Result({ result }: { result: PlateResult }) {
     <div role="status" className="grid gap-3">
       {result.plate && (
         <p className="flex flex-wrap items-center gap-3">
-          <span className="rounded-md border-2 border-fg bg-surface px-3 py-1 font-mono text-xl font-bold tracking-wider">
+          <span className="rounded-chip border-2 border-fg bg-surface px-3 py-1 font-mono text-xl font-bold tracking-wider">
             {result.plate}
           </span>
           <span className="text-sm text-fg-muted">
-            {t(`scan.plate.method.${result.method}`)} · {percent(result.confidence)}
+            {t(`scan.plate.method.${result.method}`)} ·{' '}
+            <CountUp text={percent(result.confidence)} />
           </span>
         </p>
       )}
       {area}
       {result.status === 'checked_in' && result.booking && (
-        <div
-          className={`grid gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${STATUS_STYLE.free.badge}`}
-        >
+        <div className="flex items-center gap-3 rounded-control bg-status-free/15 p-3 font-semibold">
+          <SuccessCheck />
           <p>{t('scan.done', { spot: result.booking.spot_code })}</p>
         </div>
       )}

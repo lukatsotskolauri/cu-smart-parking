@@ -105,7 +105,7 @@ export const useAlternative = (request: BookingRequest | null) =>
   });
 
 /** All changes to bookings share this key, so one at a time can be sent (see useBookingBusy). */
-const MUTATION_KEY = ['booking'];
+export const MUTATION_KEY = ['booking'];
 
 /** A change to bookings; the result may be something else that carries one. */
 export function useBookingChange<Variables, Result = Booking>(

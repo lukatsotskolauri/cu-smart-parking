@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import Range
 
 from app.core.clock import TBILISI
-from app.models import Booking, BookingStatus, Event, EventType, User
+from app.models import Booking, BookingStatus, Event, EventType, User, UserRole
 from app.services import ml_store
 from app.services.ml_training import train_all
 from tests.conftest import auth
@@ -83,17 +83,26 @@ def trained(db, clock, no_models):
     return train_all(db, clock.now(), no_models, test_days=7, lstm_options={"epochs": 3})
 
 
+ADMIN = auth(103)
 ENDPOINTS = ["/api/forecast/zones", "/api/ml/metrics", "/api/ml/clusters"]
 
 
 @pytest.mark.parametrize("url", ENDPOINTS)
 def test_without_models_a_clear_error(api, no_models, url):
-    assert_error(api.get(url), 503, "errors.models_not_trained")
+    assert_error(api.get(url, headers=ADMIN), 503, "errors.models_not_trained")
+
+
+@pytest.mark.parametrize("url", ENDPOINTS)
+def test_only_admins_see_the_analytics(api, trained, url):
+    assert_error(api.get(url), 401, "errors.not_authenticated")
+    for driver in (1, 101):  # a student and a member of staff
+        assert_error(api.get(url, headers=auth(driver)), 403, "errors.admin_only")
+    assert api.get(url, headers=ADMIN).status_code == 200
 
 
 def test_broken_models_give_the_same_error(api, trained, no_models):
     (no_models / "metadata.json").write_text("{}", encoding="utf-8")
-    assert_error(api.get("/api/ml/metrics"), 503, "errors.models_not_trained")
+    assert_error(api.get("/api/ml/metrics", headers=ADMIN), 503, "errors.models_not_trained")
 
 
 def test_train_writes_every_file_with_metadata(trained, no_models):
@@ -123,7 +132,7 @@ def test_clusters_are_stored_on_the_users(db, trained):
 
 
 def test_metrics(api, trained):
-    body = api.get("/api/ml/metrics").json()
+    body = api.get("/api/ml/metrics", headers=ADMIN).json()
     assert body["windows"] > 0 and body["lstm_epochs"] == 3
     for name in ("linear", "boosting", "lstm", "persistence"):
         assert len(body["comparison"][name]["mae_by_hours_ahead"]) == 6
@@ -132,7 +141,7 @@ def test_metrics(api, trained):
 
 
 def test_forecast_with_regression(api, trained):
-    body = api.get("/api/forecast/zones", params={"hours": 8}).json()
+    body = api.get("/api/forecast/zones", params={"hours": 8}, headers=ADMIN).json()
     assert body["model"] == "boosting" and body["area"] == "machine_learning"
     assert body["origin"] == "2026-10-07T09:00:00+04:00"
     (zone,) = body["zones"]
@@ -149,14 +158,16 @@ def test_forecast_with_regression(api, trained):
 
 
 def test_forecast_of_revenue_in_money(api, trained):
-    body = api.get("/api/forecast/zones", params={"target": "revenue", "model": "linear"}).json()
+    body = api.get(
+        "/api/forecast/zones", params={"target": "revenue", "model": "linear"}, headers=ADMIN
+    ).json()
     point = body["zones"][0]["points"][0]
     assert isinstance(point["predicted"], str) and Decimal(point["predicted"]) >= 0
     assert "GEL" in body["explanation"]["en"] and "₾" in body["explanation"]["ka"]
 
 
 def test_forecast_with_the_lstm(api, trained):
-    body = api.get("/api/forecast/zones", params={"model": "lstm"}).json()
+    body = api.get("/api/forecast/zones", params={"model": "lstm"}, headers=ADMIN).json()
     assert body["area"] == "neural_networks"
     points = body["zones"][0]["points"]
     assert len(points) == 18
@@ -171,25 +182,28 @@ def test_forecast_with_the_lstm(api, trained):
 )
 def test_the_lstm_has_limits(api, trained, params, field):
     assert_error(
-        api.get("/api/forecast/zones", params=params), 422, "errors.validation", fields=field
+        api.get("/api/forecast/zones", params=params, headers=ADMIN),
+        422,
+        "errors.validation",
+        fields=field,
     )
 
 
-def test_clusters(api, trained):
-    anonymous = api.get("/api/ml/clusters").json()
-    assert anonymous["mine"] == {"status": "anonymous", "cluster": None, "explanation": None}
-    assert anonymous["drivers"] == len(anonymous["points"]) == len(DRIVERS)
-    assert not any(p["is_me"] for p in anonymous["points"])
-    assert len(anonymous["choices"]) >= 1 and anonymous["k"] == len(anonymous["clusters"])
-    for cluster in anonymous["clusters"]:
+def test_clusters(api, db, trained):
+    body = api.get("/api/ml/clusters", headers=ADMIN).json()
+    assert body["mine"]["status"] == "not_enough_data"  # the admin never parked
+    assert body["drivers"] == len(body["points"]) == len(DRIVERS)
+    assert not any(p["is_me"] for p in body["points"])
+    assert len(body["choices"]) >= 1 and body["k"] == len(body["clusters"])
+    for cluster in body["clusters"]:
         assert cluster["name"]["ka"] and cluster["name"]["en"]
 
+    # An admin who parks belongs to a cluster like any driver.
+    db.get(User, 1).role = UserRole.ADMIN
+    db.commit()
     mine = api.get("/api/ml/clusters", headers=auth(1)).json()
     assert mine["mine"]["status"] == "ok"
     assert sum(p["is_me"] for p in mine["points"]) == 1
     name = mine["clusters"][mine["mine"]["cluster"]]["name"]["en"]
     assert name in mine["mine"]["explanation"]["en"]
     assert "09:00" in mine["mine"]["explanation"]["en"]
-
-    admin = api.get("/api/ml/clusters", headers=auth(103)).json()
-    assert admin["mine"]["status"] == "not_enough_data"

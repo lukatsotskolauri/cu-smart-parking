@@ -9,6 +9,7 @@ import {
   usePayment,
   type Booking,
 } from '../api/bookings';
+import type { SpotStatus } from '../api/parking';
 import { formatMoney, isZero } from '../api/payments';
 import { BookingCard } from '../components/BookingCard';
 import { Icon } from '../components/Icon';
@@ -16,6 +17,7 @@ import { PageShell } from '../components/PageShell';
 import { PaymentDialog } from '../components/PaymentDialog';
 import { Punctuality } from '../components/Punctuality';
 import { EmptyState, ErrorState, LoadingState, LoginNeeded } from '../components/States';
+import { StatusChip } from '../components/StatusChip';
 import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
 import { formatPeriod } from '../lib/time';
@@ -32,7 +34,7 @@ export function BookingsPage() {
       ) : (
         <>
           {error && <ErrorState error={error} onRetry={() => void refetch()} />}
-          {data ? <Lists bookings={data} /> : !error && <LoadingState />}
+          {data ? <Lists bookings={data} /> : !error && <LoadingState shape="cards" />}
         </>
       )}
     </PageShell>
@@ -59,9 +61,9 @@ function Lists({ bookings }: { bookings: Booking[] }) {
           onClose={() => setPaying(null)}
         />
       )}
-      <h2 className="text-lg font-bold">{t('bookings.active')}</h2>
+      <h2 className="text-section font-bold">{t('bookings.active')}</h2>
       {active.length === 0 ? (
-        <EmptyState icon="bookings" text={t('bookings.noActive')}>
+        <EmptyState art="parking" text={t('bookings.noActive')}>
           <Link to="/" className={PRIMARY_BUTTON}>
             {t('bookings.findSpot')}
           </Link>
@@ -80,11 +82,11 @@ function Lists({ bookings }: { bookings: Booking[] }) {
           {t('scan.title')}
         </Link>
       )}
-      <h2 className="mt-2 text-lg font-bold">{t('bookings.history')}</h2>
+      <h2 className="mt-2 text-section font-bold">{t('bookings.history')}</h2>
       {history.length === 0 ? (
         <p className="text-fg-muted">{t('bookings.noHistory')}</p>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface-raised">
+        <ul className="stagger divide-y divide-line card">
           {history.map((booking) => (
             <HistoryRow key={booking.id} booking={booking} onPay={askToPay} />
           ))}
@@ -93,6 +95,12 @@ function Lists({ bookings }: { bookings: Booking[] }) {
     </>
   );
 }
+
+/** The color of the dot: green for a visit, red for a driver who never came, else grey. */
+const HISTORY_STATUS: Partial<Record<Booking['status'], SpotStatus>> = {
+  checked_out: 'free',
+  no_show: 'occupied',
+};
 
 /** Shows when the car was really there; bookings without a visit show the booked time. */
 function HistoryRow({ booking: b, onPay }: { booking: Booking; onPay: (b: Booking) => void }) {
@@ -107,9 +115,9 @@ function HistoryRow({ booking: b, onPay }: { booking: Booking; onPay: (b: Bookin
       <span className="font-semibold">{t('spot.title', { code: b.spot_code })}</span>
       <span className="flex items-center gap-2">
         {isSimulated(b) && <SimulatedBadge />}
-        <span className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold text-fg-muted">
+        <StatusChip status={HISTORY_STATUS[b.status]}>
           {t(`bookings.status.${b.status}`)}
-        </span>
+        </StatusChip>
       </span>
       <span className="w-full text-sm text-fg-muted tabular-nums">{formatPeriod(t, from, to)}</span>
       <span className="w-full">

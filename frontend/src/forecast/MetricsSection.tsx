@@ -20,7 +20,7 @@ export function MetricsSection() {
   return (
     <section className={CARD} aria-labelledby="metrics-title">
       <div className="grid gap-1">
-        <h2 id="metrics-title" className="text-lg font-bold">
+        <h2 id="metrics-title" className="text-section font-bold">
           {t('metrics.title')}
         </h2>
         {data && (

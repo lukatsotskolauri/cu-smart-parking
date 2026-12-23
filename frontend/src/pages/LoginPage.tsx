@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLogin } from '../api/auth';
+import { CampusArt } from '../components/CampusArt';
+import { Icon, type IconName } from '../components/Icon';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { Logo } from '../components/Logo';
 import { ErrorState } from '../components/States';
 import { ThemeSwitch } from '../components/ThemeSwitch';
-import { SimulatedBadge, type AiArea } from '../components/badges';
-import { PRIMARY_BUTTON } from '../components/buttons';
+import { SimulatedBadge } from '../components/badges';
+import { PRIMARY_BUTTON, SMALL_BUTTON } from '../components/buttons';
 
 /** The same as `demo_users` in `backend/app/datasources/mock/config.py`. */
 const DEMO_ACCOUNTS = {
@@ -16,17 +18,14 @@ const DEMO_ACCOUNTS = {
   admin: { email: 'admin@cu.example', password: 'admin123' },
 } as const;
 
-const AREAS: AiArea[] = [
-  'search',
-  'knowledge',
-  'uncertainty',
-  'optimization',
-  'machine_learning',
-  'neural_networks',
-  'nlp',
-];
+const ACCOUNT_ICONS: Record<keyof typeof DEMO_ACCOUNTS, IconName> = {
+  student: 'user',
+  staff: 'briefcase',
+  vip: 'crown',
+  admin: 'admin',
+};
 
-const FIELD = 'h-12 w-full rounded-lg border border-line bg-surface-raised px-3 text-base';
+const FIELD = 'h-12 w-full rounded-control border border-line bg-surface px-3 text-base';
 const LINK = 'min-h-11 font-semibold text-accent hover:underline';
 
 /** After a login `App` leaves this page: admins go to the dashboard, everybody else to the map. */
@@ -44,37 +43,32 @@ export function LoginPage() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <section className="hidden flex-col justify-between gap-10 bg-accent p-12 text-accent-fg lg:flex">
-        <p className="text-lg font-bold">{t('app.title')}</p>
-        <div className="grid max-w-xl gap-4">
+      <section className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-hero p-12 text-hero-fg lg:flex">
+        <CampusArt className="stroke-hero-line opacity-40" />
+        <p className="relative flex items-center gap-3 text-section font-bold">
+          <Logo className="h-11 ring-2 ring-hero-fg/40" />
+          {t('app.title')}
+        </p>
+        <div className="stagger relative grid max-w-xl gap-4">
           <h2 className="text-4xl leading-tight font-bold">{t('auth.headline')}</h2>
-          <p className="text-lg">{t('auth.intro')}</p>
+          <p className="text-section text-hero-fg/90">{t('auth.intro')}</p>
         </div>
-        <ul aria-label={t('auth.areas')} className="flex max-w-xl flex-wrap gap-2">
-          {AREAS.map((area) => (
-            <li
-              key={area}
-              className="rounded-full border border-accent-fg px-3 py-1 text-sm font-semibold"
-            >
-              {t(`aiAreas.${area}`)}
-            </li>
-          ))}
-        </ul>
       </section>
 
-      <main className="flex flex-col px-4 py-4 sm:px-8">
+      <main className="relative isolate flex flex-col overflow-hidden px-4 py-4 sm:px-8">
+        <CampusArt className="-z-10 stroke-brand-200 opacity-60 lg:hidden dark:stroke-brand-900" />
         <div className="flex justify-end gap-2">
           <LanguageSwitch />
           <ThemeSwitch />
         </div>
-        <div className="m-auto grid w-full max-w-md gap-6 py-6">
+        <div className="stagger m-auto grid w-full max-w-md gap-6 py-6">
           <div className="grid gap-3">
-            <Logo className="size-14" />
-            <h1 className="text-2xl font-bold">{t('auth.title')}</h1>
+            <Logo className="h-14 justify-self-start" />
+            <h1 className="text-page font-bold tracking-tight">{t('auth.title')}</h1>
             <p className="text-fg-muted lg:hidden">{t('app.title')}</p>
           </div>
 
-          <form onSubmit={submit} className="grid gap-4">
+          <form onSubmit={submit} className="card grid gap-4 p-4 sm:p-6">
             <label className="grid gap-1 text-sm font-semibold">
               {t('auth.email')}
               <input
@@ -120,10 +114,7 @@ export function LoginPage() {
             </p>
           </form>
 
-          <section
-            aria-labelledby="demo-accounts"
-            className="grid gap-3 rounded-xl border border-line bg-surface-raised p-4"
-          >
+          <section aria-labelledby="demo-accounts" className="grid gap-3 card p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="demo-accounts" className="font-bold">
                 {t('auth.demo.title')}
@@ -137,8 +128,9 @@ export function LoginPage() {
                   type="button"
                   disabled={login.isPending}
                   onClick={() => login.mutate(DEMO_ACCOUNTS[account])}
-                  className="min-h-11 rounded-lg border border-line px-2 text-sm font-semibold hover:border-accent hover:bg-surface disabled:opacity-60"
+                  className={`flex items-center justify-center gap-2 px-2! max-sm:[&>svg]:hidden ${SMALL_BUTTON}`}
                 >
+                  <Icon name={ACCOUNT_ICONS[account]} className="size-4" />
                   {t(`auth.demo.${account}`)}
                 </button>
               ))}

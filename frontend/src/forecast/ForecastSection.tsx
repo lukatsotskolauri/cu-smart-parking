@@ -30,7 +30,7 @@ export function ForecastSection() {
   return (
     <section className={CARD} aria-labelledby="forecast-title">
       <div className="grid gap-1">
-        <h2 id="forecast-title" className="text-lg font-bold">
+        <h2 id="forecast-title" className="text-section font-bold">
           {t('forecast.title', { count: FORECAST_HOURS })}
         </h2>
         <p className="max-w-2xl text-sm text-fg-muted">{t('forecast.intro')}</p>
@@ -61,7 +61,7 @@ export function ForecastSection() {
       {error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !data ? (
-        <LoadingState />
+        <LoadingState shape="chart" />
       ) : (
         <div className={`grid gap-4 ${isPlaceholderData ? 'opacity-60' : ''}`}>
           <p className="text-sm">

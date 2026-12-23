@@ -1,18 +1,20 @@
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { Navigation } from './components/Navigation';
+import { Toaster } from './components/Toaster';
 import { TopBar } from './components/TopBar';
 import { AdminPage } from './pages/AdminPage';
 import { BookingsPage } from './pages/BookingsPage';
-import { ForecastPage } from './pages/ForecastPage';
 import { LoginPage } from './pages/LoginPage';
 import { MapPage } from './pages/MapPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlatePage } from './pages/PlatePage';
+import { ProfilePage } from './pages/ProfilePage';
 import { SchedulePage } from './pages/SchedulePage';
 import { useSessionStore } from './stores/session';
 
 export default function App() {
   const user = useSessionStore((s) => s.user);
+  const { pathname } = useLocation();
   if (!user) {
     return (
       <Routes>
@@ -22,17 +24,21 @@ export default function App() {
     );
   }
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="relative h-dvh">
       <TopBar />
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <div className="flex h-full flex-col md:flex-row">
         <Navigation />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        {/* The padding is the height of the top bar: content scrolls under it. */}
+        <main
+          key={pathname}
+          className="min-h-0 min-w-0 flex-1 animate-fade scroll-pt-14 overflow-y-auto pt-14"
+        >
           <Routes>
             <Route path="/" element={<MapPage />} />
             <Route path="/bookings" element={<BookingsPage />} />
             <Route path="/plate" element={<PlatePage />} />
             <Route path="/schedule" element={<SchedulePage />} />
-            <Route path="/forecast" element={<ForecastPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route
               path="/login"
@@ -42,6 +48,7 @@ export default function App() {
           </Routes>
         </main>
       </div>
+      <Toaster />
     </div>
   );
 }

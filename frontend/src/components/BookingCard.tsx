@@ -12,11 +12,11 @@ import {
 import { useVirtualClock } from '../api/health';
 import { formatMoney, isZero } from '../api/payments';
 import { formatPeriod, formatTime } from '../lib/time';
-import { STATUS_STYLE } from '../map/status';
 import { SimulatedBadge } from './badges';
 import { Countdown } from './Countdown';
 import { Punctuality } from './Punctuality';
 import { ErrorState, LoadingState } from './States';
+import { StatusChip } from './StatusChip';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './buttons';
 
 const LEAVING_MINUTES = [5, 10, 15, 20];
@@ -35,12 +35,11 @@ export function BookingCard({
   const { t, i18n } = useTranslation();
   const estimate = booking.estimated_cost?.total;
   const isBooked = booking.status === 'booked';
-  const badge =
-    STATUS_STYLE[isBooked ? 'booked' : booking.leaving_at ? 'leaving_soon' : 'occupied'].badge;
+  const status = isBooked ? 'booked' : booking.leaving_at ? 'leaving_soon' : 'occupied';
   return (
     <article
       aria-labelledby={`booking-${booking.id}`}
-      className="grid items-start gap-5 rounded-xl border border-line bg-surface-raised p-4 sm:grid-cols-[1fr_auto] sm:p-6"
+      className="grid items-start gap-5 card p-4 sm:grid-cols-[1fr_auto] sm:p-6"
     >
       <div className="grid gap-4">
         <div className="grid gap-1">
@@ -48,13 +47,13 @@ export function BookingCard({
             <h3 id={`booking-${booking.id}`} className="text-xl font-bold">
               {t('spot.title', { code: booking.spot_code })}
             </h3>
-            <span role="status" className={`rounded-md px-2 py-0.5 text-sm font-semibold ${badge}`}>
+            <StatusChip status={status} live>
               {booking.leaving_at ? (
                 <Countdown until={booking.leaving_at} />
               ) : (
                 t(`bookings.status.${booking.status}`)
               )}
-            </span>
+            </StatusChip>
             {isSimulated(booking) && <SimulatedBadge />}
           </div>
           <p className="font-semibold tabular-nums">
@@ -257,12 +256,12 @@ function QrCode({ booking }: { booking: Booking }) {
         <img
           src={data}
           alt={t('bookings.qrAlt', { spot: booking.spot_code })}
-          className="w-full rounded-lg"
+          className="w-full animate-fade rounded-control border border-line"
         />
       ) : error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : (
-        <LoadingState />
+        <LoadingState shape="square" />
       )}
       {booking.status === 'booked' && (
         <figcaption className="text-center text-xs text-fg-muted">

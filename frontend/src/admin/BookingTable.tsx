@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAdminBookings, type AdminBooking, type AdminOperation } from '../api/admin';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { SMALL_BUTTON } from '../components/buttons';
 import { formatPeriod } from '../lib/time';
 import { INPUT } from './parts';
 
@@ -33,7 +34,7 @@ export function BookingTable({
         <div
           role="group"
           aria-label={t('admin.bookings.scope')}
-          className="flex rounded-lg border border-line p-0.5"
+          className="flex rounded-control border border-line p-0.5"
         >
           {SCOPES.map((key) => (
             <button
@@ -41,7 +42,7 @@ export function BookingTable({
               type="button"
               aria-pressed={scope === key}
               onClick={() => setScope(key)}
-              className={`min-h-11 rounded-md px-3 text-sm font-semibold ${
+              className={`min-h-11 rounded-chip px-3 text-sm font-semibold ${
                 scope === key ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'
               }`}
             >
@@ -64,11 +65,11 @@ export function BookingTable({
       {bookings.error ? (
         <ErrorState error={bookings.error} onRetry={() => void bookings.refetch()} />
       ) : !bookings.data ? (
-        <LoadingState />
+        <LoadingState shape="list" />
       ) : bookings.data.length === 0 ? (
-        <EmptyState icon="bookings" text={t('admin.bookings.empty')} />
+        <EmptyState art="parking" text={t('admin.bookings.empty')} />
       ) : (
-        <ul className="grid gap-2">
+        <ul className="stagger grid gap-2">
           {bookings.data.map((b) => (
             <BookingRow key={b.id} booking={b} isBusy={isBusy} onOperation={onOperation} />
           ))}
@@ -89,7 +90,7 @@ function BookingRow({
 }) {
   const { t } = useTranslation();
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-2.5">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3">
       <div className="min-w-0">
         <p className="font-semibold break-words">
           {booking.spot_code} · {booking.user_name}
@@ -107,9 +108,7 @@ function BookingRow({
             disabled={isBusy}
             onClick={() => onOperation(booking.id, op)}
             aria-label={t(`admin.bookings.operations.${op}Label`, { spot: booking.spot_code })}
-            className={`min-h-11 rounded-lg border px-3 text-sm font-semibold ${
-              op === 'cancel' ? 'border-danger text-danger' : 'border-line hover:bg-surface'
-            }`}
+            className={`${SMALL_BUTTON} ${op === 'cancel' ? 'border-danger/50 text-danger' : ''}`}
           >
             {t(`admin.bookings.operations.${op}`)}
           </button>

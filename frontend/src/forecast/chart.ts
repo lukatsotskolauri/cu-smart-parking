@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export const CARD = 'grid gap-4 rounded-xl border border-line bg-surface-raised p-4 sm:p-6';
+export const CARD = 'card grid min-w-0 gap-4 p-4 sm:p-6';
 
 /** The width of an element in pixels, so that charts draw text at its real size. */
 export function useWidth<T extends HTMLElement>() {

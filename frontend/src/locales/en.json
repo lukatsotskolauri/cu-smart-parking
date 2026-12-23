@@ -14,7 +14,7 @@
     "label": "Main navigation",
     "map": "Map",
     "bookings": "My bookings",
-    "forecast": "Forecast",
+    "profile": "Profile",
     "admin": "Admin",
     "schedule": "My schedule"
   },
@@ -66,7 +66,11 @@
     "lotLoad": "{{value}}% · {{free}} free",
     "lotLabel": "{{name}}: {{load}}% full, {{free}} of {{total}} spots free. Show its spots",
     "lot": "Lot",
-    "walk": "{{value}} m on foot to the main building"
+    "walk": "{{value}} m on foot to the main building",
+    "fullscreen": "Open the map in fullscreen",
+    "exitFullscreen": "Close fullscreen",
+    "legend": "Legend",
+    "lots": "Load of the lots"
   },
   "spot": {
     "title": "Spot {{code}}",
@@ -172,10 +176,10 @@
     "leaving_soon": "Leaving soon"
   },
   "pages": {
-    "forecast": "How full every section will be in the next hours, what it will earn, and which kind of driver you are. The models learn from the history of the parking.",
     "admin": "Dashboard, spots, users, rules, tariffs and the audit log.",
     "adminOnly": "This page is only for administrators.",
-    "loginNeeded": "Log in to see your bookings."
+    "loginNeeded": "Log in to see your bookings.",
+    "analytics": "How full every section will be in the next hours, what it will earn, how accurate the models are, and which kinds of drivers there are. The models learn from the history of the parking."
   },
   "auth": {
     "login": "Log in",
@@ -190,7 +194,6 @@
     "title": "Sign in",
     "headline": "Find your parking spot before you arrive",
     "intro": "See where the free spots are, how long they stay free and which one suits you best.",
-    "areas": "The 7 AI areas of the project",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign in",
@@ -497,7 +500,8 @@
       "check_in": "Check in"
     },
     "booked": "Booked {{spot}}. It is under My bookings.",
-    "released": "Spot {{spot}} released."
+    "released": "Spot {{spot}} released.",
+    "confidence": "{{percent}}% chance that the spot is free for you"
   },
   "schedule": {
     "loginNeeded": "Log in to see your schedule.",
@@ -533,6 +537,7 @@
     "tabs": {
       "label": "Admin sections",
       "dashboard": "Dashboard",
+      "analytics": "Analytics",
       "spots": "Spots",
       "users": "Users",
       "rules": "Rules",
@@ -720,5 +725,50 @@
         "admin_tariffs": "Admin: tariffs"
       }
     }
+  },
+  "toast": {
+    "label": "Messages",
+    "booked": "Spot {{spot}} is booked.",
+    "checkedIn": "You are checked in at spot {{spot}}.",
+    "checkedOut": "Spot {{spot}} is free again.",
+    "extended": "The booking for spot {{spot}} is extended.",
+    "leavingSoon": "Other drivers now see that spot {{spot}} is free soon.",
+    "cancelled": "The booking for spot {{spot}} is cancelled.",
+    "paid": "Paid."
+  },
+  "profile": {
+    "open": "My profile",
+    "details": "Details",
+    "email": "Email",
+    "plate": "License plate",
+    "trust": "Trust score",
+    "trustValue": "{{value}} points",
+    "trustHint": "Arriving on time raises the score, not showing up lowers it.",
+    "vip": "VIP member",
+    "shortcuts": "Shortcuts"
+  },
+  "list": {
+    "label": "Parking spots",
+    "spot": "Spot",
+    "search": "Search by spot code",
+    "filters": "Filters",
+    "sort": "Sort by",
+    "nearest": "Nearest",
+    "cheapest": "Cheapest",
+    "likely": "Most likely free",
+    "shown": "{{count}} spots shown",
+    "clear": "Clear filters",
+    "empty": "No spot matches these filters.",
+    "chance": "Chance that the spot is free for you at {{time}}",
+    "chanceShort": "Free at {{time}}",
+    "chanceValue": "{{percent}}% likely free at {{time}}",
+    "notForYou": "Not available for you",
+    "price": "Price per hour",
+    "perHour": "{{amount}}/h",
+    "walk": "Walk",
+    "meters": "{{value}} m",
+    "action": "Book",
+    "book": "Book {{spot}}",
+    "placeholder": "Spot code"
   }
 }

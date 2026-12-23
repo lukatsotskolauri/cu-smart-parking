@@ -4,14 +4,15 @@ import { Link } from 'react-router';
 import type { Booking } from '../api/bookings';
 import { zoneName, type Lot, type Spot, type Zone } from '../api/parking';
 import { Countdown } from '../components/Countdown';
-import { Icon } from '../components/Icon';
+import { Sheet } from '../components/Sheet';
+import { StatusChip } from '../components/StatusChip';
+import { SuccessCheck } from '../components/SuccessCheck';
 import { PRIMARY_BUTTON } from '../components/buttons';
 import { formatPeriod, formatTime } from '../lib/time';
 import { useSessionStore } from '../stores/session';
 import { BookingForm, type BookingDraft } from './BookingForm';
 import { SpotChance } from './SpotChance';
-import { StatusGlyph, TypeGlyph, VipMark } from './glyphs';
-import { STATUS_STYLE } from './status';
+import { TypeGlyph, VipMark } from './glyphs';
 
 interface Props {
   spot: Spot;
@@ -25,7 +26,7 @@ interface Props {
   draft?: BookingDraft | null;
 }
 
-/** Bottom sheet on phones, card on the right on larger screens. */
+/** What is known about a spot, and the form to book it. */
 export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose, draft }: Props) {
   const { t, i18n } = useTranslation();
   const isLoggedIn = useSessionStore((s) => s.user !== null);
@@ -42,8 +43,9 @@ export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose, draft
         <div className="grid gap-3">
           <div
             role="status"
-            className={`rounded-lg px-3 py-2 text-sm font-semibold ${STATUS_STYLE.free.badge}`}
+            className="grid justify-items-center gap-2 rounded-control bg-status-free/15 p-4 text-center text-sm font-semibold"
           >
+            <SuccessCheck className="size-14" />
             <p>{t('booking.done', { period })}</p>
             {deadline && <p>{t('booking.checkInBy', { time: formatTime(new Date(deadline)) })}</p>}
           </div>
@@ -64,33 +66,19 @@ export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose, draft
   };
 
   return (
-    <aside
-      aria-labelledby="spot-title"
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      className="absolute inset-x-0 bottom-0 z-10 max-h-full overflow-y-auto rounded-t-2xl border border-line bg-surface-raised p-4 shadow-2xl md:inset-x-auto md:right-3 md:bottom-3 md:w-80 md:rounded-2xl"
-    >
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <Sheet
+      titleId="spot-title"
+      title={
         <h2 id="spot-title" ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">
           {t('spot.title', { code: spot.code })}
         </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('common.close')}
-          className="-m-1 flex size-11 items-center justify-center rounded-lg hover:bg-surface"
-        >
-          <Icon name="close" />
-        </button>
-      </div>
+      }
+      onClose={onClose}
+    >
       <dl className="mb-4 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
         <dt className="text-fg-muted">{t('spot.status')}</dt>
         <dd>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-semibold ${STATUS_STYLE[spot.status].badge}`}
-          >
-            <StatusGlyph status={spot.status} size="1.1em" />
-            {t(`status.${spot.status}`)}
-          </span>{' '}
+          <StatusChip status={spot.status}>{t(`status.${spot.status}`)}</StatusChip>{' '}
           {spot.leaving_at && <Countdown until={spot.leaving_at} />}
         </dd>
         <dt className="text-fg-muted">{t('spot.type')}</dt>
@@ -119,6 +107,6 @@ export function SpotPanel({ spot, zone, lot, confirmed, onBooked, onClose, draft
         <SpotChance spot={spot} />
         {action()}
       </div>
-    </aside>
+    </Sheet>
   );
 }

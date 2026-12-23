@@ -23,7 +23,9 @@ export function CostBreakdown({ cost }: { cost: Cost }) {
         </div>
       ))}
       <dt className="border-t border-line pt-1 font-bold">{t('money.total')}</dt>
-      <dd className="border-t border-line pt-1 text-right font-bold">{money(cost.total)}</dd>
+      <dd className="border-t border-line pt-1.5 text-right text-base font-bold">
+        {money(cost.total)}
+      </dd>
     </dl>
   );
 }

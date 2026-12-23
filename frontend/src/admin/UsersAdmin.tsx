@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useAdminUsers, useChangeTrust, type AdminUser } from '../api/admin';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
 import { useExplain } from '../lib/useExplain';
-import { SECONDARY_BUTTON } from '../components/buttons';
+import { SECONDARY_BUTTON, SMALL_BUTTON } from '../components/buttons';
+import { VipMark } from '../map/glyphs';
 import { INPUT } from './parts';
 
 /** Drivers with their trust score and cluster; the score can be set by hand, with a reason. */
@@ -28,11 +29,11 @@ export function UsersAdmin() {
       {users.error ? (
         <ErrorState error={users.error} onRetry={() => void users.refetch()} />
       ) : !users.data ? (
-        <LoadingState />
+        <LoadingState shape="list" />
       ) : users.data.length === 0 ? (
-        <EmptyState icon="user" text={t('admin.users.empty')} />
+        <EmptyState art="search" text={t('admin.users.empty')} />
       ) : (
-        <ul className="grid gap-2">
+        <ul className="stagger grid gap-2">
           {users.data.map((user) => (
             <UserRow
               key={user.id}
@@ -63,13 +64,15 @@ function UserRow({
   const explain = useExplain();
   const low = user.trust_score < 50;
   return (
-    <li className="grid gap-2 rounded-lg border border-line p-2.5">
+    <li className="grid gap-2 rounded-control border border-line bg-surface-raised p-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-full">
           <p className="font-semibold break-words">
             {user.full_name}
             {user.is_vip_member && (
-              <span className="ml-2 rounded-md border border-vip px-1.5 text-xs">VIP</span>
+              <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-vip px-2 align-middle text-xs">
+                <VipMark size={12} /> VIP
+              </span>
             )}
           </p>
           <p className="text-sm break-words text-fg-muted">
@@ -79,7 +82,7 @@ function UserRow({
           </p>
         </div>
         <span
-          className={`rounded-md px-2 py-0.5 font-bold tabular-nums ${
+          className={`rounded-chip px-2 py-0.5 font-bold tabular-nums ${
             low ? 'bg-status-occupied text-status-occupied-fg' : 'border border-line'
           }`}
           title={t('admin.users.trust')}
@@ -91,7 +94,7 @@ function UserRow({
           aria-expanded={isEditing}
           onClick={onEdit}
           aria-label={t('admin.users.adjustOf', { name: user.full_name })}
-          className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-surface"
+          className={SMALL_BUTTON}
         >
           {t('admin.users.adjust')}
         </button>

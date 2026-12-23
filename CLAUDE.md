@@ -40,7 +40,7 @@ within that time.
   English (`en`) must both be complete (`frontend/src/locales/*.json`).
   `npm run i18n:check` fails if the key sets differ. Default language: `ka`.
 - **Day/Night mode everywhere.** Use theme tokens (`bg-surface`, `text-fg`, `bg-status-*`, …
-  defined in `frontend/src/index.css`), not raw colors that only work in one theme.
+  defined in `frontend/src/theme.css`, the only file with raw colors), not raw colors that only work in one theme.
 - **Mobile-first and responsive** (phone, tablet, laptop). Write base styles for phones and
   add `sm:`/`md:`/`lg:` breakpoints on top.
 - **Time zone: `Asia/Tbilisi`** for display, DB session (`PGTZ`) and formatting.
@@ -165,6 +165,11 @@ within that time.
   validators, set on the cached `Settings` object and kept in `app_settings` (key `rules`); knowledge-base parameters,
   trust points and disabled rules in key `knowledge` (`KnowledgeChanges`, `change_knowledge_base`). Both are applied
   at startup. Tests that change them must restore them.
+- **Analytics are for admins:** `/api/forecast` and `/api/ml` need `AdminUser`; their charts (`src/forecast`) are the tab
+  Admin → Analytics. Drivers see only the chance of a spot and "Recommended for you".
+- **List view** (`map/SpotList.tsx`): the pure `map/arrange.ts` filters, sorts and groups. Prices per hour come from
+  `/bookings/quote` (`useHourPrices`), chances from `/predict/chance`, only for open spots and three at a time
+  (`useSpotChances`): each answer takes the server about 0.3 s.
 - **No algorithm showcase page:** AI results appear inside the driver's flow (map, search, booking), each with its
   `AiExplanation`. The endpoints that only explain an algorithm stay in the API.
 
@@ -175,10 +180,23 @@ within that time.
 | Free | green | `bg-status-free text-status-free-fg` |
 | Booked | yellow | `bg-status-booked text-status-booked-fg` |
 | Occupied | red | `bg-status-occupied text-status-occupied-fg` |
-| Predicted / leaving soon | blue | `bg-status-predicted text-status-predicted-fg` |
+| Predicted / leaving soon | cyan (never the brand blue) | `bg-status-predicted text-status-predicted-fg` |
 
 Each fill/foreground pair has a contrast ratio of at least 4.5:1 in both the light and dark themes. Always
-use the pair together.
+use the pair together. Status labels are a `StatusChip` (dot + label on a pale tint, text in `text-fg`).
+
+### Look of the UI
+
+- Brand blue comes from the logo (`brand-600`); buttons and links use `accent`. Surfaces: `bg-surface` (page), `card`,
+  `floating` (sheets, popovers, toasts). Radii: `rounded-card`, `rounded-control`, `rounded-chip`, `rounded-sheet`.
+  The strong gradient `bg-hero` is only for the login panel and the dashboard header.
+- Icons only through `Icon` (lucide), no emoji. `LoadingState` takes the `shape` of the content, `EmptyState` an `art`.
+- Over the map: `glass-panel`, and `mapPanel()` for the cards of a search. The map leaves room for them (`Inset` in
+  `usePanZoom`). `map/pictureDepth.ts` has the traced buildings and lane lines; a new picture needs new ones.
+- Fullscreen (`lib/useFullscreen.ts`): the map covers the page itself, the Fullscreen API only hides the browser. Elements with
+  `data-app-chrome` are out of reach meanwhile.
+- `Toaster` listens to the booking mutations and shows the toasts; screens do not call it.
+- Animations are tokens in `theme.css` and stop with `prefers-reduced-motion`; code that animates asks `lib/motion.ts`.
 
 ## 4. Layout and commands
 

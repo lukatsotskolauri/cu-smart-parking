@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { formatMoney, type Cost, type Money } from '../api/payments';
 import { CostBreakdown } from './CostBreakdown';
 import { ErrorState } from './States';
+import { SuccessCheck } from './SuccessCheck';
 import { SimulatedBadge } from './badges';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './buttons';
 
 /** How long the fake card check takes, so that the screen feels like a payment. */
 const PROCESSING_MS = 1_200;
 const FIELD =
-  'h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-base tabular-nums md:text-sm';
+  'h-11 w-full min-w-0 rounded-control border border-line bg-surface px-2.5 text-base tabular-nums md:text-sm';
 
 interface Props {
   /** E.g. "Spot A-012". */
@@ -60,7 +61,7 @@ export function PaymentDialog({ title, cost, amount, onPay, onClose }: Props) {
         e.preventDefault();
         if (phase !== 'processing') close();
       }}
-      className="m-auto w-[min(100%-1.5rem,28rem)] rounded-2xl border border-line bg-surface-raised p-0 text-fg shadow-2xl backdrop:bg-black/60"
+      className="m-auto w-[min(100%-1.5rem,28rem)] floating animate-enter p-0 text-fg backdrop:animate-fade backdrop:bg-backdrop"
     >
       <div data-simulated className="grid max-h-[90dvh] gap-4 overflow-y-auto p-4 sm:p-6">
         <header className="grid gap-1">
@@ -77,19 +78,19 @@ export function PaymentDialog({ title, cost, amount, onPay, onClose }: Props) {
 
         {phase === 'done' ? (
           <div className="grid gap-3">
-            <p
-              role="status"
-              className="rounded-lg bg-status-free px-3 py-2 text-sm font-semibold text-status-free-fg"
-            >
-              {t('payment.done', { amount: money })}
-            </p>
+            <div className="grid justify-items-center gap-2 py-2">
+              <SuccessCheck className="size-14" />
+              <p role="status" className="text-section font-bold">
+                {t('payment.done', { amount: money })}
+              </p>
+            </div>
             <button type="button" autoFocus onClick={close} className={PRIMARY_BUTTON}>
               {t('common.close')}
             </button>
           </div>
         ) : (
           <form onSubmit={(e) => void pay(e)} autoComplete="off" className="grid gap-3">
-            <p className="rounded-lg border border-dashed border-fg-muted p-2 text-sm">
+            <p className="rounded-control border border-dashed border-fg-muted p-3 text-sm">
               {t('payment.notice')}
             </p>
             <fieldset disabled={phase === 'processing'} className="grid grid-cols-2 gap-2 text-sm">

@@ -1,16 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { useVirtualClock } from '../api/health';
 import type { Spot } from '../api/parking';
-import { useSpotChance } from '../api/predict';
+import { chancePercent, useSpotChance } from '../api/predict';
 import { AiExplanation } from '../components/badges';
-import { formatTime } from '../lib/time';
-
-const MINUTE_MS = 60_000;
-const QUARTER_MS = 15 * MINUTE_MS;
-
-/** The next quarter of an hour that is at least five minutes away: at 09:45 this is 10:00. */
-const nextQuarter = (now: Date) =>
-  new Date(Math.ceil((now.getTime() + 5 * MINUTE_MS) / QUARTER_MS) * QUARTER_MS);
+import { formatTime, nextQuarter } from '../lib/time';
 
 /** "85% chance it will be free for you at 10:00", and why. */
 export function SpotChance({ spot }: { spot: Spot }) {
@@ -22,22 +15,31 @@ export function SpotChance({ spot }: { spot: Spot }) {
     now && nextQuarter(now).toISOString(),
   );
   if (error) return null; // an extra, so the rest works without it
-  if (!data) return <p className="text-sm text-fg-muted">{t('chance.loading')}</p>;
-  // Zero means that this driver may not use the spot at all. No other forecast is ever certain.
-  const percent = Math.min(99, Math.max(1, Math.round(data.probability * 100)));
+  if (!data) {
+    return (
+      <div className="grid gap-2 rounded-control bg-surface p-3">
+        <p className="text-sm text-fg-muted">{t('chance.loading')}</p>
+        <div className="skeleton h-1.5" />
+      </div>
+    );
+  }
+  const percent = chancePercent(data.probability);
   return (
     <section
       data-chance
       aria-label={t('chance.label')}
-      className="grid gap-1 rounded-lg border border-line bg-surface p-3 text-sm"
+      className="grid gap-1.5 rounded-control bg-surface p-3 text-sm"
     >
-      {data.probability > 0 && (
+      {percent > 0 && (
         <>
           <p className="font-semibold">
             {t('chance.text', { percent, time: formatTime(new Date(data.at)) })}
           </p>
-          <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-line">
-            <div className="h-full bg-accent" style={{ width: `${percent}%` }} />
+          <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-line">
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-700 ease-soft starting:w-0!"
+              style={{ width: `${percent}%` }}
+            />
           </div>
         </>
       )}

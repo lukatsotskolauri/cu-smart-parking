@@ -5,16 +5,18 @@ import { useTranslation } from 'react-i18next';
 import { bookingCalls, useBookingAction, useBookingBusy, type Booking } from '../api/bookings';
 import type { ParsedBooking } from '../api/nlp';
 import { formatMoney } from '../api/payments';
+import { CountUp } from '../components/CountUp';
 import { Icon } from '../components/Icon';
 import { ErrorState, LoadingState } from '../components/States';
 import { AiExplanation } from '../components/badges';
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
+import { ICON_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
 import { formatDay } from '../lib/time';
 import { useSessionStore } from '../stores/session';
 import type { BookingDraft } from './BookingForm';
+import { mapPanel } from './panel';
 
 const INPUT =
-  'h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-base md:text-sm';
+  'h-11 w-full min-w-0 rounded-control border border-line bg-surface px-3 text-base md:text-sm';
 
 /** "Type your request…": one line, sent with Enter. */
 export function NlpInput({ onAsk, isBusy }: { onAsk: (text: string) => void; isBusy: boolean }) {
@@ -45,7 +47,7 @@ export function NlpInput({ onAsk, isBusy }: { onAsk: (text: string) => void; isB
         type="submit"
         disabled={isBusy || !text.trim()}
         aria-label={t('nlp.send')}
-        className={`${PRIMARY_BUTTON} w-11 shrink-0 px-0`}
+        className={`${PRIMARY_BUTTON} w-11 shrink-0 px-0!`}
       >
         <Icon name="send" />
       </button>
@@ -62,6 +64,7 @@ function formatMinutes(t: TFunction, minutes: number): string {
 }
 
 interface Props {
+  isFull: boolean;
   parse: UseMutationResult<ParsedBooking, Error, string>;
   onAsk: (text: string) => void;
   /** Open the spot with the form filled in: to change something, or to pay in advance. */
@@ -71,7 +74,7 @@ interface Props {
 }
 
 /** What the typed request was understood as, to confirm before booking. */
-export function NlpCard({ parse, onAsk, onOpen, onBooked, onClose }: Props) {
+export function NlpCard({ isFull, parse, onAsk, onOpen, onBooked, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const booking = useBookingAction();
   const isBusy = useBookingBusy();
@@ -123,7 +126,7 @@ export function NlpCard({ parse, onAsk, onOpen, onBooked, onClose }: Props) {
 
     return (
       <>
-        <p className="rounded-lg bg-surface px-3 py-2 text-sm italic">“{data.text}”</p>
+        <p className="rounded-control bg-surface px-3 py-2 text-sm italic">“{data.text}”</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           {rows.map(([label, value]) => (
             <div key={label} className="contents">
@@ -132,7 +135,9 @@ export function NlpCard({ parse, onAsk, onOpen, onBooked, onClose }: Props) {
             </div>
           ))}
           <dt className="text-fg-muted">{t('nlp.confidence')}</dt>
-          <dd className="font-semibold tabular-nums">{Math.round(data.confidence * 100)}%</dd>
+          <dd className="font-semibold tabular-nums">
+            <CountUp text={`${Math.round(data.confidence * 100)}%`} />
+          </dd>
         </dl>
         <p role="status" className="text-sm">
           <AiExplanation area="nlp" text={data.explanation} />
@@ -221,19 +226,16 @@ export function NlpCard({ parse, onAsk, onOpen, onBooked, onClose }: Props) {
   };
 
   return (
-    <aside
-      aria-labelledby="nlp-title"
-      className="grid max-h-3/5 shrink-0 content-start gap-3 overflow-y-auto border-t border-line bg-surface-raised p-4 md:max-h-full md:w-80 md:border-t-0 md:border-l"
-    >
+    <aside aria-labelledby="nlp-title" className={mapPanel(isFull)}>
       <div className="flex items-center justify-between gap-3">
-        <h2 id="nlp-title" className="text-lg font-bold">
+        <h2 id="nlp-title" className="text-section font-bold">
           {t('nlp.understood')}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={t('common.close')}
-          className="-m-1 flex size-11 items-center justify-center rounded-lg hover:bg-surface"
+          className={`-m-1 ${ICON_BUTTON}`}
         >
           <Icon name="close" />
         </button>

@@ -17,8 +17,10 @@ import { AgentRecommendation } from '../components/AgentRecommendation';
 import { Icon } from '../components/Icon';
 import { PageShell } from '../components/PageShell';
 import { EmptyState, ErrorState, LoadingState, LoginNeeded } from '../components/States';
+import { StatusChip } from '../components/StatusChip';
+import { SuccessCheck } from '../components/SuccessCheck';
 import { SimulatedBadge } from '../components/badges';
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
+import { PRIMARY_BUTTON, SECONDARY_BUTTON, SMALL_BUTTON } from '../components/buttons';
 import { formatDay, formatTime } from '../lib/time';
 import { useSessionStore } from '../stores/session';
 
@@ -33,7 +35,7 @@ function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
   return groups;
 }
 
-const SECTION = 'grid gap-3 rounded-xl border border-line bg-surface-raised p-3 sm:p-4';
+const SECTION = 'grid gap-3 card p-3 sm:p-4';
 
 export function SchedulePage() {
   const { t } = useTranslation();
@@ -55,10 +57,10 @@ function Schedule() {
   const upcoming = useUpcoming();
   if (lectures.error)
     return <ErrorState error={lectures.error} onRetry={() => lectures.refetch()} />;
-  if (!lectures.data) return <LoadingState />;
+  if (!lectures.data) return <LoadingState shape="cards" />;
   if (lectures.data.length === 0) {
     return (
-      <EmptyState icon="schedule" text={t('schedule.empty')}>
+      <EmptyState art="calendar" text={t('schedule.empty')}>
         <div className="flex flex-wrap justify-center gap-2">
           <LoadTimetable />
         </div>
@@ -73,7 +75,7 @@ function Schedule() {
         <ErrorState error={upcoming.error} onRetry={() => void upcoming.refetch()} />
       )}
       {upcoming.isPending ? (
-        <LoadingState />
+        <LoadingState shape="cards" />
       ) : (
         upcoming.data && (
           <>
@@ -96,20 +98,21 @@ function Suggestions({ items }: { items: Recommendation[] }) {
   const shown = showAll ? items : items.slice(0, 3);
   return (
     <section aria-labelledby="suggestions" className={SECTION}>
-      <h2 id="suggestions" className="flex items-center gap-2 text-lg font-bold">
+      <h2 id="suggestions" className="flex items-center gap-2 text-section font-bold">
         <Icon name="assistant" className="size-5 text-accent" />
         {t('schedule.suggestions')}
       </h2>
       <p className="text-sm text-fg-muted">{t('schedule.suggestionsHint')}</p>
       {done && (
-        <p role="status" className="text-sm font-semibold text-accent">
+        <p role="status" className="flex items-center gap-2 text-sm font-semibold">
+          <SuccessCheck className="size-6" />
           {done}
         </p>
       )}
       {items.length === 0 ? (
         <p className="text-sm">{t('schedule.allBooked')}</p>
       ) : (
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="stagger grid gap-2 md:grid-cols-2">
           {shown.map((item) => (
             <AgentRecommendation key={item.start} item={item} onDone={setDone} />
           ))}
@@ -136,7 +139,7 @@ function ComingUp({ days }: { days: LectureDay[] }) {
   const byDay = groupBy(days, (d) => d.day);
   return (
     <section aria-labelledby="coming-up" className={SECTION}>
-      <h2 id="coming-up" className="text-lg font-bold">
+      <h2 id="coming-up" className="text-section font-bold">
         {t('schedule.comingUp')}
       </h2>
       {days.length === 0 ? (
@@ -167,22 +170,18 @@ function ComingLecture({ day }: { day: LectureDay }) {
   const isMock = useIsMockData();
   const simulate = useSimulateCancellation();
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface px-3 py-2 text-sm">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-surface px-3 py-2 text-sm">
       <span className="font-semibold tabular-nums">
         {formatTime(new Date(day.start))}–{formatTime(new Date(day.end))}
       </span>
       <span className={`min-w-0 flex-1 ${day.cancelled ? 'text-fg-muted line-through' : ''}`}>
         {day.title}
       </span>
-      {day.cancelled && (
-        <span className="rounded-md border border-danger px-1.5 text-xs font-semibold text-danger">
-          {t('schedule.cancelled')}
-        </span>
-      )}
+      {day.cancelled && <StatusChip status="occupied">{t('schedule.cancelled')}</StatusChip>}
       {day.booking && (
-        <span className="rounded-md bg-status-booked px-1.5 text-xs font-semibold text-status-booked-fg">
+        <StatusChip status="booked">
           {t('schedule.booked', { spot: day.booking.spot_code })}
-        </span>
+        </StatusChip>
       )}
       {devMode && isMock && (
         <span className="flex items-center gap-1.5">
@@ -197,7 +196,7 @@ function ComingLecture({ day }: { day: LectureDay }) {
                 cancelled: !day.cancelled,
               })
             }
-            className="min-h-11 rounded-lg border border-line px-2 text-xs font-semibold hover:bg-surface-raised"
+            className={`${SMALL_BUTTON} text-xs!`}
           >
             {t(day.cancelled ? 'schedule.restore' : 'schedule.simulateCancel')}
           </button>
@@ -218,7 +217,7 @@ function Weekly({ lectures }: { lectures: Lecture[] }) {
   return (
     <section aria-labelledby="weekly" className={SECTION}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="weekly" className="text-lg font-bold">
+        <h2 id="weekly" className="text-section font-bold">
           {t('schedule.weekly')}
         </h2>
         <div className="flex flex-wrap gap-2">
@@ -244,7 +243,7 @@ function Weekly({ lectures }: { lectures: Lecture[] }) {
               {byWeekday.get(w)!.map((lecture) => (
                 <li
                   key={lecture.id}
-                  className="flex items-center gap-2 rounded-lg bg-surface py-1 pr-1 pl-3 text-sm"
+                  className="flex items-center gap-2 rounded-control bg-surface py-1 pr-1 pl-3 text-sm"
                 >
                   <span className="font-semibold tabular-nums">
                     {hhmm(lecture.start_time)}–{hhmm(lecture.end_time)}
@@ -254,7 +253,7 @@ function Weekly({ lectures }: { lectures: Lecture[] }) {
                     type="button"
                     aria-label={t('schedule.edit', { title: lecture.title })}
                     onClick={() => setEditing(lecture)}
-                    className="grid size-11 place-items-center rounded-lg text-fg-muted hover:bg-surface-raised hover:text-fg"
+                    className="grid size-11 place-items-center rounded-control text-fg-muted hover:bg-surface-raised hover:text-fg"
                   >
                     <Icon name="edit" className="size-4" />
                   </button>
@@ -263,7 +262,7 @@ function Weekly({ lectures }: { lectures: Lecture[] }) {
                     aria-label={t('schedule.delete', { title: lecture.title })}
                     disabled={remove.isPending}
                     onClick={() => remove.mutate(lecture.id)}
-                    className="grid size-11 place-items-center rounded-lg text-fg-muted hover:bg-surface-raised hover:text-danger"
+                    className="grid size-11 place-items-center rounded-control text-fg-muted hover:bg-surface-raised hover:text-danger"
                   >
                     <Icon name="trash" className="size-4" />
                   </button>
@@ -325,13 +324,13 @@ function LectureEditor({ lecture, onClose }: { lecture?: Lecture; onClose?: () =
     );
   };
   const field = 'grid gap-1 text-sm font-semibold';
-  const input = 'min-h-11 rounded-lg border border-line bg-surface px-3 font-normal text-fg';
+  const input = 'min-h-11 rounded-control border border-line bg-surface px-3 font-normal text-fg';
 
   return (
     <form
       onSubmit={submit}
       aria-label={t(lecture ? 'schedule.editTitle' : 'schedule.addTitle')}
-      className="grid w-full max-w-xl gap-3 rounded-xl border border-line bg-surface p-3 text-left sm:grid-cols-2"
+      className="grid w-full max-w-xl gap-3 rounded-control border border-line bg-surface p-3 text-left sm:grid-cols-2"
     >
       <label className={`${field} sm:col-span-2`}>
         {t('schedule.title')}
