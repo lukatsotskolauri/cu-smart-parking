@@ -10,6 +10,7 @@ def test_health_ok(client):
     assert body["status"] == "ok"
     assert body["database"] == "ok"
     assert body["data_source"] == "mock"
+    assert body["dev_mode"] is True
     assert body["timezone"] == "Asia/Tbilisi"
     assert datetime.fromisoformat(body["virtual_time"]).utcoffset() is not None
 

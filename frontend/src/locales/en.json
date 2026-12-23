@@ -1,0 +1,724 @@
+{
+  "app": {
+    "title": "Caucasus University Parking",
+    "short": "CU Parking"
+  },
+  "theme": {
+    "toLight": "Switch to day mode",
+    "toDark": "Switch to night mode"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "map": "Map",
+    "bookings": "My bookings",
+    "forecast": "Forecast",
+    "admin": "Admin",
+    "schedule": "My schedule"
+  },
+  "common": {
+    "close": "Close",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "comingSoon": "Coming soon",
+    "percent": "{{value}}%",
+    "percentOf": "{{code}} {{value}}%",
+    "none": "–"
+  },
+  "clock": {
+    "title": "Virtual clock",
+    "open": "Virtual clock: {{time}}. Open controls",
+    "hint": "Demo only: moves time for everyone.",
+    "jump": "Jump to (year-month-day hour:minute)",
+    "set": "Go",
+    "invalid": "Use this format: {{example}}",
+    "advance": "Advance",
+    "minutes": "+{{count}} min",
+    "hours": "+{{count}} h",
+    "speed": "Speed",
+    "paused": "Pause",
+    "reset": "Back to the demo start"
+  },
+  "map": {
+    "title": "Parking map",
+    "view": "View",
+    "mapView": "Map view",
+    "listView": "List view",
+    "summary": "{{free}} of {{total}} spots are free",
+    "hint": "Tap a lot to see its spots.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "showAll": "Show the whole campus",
+    "zone": "Section {{code}}",
+    "zoneLabel": "Section {{code}}, {{name}}: {{load}}% full, {{free}} free",
+    "load": "{{value}}% full",
+    "loadHint": "Lots are colored by load: green below 50%, yellow up to 85%, red above.",
+    "free": "{{count}} free",
+    "distance": "{{value}} m from the entrance",
+    "noFree": "No free spots right now.",
+    "area": "Interactive parking map. The list view offers the same information as text.",
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
+    "empty": "No parking lots have been added yet.",
+    "leaving": "{{count}} leaving soon",
+    "lotLoad": "{{value}}% · {{free}} free",
+    "lotLabel": "{{name}}: {{load}}% full, {{free}} of {{total}} spots free. Show its spots",
+    "lot": "Lot",
+    "walk": "{{value}} m on foot to the main building"
+  },
+  "spot": {
+    "title": "Spot {{code}}",
+    "zone": "Section",
+    "type": "Type",
+    "status": "Status",
+    "types": {
+      "regular": "Regular",
+      "vip": "VIP",
+      "disabled": "Disabled drivers",
+      "staff": "Staff",
+      "ev": "Electric cars"
+    },
+    "loginToBook": "Log in to book",
+    "leavesIn": "Leaves in {{time}}",
+    "leavesNow": "Leaves any moment",
+    "vipLegend": "VIP spot",
+    "lot": "Lot",
+    "walk": "Walk"
+  },
+  "booking": {
+    "date": "Date",
+    "startTime": "Start time",
+    "startNow": "Start now",
+    "duration": "Duration (hours)",
+    "hours": "{{count}} h",
+    "book": "Book",
+    "sending": "Booking…",
+    "tryAgain": "Try this spot again",
+    "invalidStart": "Enter a date and a time.",
+    "minDuration": "A booking must last at least {{hours}} hours.",
+    "notFreeNow": "This spot is not free right now. You can choose a later time.",
+    "justBooked": "This spot was just booked.",
+    "searching": "Looking for the nearest free spot…",
+    "bookInstead": "Book {{spot}} instead",
+    "done": "Booked: {{period}}.",
+    "checkInBy": "Check in before {{time}}.",
+    "showMine": "My bookings",
+    "vipPrepay": "VIP spot: free for VIP members and staff. You can book it by paying the VIP tariff in advance.",
+    "prepay": "Pay now",
+    "payAndBook": "Pay and book"
+  },
+  "bookings": {
+    "active": "Current booking",
+    "history": "History",
+    "noActive": "You have no active booking.",
+    "noHistory": "No earlier bookings.",
+    "findSpot": "Find a spot",
+    "checkIn": "Check in",
+    "checkOut": "Check out",
+    "opensAt": "Check-in opens at {{time}}.",
+    "extend": "Extend the booking",
+    "cancel": "Cancel booking",
+    "cancelQuestion": "Cancel this booking?",
+    "cancelYes": "Yes, cancel",
+    "cancelNo": "No, keep it",
+    "qrAlt": "QR code of the booking for spot {{spot}}",
+    "qrHint": "Show it to the scanner at the parking station.",
+    "status": {
+      "booked": "Booked",
+      "checked_in": "Checked in",
+      "checked_out": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    },
+    "lateCancel": "The start is close, so cancelling now lowers your trust score.",
+    "leavingSoon": "I am leaving soon",
+    "inMinutes": "{{count}} min",
+    "leavingHint": "Other drivers will see on the map when the spot becomes free.",
+    "leavingUndo": "Press again to change the time. Extending the booking takes it back."
+  },
+  "scan": {
+    "title": "Check in by number plate",
+    "done": "You are checked in at spot {{spot}}.",
+    "plate": {
+      "hint": "Take a photo of your car's number plate, or choose one from the gallery. The booking that waits for the car is checked in.",
+      "camera": "Take a photo",
+      "upload": "Choose a photo",
+      "again": "Take another photo",
+      "clear": "Clear",
+      "photo": "The photo of the plate",
+      "reading": "Reading the plate...",
+      "sample": "Try a test photo of my plate",
+      "sampleHint": "A generated photo of the plate in your profile, for trying it without a car.",
+      "method": {
+        "easyocr": "EasyOCR",
+        "cnn": "Our CNN",
+        "mock": "Simulated reading"
+      },
+      "reader": {
+        "easyocr": "Plates are read by EasyOCR, a pretrained neural network.",
+        "cnn": "Plates are read by our own CNN, trained on synthetic Georgian plates.",
+        "mock": "No OCR is installed and the CNN is not trained: plates are read in a simulated way."
+      },
+      "cnnAccuracy": "Our CNN on {{count}} synthetic test plates: {{chars}} of characters and {{plates}} of whole plates right."
+    }
+  },
+  "status": {
+    "legend": "Spot status",
+    "free": "Free",
+    "booked": "Booked",
+    "occupied": "Occupied",
+    "leaving_soon": "Leaving soon"
+  },
+  "pages": {
+    "forecast": "How full every section will be in the next hours, what it will earn, and which kind of driver you are. The models learn from the history of the parking.",
+    "admin": "Dashboard, spots, users, rules, tariffs and the audit log.",
+    "adminOnly": "This page is only for administrators.",
+    "loginNeeded": "Log in to see your bookings."
+  },
+  "auth": {
+    "login": "Log in",
+    "logout": "Log out",
+    "roles": {
+      "student": "Student",
+      "staff": "Staff",
+      "disabled": "Disabled driver",
+      "admin": "Administrator"
+    },
+    "menu": "User menu",
+    "title": "Sign in",
+    "headline": "Find your parking spot before you arrive",
+    "intro": "See where the free spots are, how long they stay free and which one suits you best.",
+    "areas": "The 7 AI areas of the project",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "forgot": "Forgot password?",
+    "register": "Register",
+    "unavailable": "Not available in the demo.",
+    "demo": {
+      "title": "Demo accounts",
+      "student": "Student",
+      "staff": "Staff",
+      "vip": "VIP member",
+      "admin": "Admin"
+    }
+  },
+  "health": {
+    "title": "System health",
+    "error": "Backend is unreachable",
+    "status": "Status",
+    "database": "Database",
+    "dataSource": "Data source",
+    "time": "Virtual time",
+    "timezone": "Time zone",
+    "version": "Version",
+    "values": {
+      "ok": "OK",
+      "degraded": "Degraded",
+      "unavailable": "Unavailable",
+      "mock": "Mock (synthetic)"
+    }
+  },
+  "errors": {
+    "validation": "Some fields are not valid. {{fields}}",
+    "not_authenticated": "Please log in.",
+    "invalid_credentials": "Wrong email or password.",
+    "not_found": "Not found.",
+    "request_failed": "The request failed.",
+    "server": "Something went wrong on the server. Please try again.",
+    "network": "The server is unreachable. Check your connection.",
+    "user_not_found": "User not found.",
+    "zone_not_found": "Section not found.",
+    "spot_not_found": "Spot not found.",
+    "booking_not_found": "Booking not found.",
+    "start_in_past": "The booking must start in the future.",
+    "end_before_start": "The end must be after the start.",
+    "max_duration": "A booking can last at most {{hours}} hours.",
+    "active_booking_exists": "You already have an active booking.",
+    "spot_type_not_allowed": "You are not allowed to use this type of spot.",
+    "spot_taken": "This spot is already taken for that time.",
+    "booking_wrong_status": "This is not possible in the booking's current state.",
+    "check_in_too_early": "Check-in opens {{minutes}} minutes before the start.",
+    "check_in_too_late": "The time to check in has passed.",
+    "spot_occupied": "The previous driver is still at this spot.",
+    "invalid_qr": "This QR code does not belong to the booking.",
+    "extend_conflict": "The spot is taken after your booking, so it cannot be extended.",
+    "no_free_spot": "No other spot is free for this time.",
+    "entrance_not_found": "Entrance not found.",
+    "no_matching_spot": "No free spot matches your wishes.",
+    "daily_limit": "You can book at most {{max_per_day}} times per day.",
+    "low_trust_in_peak": "Your trust score is low, so in peak hours you can book at most {{low_trust_hours}} hour ahead.",
+    "admin_only": "Only administrators can do this.",
+    "vip_prepay_required": "VIP spots are for VIP members and staff. Pay the VIP tariff in advance to book one.",
+    "nothing_to_pay": "There is nothing to pay.",
+    "tariff_gap": "The bands leave a gap on day {{weekday}} (0 = Monday) at {{time}}.",
+    "tariff_overlap": "Two bands overlap on day {{weekday}} (0 = Monday) at {{time}}.",
+    "models_not_trained": "The models are not trained yet. Run make train.",
+    "invalid_image": "This file is not a photo. Choose a JPEG or PNG image.",
+    "image_too_large": "The photo is too large: at most {{megabytes}} MB.",
+    "lecture_not_found": "This lecture is not in your schedule.",
+    "too_many_lectures": "A schedule can have at most {{max}} lectures.",
+    "simulation_running": "Pause the simulation first."
+  },
+  "notifications": {
+    "check_in_reminder": "You have not checked in at spot {{spot}}. Extend or release the spot?",
+    "actions": {
+      "extend": "Extend",
+      "release": "Release"
+    },
+    "title": "Notifications",
+    "unread": "Notifications, {{count}} unread",
+    "empty": "No notifications.",
+    "lecture_cancelled": "Your lecture {{lecture}} on {{day}} was cancelled. Release spot {{spot}}?"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to home"
+  },
+  "date": {
+    "weekdays": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "months": {
+      "0": "Jan",
+      "1": "Feb",
+      "2": "Mar",
+      "3": "Apr",
+      "4": "May",
+      "5": "Jun",
+      "6": "Jul",
+      "7": "Aug",
+      "8": "Sep",
+      "9": "Oct",
+      "10": "Nov",
+      "11": "Dec"
+    }
+  },
+  "search": {
+    "findBest": "Find me the best spot",
+    "recommended": "Recommended spot",
+    "entrance": "Entrance",
+    "entranceName": "Entrance {{number}}",
+    "anyZone": "Any section",
+    "open": "View and book {{spot}}",
+    "gone": "This spot is no longer free.",
+    "again": "Search again",
+    "gate": "Gate on Pata Saakadze street"
+  },
+  "knowledge": {
+    "proof": "Proof",
+    "follows": "It follows"
+  },
+  "chance": {
+    "label": "Chance that the spot will be free",
+    "text": "{{percent}}% chance it will be free for you at {{time}}",
+    "loading": "Working out the chance…"
+  },
+  "aiAreas": {
+    "label": "AI area",
+    "search": "Search",
+    "knowledge": "Knowledge",
+    "uncertainty": "Uncertainty",
+    "optimization": "Optimization",
+    "machine_learning": "Machine Learning",
+    "neural_networks": "Neural Networks",
+    "nlp": "NLP"
+  },
+  "simulated": {
+    "badge": "Simulated",
+    "data": "The cars and their history are generated. The algorithms really run."
+  },
+  "money": {
+    "amount": "{{value}} ₾",
+    "estimate": "Estimated cost: {{amount}}",
+    "prepaid": "paid in advance: {{amount}}",
+    "total": "Total",
+    "overtimeBand": "{{band}}, after the booked end",
+    "overtimeFee": "Overtime fee",
+    "noShowFee": "No-show fee",
+    "cost": "Cost: {{amount}}",
+    "paid": "Paid {{amount}}",
+    "refunded": "Refunded {{amount}}",
+    "payDue": "Pay {{amount}}"
+  },
+  "tariffs": {
+    "bands": {
+      "peak": "Peak",
+      "day": "Day",
+      "evening": "Evening",
+      "night": "Night"
+    }
+  },
+  "payment": {
+    "title": "Payment",
+    "notice": "No real payment: nothing is charged, and the card details never leave this page.",
+    "cardNumber": "Card number",
+    "expiry": "Expiry (MM/YY)",
+    "cvc": "CVC",
+    "cancel": "Cancel",
+    "pay": "Pay {{amount}}",
+    "processing": "Paying…",
+    "done": "Paid {{amount}}."
+  },
+  "punctuality": {
+    "arrival": {
+      "early": "Arrived {{minutes}} min early",
+      "on_time": "Arrived on time",
+      "late": "Arrived {{minutes}} min late"
+    },
+    "departure": {
+      "left_early": "Left {{minutes}} min early",
+      "on_time": "Left on time",
+      "overstayed": "Overstayed by {{minutes}} min"
+    }
+  },
+  "forecast": {
+    "title": "Next {{count}} hours by section",
+    "intro": "Compare the models: linear regression and gradient boosting learn from the weekday, the hour, the lectures and holidays; the LSTM also reads the last 48 hours. The dashed line is now; the line with dots is what really happened.",
+    "model": "Model",
+    "models": {
+      "linear": "Linear regression",
+      "boosting": "Gradient boosting",
+      "lstm": "LSTM"
+    },
+    "target": "Forecast of",
+    "targets": {
+      "occupancy": "Occupancy",
+      "revenue": "Revenue"
+    },
+    "legend": "Legend",
+    "actual": "Actual",
+    "predicted": "Forecast",
+    "now": "now",
+    "hour": "Hour",
+    "showTable": "Show as a table",
+    "chartLabel": "{{name}}: forecast, at most {{peak}}"
+  },
+  "metrics": {
+    "title": "How accurate the models are",
+    "intro": "Trained on the history until {{trained}}, tested on {{from}} to {{until}}, which the models had not seen. Mean absolute error: lower is better.",
+    "model": "Model",
+    "points": "{{value}} pts",
+    "columns": {
+      "ahead": "Occupancy 1–6 h ahead",
+      "aheadDay": "same, 08–20",
+      "occupancy": "Occupancy, every hour",
+      "revenue": "Revenue per hour"
+    },
+    "models": {
+      "linear": "Linear regression",
+      "boosting": "Gradient boosting",
+      "lstm": "LSTM",
+      "persistence": "Nothing changes",
+      "average": "Always the average"
+    },
+    "hint": "pts = percentage points of occupancy. All models forecast the same {{windows}} cases of the test weeks. \"Nothing changes\" keeps the last hour; \"Always the average\" predicts the mean: both are baselines to beat. The LSTM has {{weights}} weights and learned for {{epochs}} epochs."
+  },
+  "clusters": {
+    "title": "Kinds of drivers (K-means)",
+    "intro": "Every driver is a point: when they arrive, how long they stay, how many days a week they come, how often they do not show up, how often they park on VIP spots and how punctual they are. K-means groups similar drivers.",
+    "legend": "Clusters",
+    "drivers": "{{count}} drivers",
+    "mine": {
+      "anonymous": "Log in to see which kind of driver you are.",
+      "not_enough_data": "You have too few bookings in the history to belong to a cluster."
+    },
+    "scatter": "Arrival time and days a week of every driver",
+    "scatterLabel": "{{count}} drivers in {{k}} clusters",
+    "xAxis": "Average arrival",
+    "yAxis": "Days a week",
+    "you": "You",
+    "point": "arrives {{time}}, {{days}} days a week",
+    "whyK": "Why {{k}} clusters?",
+    "kHint": "The silhouette score (from -1 to 1) says how much closer drivers are to their own cluster than to the next one; the highest one chose k. The inertia always falls with more clusters: where it stops falling fast is the elbow.",
+    "inertia": "Inertia",
+    "silhouette": "Silhouette"
+  },
+  "nlp": {
+    "title": "Book in your own words",
+    "placeholder": "Type your request… e.g. tomorrow at 11 for 2 hours",
+    "send": "Send",
+    "understood": "Your request",
+    "none": "—",
+    "any": "Any",
+    "now": "Now",
+    "confidence": "Confidence",
+    "fields": {
+      "date": "Day",
+      "time": "Start",
+      "duration": "For",
+      "zone": "Section",
+      "spotType": "Spot type"
+    },
+    "lots": {
+      "west": "West lot",
+      "central": "Central lot",
+      "north_east": "North-east lot"
+    },
+    "unknownZone": "{{zone}} (no such section)",
+    "hours": "{{count}} h",
+    "minutes": "{{count}} min",
+    "ask": {
+      "date": "Which day?",
+      "start_time": "From what time?",
+      "duration": "For how long?"
+    },
+    "example": {
+      "date": "e.g. tomorrow",
+      "start_time": "e.g. at 11",
+      "duration": "e.g. 2 hours"
+    },
+    "answer": "Answer",
+    "price": "Price",
+    "book": "Book {{spot}}",
+    "prepay": "Prepay and book {{spot}}",
+    "change": "Change the details"
+  },
+  "agent": {
+    "title": "Recommended for you",
+    "thinking": "The assistant is thinking…",
+    "nothing": "Nothing to do right now. Add your lectures under My schedule to get bookings suggested.",
+    "price": "Estimated price",
+    "how": "How it was decided ({{count}})",
+    "more": "{{count}} more",
+    "less": "Show less",
+    "actions": {
+      "book": "Book",
+      "park_now": "Book now",
+      "release": "Release the spot",
+      "check_in": "Check in"
+    },
+    "booked": "Booked {{spot}}. It is under My bookings.",
+    "released": "Spot {{spot}} released."
+  },
+  "schedule": {
+    "loginNeeded": "Log in to see your schedule.",
+    "empty": "No lectures yet. Load your timetable or add your lectures, and the assistant suggests a booking for each lecture day.",
+    "intro": "For each lecture day without a booking you get a booking from 20 minutes before the lecture to 10 minutes after it; lectures close together share one.",
+    "suggestions": "Suggested bookings",
+    "suggestionsHint": "The assistant planned these for your lectures. One tap books it; nothing is booked before.",
+    "allBooked": "Every lecture of the next days has a booking.",
+    "comingUp": "Next 7 days",
+    "noneComing": "No lectures in the next 7 days.",
+    "cancelled": "Cancelled",
+    "booked": "Booked: {{spot}}",
+    "simulateCancel": "Simulate cancellation",
+    "restore": "Take cancellation back",
+    "weekly": "Weekly lectures",
+    "add": "Add lecture",
+    "addTitle": "New lecture",
+    "editTitle": "Change lecture",
+    "edit": "Change {{title}}",
+    "delete": "Delete {{title}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "load": "Load from university timetable",
+    "replaceConfirm": "Replace your lectures with the university timetable?",
+    "title": "Subject",
+    "weekday": "Day",
+    "start": "Starts",
+    "end": "Ends",
+    "needTitle": "Enter the subject.",
+    "endAfterStart": "The lecture must end after it starts."
+  },
+  "admin": {
+    "tabs": {
+      "label": "Admin sections",
+      "dashboard": "Dashboard",
+      "spots": "Spots",
+      "users": "Users",
+      "rules": "Rules",
+      "tariffs": "Tariffs",
+      "audit": "Audit log",
+      "system": "System"
+    },
+    "dashboard": {
+      "lot": "The lot right now",
+      "sections": "Sections",
+      "free": "{{count}} free",
+      "booked": "{{count}} booked",
+      "occupied": "{{count}} occupied",
+      "closed": "{{count}} closed",
+      "revenue": "Revenue today",
+      "net": "Net",
+      "payments": "Payments",
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "vip": "VIP spots",
+      "vipInUse": "In use now",
+      "ofSpots": "{{used}} of {{total}}",
+      "vipBookings": "Bookings today",
+      "vipMembers": "By members and staff",
+      "vipPrepaid": "Prepaid by others",
+      "vipRevenue": "VIP revenue today: {{amount}}",
+      "punctuality": "Punctuality today",
+      "onTime": "On time",
+      "arrivals": "Arrivals",
+      "early": "Early",
+      "late": "Late",
+      "lateBy": "{{count}} (avg. {{minutes}} min)",
+      "noShows": "No-shows",
+      "overstayed": "Overstayed",
+      "ofDepartures": "{{count}} of {{total}}",
+      "tolerance": "On time means within {{minutes}} minutes of the booked time.",
+      "operations": "Operations",
+      "closeSpot": "Close a spot",
+      "chooseSpot": "Choose a spot"
+    },
+    "bookings": {
+      "scope": "Which bookings",
+      "scopes": {
+        "live": "Live",
+        "today": "Today"
+      },
+      "search": "Search",
+      "searchHint": "Name, plate or spot",
+      "empty": "No bookings made in the app.",
+      "status": {
+        "booked": "booked",
+        "checked_in": "checked in",
+        "checked_out": "checked out",
+        "cancelled": "cancelled",
+        "no_show": "no-show"
+      },
+      "operations": {
+        "check-in": "Check in",
+        "check-out": "Check out",
+        "cancel": "Cancel",
+        "check-inLabel": "Check in at {{spot}}",
+        "check-outLabel": "Check out from {{spot}}",
+        "cancelLabel": "Cancel the booking of {{spot}}"
+      }
+    },
+    "spots": {
+      "intro": "A closed spot keeps its bookings but cannot be booked any more. Close a whole section for maintenance.",
+      "open": "{{open}} of {{total}} open",
+      "closeZone": "Close {{zone}}",
+      "openZone": "Open {{zone}}",
+      "closed": "closed",
+      "typeOf": "Type of {{spot}}",
+      "activeOf": "{{spot}} open",
+      "close": "Close",
+      "open1": "Open"
+    },
+    "users": {
+      "search": "Search",
+      "searchHint": "Name, email or plate",
+      "empty": "No users found.",
+      "roles": {
+        "student": "Student",
+        "staff": "Staff",
+        "disabled": "Disabled driver",
+        "admin": "Admin"
+      },
+      "noCluster": "no cluster",
+      "noShows": "No-shows: {{count}}",
+      "trust": "Trust score",
+      "score": "{{score}} pts",
+      "adjust": "Adjust",
+      "adjustOf": "Adjust the trust score of {{name}}",
+      "newScore": "Trust score (0–150)",
+      "reason": "Reason",
+      "reasonHint": "Why? It goes into the audit log.",
+      "save": "Save"
+    },
+    "rules": {
+      "settings": "Booking rules",
+      "settingsIntro": "They apply at once, to every new booking, and stay after a restart.",
+      "knowledge": "Knowledge base",
+      "knowledgeIntro": "The rules of rules.json: switch one off or change its points. A rule that is off is no part of the proofs.",
+      "names": {
+        "no_show_grace_minutes": "Grace period",
+        "check_in_reminder_minutes": "Reminder before the grace ends",
+        "check_in_early_minutes": "Earliest check-in before the start",
+        "auto_check_out_minutes": "Buffer before the automatic check-out",
+        "booking_max_hours": "Longest booking",
+        "booking_max_per_day": "Bookings per day",
+        "no_show_fee": "No-show fee",
+        "overtime_surcharge_per_hour": "Overtime surcharge per hour",
+        "punctuality_tolerance_minutes": "Punctuality tolerance",
+        "zone_load_limit": "Load limit of a section (0–1)"
+      },
+      "kinds": {
+        "minutes": "min",
+        "hours": "h",
+        "count": "count",
+        "money": "GEL",
+        "share": "share"
+      },
+      "default": "default {{value}}",
+      "save": "Save",
+      "reset": "Back to the defaults",
+      "parameters": {
+        "max_active": "Live bookings at once",
+        "low_trust": "Low trust below (pts)",
+        "low_trust_hours": "Low trust: hours ahead",
+        "free_cancel_minutes": "Free cancellation until (min before)"
+      },
+      "topics": {
+        "booking": "booking rule",
+        "trust": "trust rule"
+      },
+      "points": "Points",
+      "resetKnowledge": "As in the rules file"
+    },
+    "tariffs": {
+      "intro": "Every started {{unit}}-minute unit is charged. Overtime: +{{overtime}} per hour. No-show fee: {{noShow}}.",
+      "noBands": "No bands: pays the price of “{{type}}”.",
+      "days": "Weekdays",
+      "weekdays": {
+        "0": "Mo",
+        "1": "Tu",
+        "2": "We",
+        "3": "Th",
+        "4": "Fr",
+        "5": "Sa",
+        "6": "Su"
+      },
+      "band": "Band",
+      "from": "From",
+      "to": "To",
+      "price": "GEL per hour",
+      "free": "Free minutes",
+      "remove": "Remove the band",
+      "add": "Add a band",
+      "save": "Save",
+      "undo": "Undo"
+    },
+    "audit": {
+      "booking": "Booking number",
+      "bookingHint": "All bookings",
+      "empty": "Nothing yet.",
+      "bookingNo": "booking #{{id}}",
+      "by": "by {{name}}",
+      "reason": "Reason: {{reason}}",
+      "trustChange": "{{before}} → {{after}} pts",
+      "kinds": {
+        "booked": "Booked",
+        "check_in": "Checked in",
+        "check_out": "Checked out",
+        "cancel": "Cancelled",
+        "no_show": "No-show",
+        "leaving_soon": "Leaving soon",
+        "payment": "Payment (simulated)",
+        "refund": "Refund (simulated)",
+        "admin_check_in": "Admin: check-in",
+        "admin_check_out": "Admin: check-out",
+        "admin_cancel": "Admin: cancelled",
+        "admin_trust": "Admin: trust score",
+        "admin_spot": "Admin: spots",
+        "admin_settings": "Admin: booking rules",
+        "admin_knowledge": "Admin: knowledge base",
+        "admin_tariffs": "Admin: tariffs"
+      }
+    }
+  }
+}
