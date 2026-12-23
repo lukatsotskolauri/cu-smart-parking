@@ -2,18 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useBookingBusy } from '../api/bookings';
-import {
-  fetchSamplePlate,
-  useRecognizePlate,
-  useVisionStatus,
-  type PlateResult,
-} from '../api/vision';
+import { fetchSamplePlate, useRecognizePlate, type PlateResult } from '../api/vision';
 import { CountUp } from '../components/CountUp';
 import { Icon } from '../components/Icon';
 import { Illustration } from '../components/Illustration';
-import { ErrorState, LoadingState } from '../components/States';
+import { ErrorState } from '../components/States';
 import { SuccessCheck } from '../components/SuccessCheck';
-import { AiExplanation, SimulatedBadge } from '../components/badges';
+import { AiExplanation } from '../components/badges';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -23,7 +18,6 @@ export function PlateReader() {
   const { t } = useTranslation();
   const recognize = useRecognizePlate();
   const isBusy = useBookingBusy();
-  const status = useVisionStatus();
   const [photo, setPhoto] = useState<string | null>(null);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -112,7 +106,6 @@ export function PlateReader() {
       )}
 
       <div className="grid justify-items-center gap-1 border-t border-line pt-4 text-center">
-        <SimulatedBadge />
         <button
           type="button"
           disabled={isBusy}
@@ -121,9 +114,7 @@ export function PlateReader() {
         >
           {t('scan.plate.sample')}
         </button>
-        <p className="text-xs text-fg-muted">{t('scan.plate.sampleHint')}</p>
       </div>
-      <ReaderInfo status={status} />
     </div>
   );
 }
@@ -147,11 +138,6 @@ function Result({ result }: { result: PlateResult }) {
   const { t } = useTranslation();
   const area = (
     <p className="text-sm">
-      {result.simulated && (
-        <>
-          <SimulatedBadge />{' '}
-        </>
-      )}
       <AiExplanation area="neural_networks" text={result.explanation} />
     </p>
   );
@@ -185,27 +171,6 @@ function Result({ result }: { result: PlateResult }) {
           {t(result.error_key, {
             ...result.error_params,
             defaultValue: t('errors.request_failed'),
-          })}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function ReaderInfo({ status }: { status: ReturnType<typeof useVisionStatus> }) {
-  const { t } = useTranslation();
-  if (status.isPending) return <LoadingState />;
-  if (!status.data) return null;
-  const { cnn, method } = status.data;
-  return (
-    <div className="grid gap-1 text-xs text-fg-muted">
-      <p>{t(`scan.plate.reader.${method}`)}</p>
-      {cnn && (
-        <p>
-          {t('scan.plate.cnnAccuracy', {
-            chars: percent(cnn.test_char_accuracy),
-            plates: percent(cnn.test_plate_accuracy),
-            count: cnn.test_plates,
           })}
         </p>
       )}

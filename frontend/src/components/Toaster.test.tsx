@@ -34,12 +34,16 @@ describe('Toaster', () => {
     expect(screen.queryByText(/checked in/)).not.toBeInTheDocument();
   });
 
-  it('marks a payment as simulated', async () => {
+  it('leaves a payment to the receipt of the payment screen', async () => {
     fakeApi({ 'POST /bookings/1/pay': { payment: {}, booking: BOOKING } });
     const user = userEvent.setup();
     renderWithApp(<Buttons />);
     await user.click(screen.getByRole('button', { name: 'pay' }));
-    expect(await screen.findByText(/Paid 4.50 ₾/)).toHaveTextContent('Simulated');
+    await user.click(screen.getByRole('button', { name: 'in' })); // fails, so its toast comes last
+    const toasts = screen.getByRole('status', { name: 'Messages' });
+    await waitFor(() => expect(toasts).not.toBeEmptyDOMElement());
+    expect(toasts).toHaveTextContent('Not found.');
+    expect(toasts).not.toHaveTextContent('4.50');
   });
 
   it('shows an error in words', async () => {

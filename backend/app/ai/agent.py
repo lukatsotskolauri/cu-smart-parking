@@ -315,7 +315,7 @@ class ParkingAssistant:
             spot_id=held.spot_id,
             spot_code=held.spot_code,
             booking_id=held.booking_id,
-            action=Action("GET", "/scan"),
+            action=Action("GET", "/bookings"),
         )
 
     # --- book for lectures ---

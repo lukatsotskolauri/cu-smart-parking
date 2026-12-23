@@ -13,7 +13,6 @@ import { formatMoney } from '../api/payments';
 import { zoneName } from '../api/parking';
 import { ErrorState, LoadingState } from '../components/States';
 import { OccupancyRing } from '../components/OccupancyRing';
-import { SimulatedBadge } from '../components/badges';
 import { SECONDARY_BUTTON } from '../components/buttons';
 import { BookingTable } from './BookingTable';
 import { Card, Stat } from './parts';
@@ -34,7 +33,7 @@ export function Dashboard() {
         <>
           <section className="grid gap-4 rounded-card bg-hero p-4 text-hero-fg sm:p-6">
             <h2 className="text-section font-bold">{t('admin.dashboard.lot')}</h2>
-            <ul className="stagger grid gap-3 sm:grid-cols-3">
+            <ul className="stagger grid gap-3 lg:grid-cols-3">
               {dashboard.data.lots.map((lot) => (
                 <li key={lot.code}>
                   <LotHero counts={lot} />
@@ -56,7 +55,7 @@ export function Dashboard() {
           </section>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Card title={t('admin.dashboard.revenue')} badge={<SimulatedBadge />}>
+            <Card title={t('admin.dashboard.revenue')}>
               <dl className="grid grid-cols-2 gap-2">
                 <Stat
                   label={t('admin.dashboard.net')}

@@ -49,10 +49,9 @@ within that time.
 - **AI area tag:** every module of an AI feature (in `app/ai`, and its service and router) has one line
   `AI area: <area>` in its docstring, and its explanations in the UI show the same area: use `AiExplanation` or
   `AreaBadge` (`src/components/badges.tsx`). New packages and features go into `tests/test_ai_areas.py`.
-- **Simulated or real:** everything simulated shows `SimulatedBadge` ("Simulated / სიმულირებული") where the user
-  sees it: payment, mock OCR fallback, simulation engine, mock data source, demo login, virtual
-  clock. Features that really work, such as the algorithms, have **no** badge. If real
-  work uses simulated data, say so next to the badge (`SimulatedData`).
+- **Simulated or real:** no "Simulated" badges. Only two places say it: the line `payment.demo` under the pay button,
+  and the small `DemoTag` in the admin panel (System; also for a simulation panel, if one is built).
+- **Short texts:** the UI says only what a user needs to act; no intros or hints that repeat the obvious.
 - **Spot types:** `regular | vip | disabled | staff | ev`. VIP members (`is_vip_member`) and staff book `vip` spots
   like any other; anybody else only with a prepaid booking (rule `vip_spots`). VIP spots show a violet frame and a
   crown (`--vip` / `stroke-vip`, `VipMark`), never a status color.
@@ -62,7 +61,10 @@ within that time.
   band of the unit's start, overtime, no-show fee); never compute a price elsewhere. Amounts are `Decimal` (GEL) and
   strings in the API; show them with `formatMoney()`. A finished booking stores `final_cost` and `cost_breakdown`.
 - **Payments are always simulated** (`app/services/payments.py`, statuses `simulated_paid` / `simulated_refunded`):
-  no card data is ever sent to the server or stored, and the payment screen (`PaymentDialog`) carries the badge.
+  no card data is ever sent to the server or stored; the form (`PaymentDialog`, `lib/card.ts`) is dropped once paid.
+  `due` is the estimate minus what was paid before the check-in, nothing while parked, the rest of `final_cost` after.
+  The check-in button of a booking with something due opens the payment first, then checks in; the server does not
+  require it (plate, station and admin check-ins stay possible).
 - **Punctuality:** check-in and check-out store `arrival_delta_minutes` / `departure_delta_minutes` against the
   booked start and end; the verdict uses `PUNCTUALITY_TOLERANCE_MINUTES` (`app/services/punctuality.py`).
 - **Every new piece of logic gets pytest tests** (`backend/tests`).
@@ -129,7 +131,7 @@ within that time.
   and suggests the free spot nearest the main building; it books nothing. The LLM fallback (`ai/nlp/llm.py`,
   `NLP_LLM_FALLBACK`, extra `llm`) is off by default and only fills fields the rules left empty.
 - **Plates** (`ai/vision`, area Neural Networks): `preprocess.py` finds and cuts the plate (also in phone photos),
-  then EasyOCR (extra `ocr`), our character CNN (`make train`) or, without both, the simulated reader (badge).
+  then EasyOCR (extra `ocr`), our character CNN (`make train`) or, without both, the simulated reader.
   `plates.py` checks the format `AA-123-BB`. A read plate checks in only the caller's own booking (an admin's: any
   car), with method `plate`. Real photos for `tests/test_plates_real.py` go into `tests/plates_real/` (not in git).
 - **Lecture schedule** (`services/schedule.py`, `/api/schedule`): weekly `lectures` of a driver; "Load from university
@@ -145,7 +147,8 @@ within that time.
   and its `contributions` (area, method, finding): Minimax at peak hours, the regression forecast, A*
   (`spot_search.best_spot`), the knowledge base (`decide_booking`, never `ai/logic`) and Bayes/HMM (only within
   `MAX_AHEAD`). It books nothing; a refused booking has no action. The forecast, not the stored future, gives the loads
-  (`observed_at=now`). The Map page shows it as "Recommended for you", the Schedule page as suggested bookings.
+  (`observed_at=now`). The Map page shows it as "Recommended for you", the Schedule page as suggested bookings
+  below the week grid (`src/schedule`).
 - **Simulator** (`app/simulation`, `/api/sim`; no area of its own): scenarios (`scenarios.py`) are played on `SIM_DAY`,
   the first workday after the seeded history, so simulated cars never meet seeded ones. `plan.py` draws the drivers
   once (arrival early/late/never, leaving soon, overstays), so both policies serve the same ones; `engine.py` plays

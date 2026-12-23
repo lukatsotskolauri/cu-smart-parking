@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useHealth } from '../api/health';
 import { formatDay, formatTime } from '../lib/time';
-import { SimulatedBadge } from './badges';
+import { DemoTag } from './badges';
 import { ErrorState, LoadingState } from './States';
 import { StatusChip } from './StatusChip';
 
@@ -12,7 +12,9 @@ export function SystemHealth() {
 
   return (
     <section className="card p-4 sm:p-6">
-      <h2 className="mb-3 text-section font-bold">{t('health.title')}</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-section font-bold">
+        {t('health.title')} {data?.dev_mode && <DemoTag />}
+      </h2>
       {error && (
         <div className="mb-3">
           <ErrorState error={error} onRetry={() => void refetch()} />
@@ -30,13 +32,10 @@ export function SystemHealth() {
           <dt className="text-fg-muted">{t('health.database')}</dt>
           <dd>{value(data.database)}</dd>
           <dt className="text-fg-muted">{t('health.dataSource')}</dt>
-          <dd>
-            {value(data.data_source)} {data.data_source === 'mock' && <SimulatedBadge />}
-          </dd>
+          <dd>{value(data.data_source)}</dd>
           <dt className="text-fg-muted">{t('health.time')}</dt>
           <dd>
-            {formatDay(t, new Date(data.virtual_time))}, {formatTime(new Date(data.virtual_time))}{' '}
-            {data.dev_mode && <SimulatedBadge />}
+            {formatDay(t, new Date(data.virtual_time))}, {formatTime(new Date(data.virtual_time))}
           </dd>
           <dt className="text-fg-muted">{t('health.timezone')}</dt>
           <dd>{data.timezone}</dd>

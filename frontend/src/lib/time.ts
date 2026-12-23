@@ -22,6 +22,9 @@ export function formatDay(t: TFunction, date: Date): string {
   return `${weekday}, ${local.getUTCDate()} ${t(`date.months.${local.getUTCMonth()}`)}`;
 }
 
+/** 0 = Monday, as in the timetable. */
+export const weekdayOf = (date: Date) => (new Date(localIso(date)).getUTCDay() + 6) % 7;
+
 /** "2026-12-18 09:45" */
 export const toInputValue = (date: Date) => localIso(date).slice(0, 16).replace('T', ' ');
 

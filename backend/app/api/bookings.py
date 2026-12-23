@@ -27,10 +27,10 @@ from app.models import (
     User,
 )
 from app.services import payments
-from app.services.bookings import BookingService
-from app.services.pricing import Cost, price_stay
+from app.services.bookings import BookingService, estimated_cost
+from app.services.pricing import Cost
 from app.services.punctuality import Arrival, Departure, arrival_of, departure_of
-from app.services.tariffs import charges_of, load_prices
+from app.services.tariffs import load_prices
 
 router = APIRouter(prefix="/bookings", tags=["bookings"], responses=error_responses(401))
 
@@ -86,7 +86,9 @@ class BookingOut(BaseModel):
     estimated_cost: Cost | None = Field(description="While the booking is live: if on time")
     final_cost: Cost | None = Field(description="Once it is over, from the real stay")
     paid: Decimal = Field(description="Paid minus refunded")
-    due: Decimal = Field(description="Still to pay; only after the booking is over")
+    due: Decimal = Field(
+        description="Still to pay: before the check-in the estimate, after the booking the rest"
+    )
     payments: list[PaymentOut]
 
 
@@ -139,10 +141,9 @@ def _to_out(service: BookingService, bookings: list[Booking]) -> list[BookingOut
         return moment.astimezone(tz) if moment else None
 
     def estimate(b: Booking) -> Cost | None:
-        if prices is None or b.status not in LIVE_STATUSES:
+        if prices is None:
             return None
-        start, end = b.period.lower, b.period.upper
-        return price_stay(prices, spots[b.spot_id][1], start, end, end, charges_of(settings))
+        return estimated_cost(prices, spots[b.spot_id][1], b, settings)
 
     return [
         BookingOut(
@@ -164,7 +165,7 @@ def _to_out(service: BookingService, bookings: list[Booking]) -> list[BookingOut
             estimated_cost=estimate(b),
             final_cost=Cost.model_validate(b.cost_breakdown) if b.cost_breakdown else None,
             paid=payments.net_paid(paid_by[b.id]),
-            due=payments.due(b, paid_by[b.id]),
+            due=payments.due(b, paid_by[b.id], estimate(b)),
             payments=[
                 PaymentOut(
                     id=p.id,
@@ -243,7 +244,8 @@ def check_out(booking_id: int, user: CurrentUser, service: ServiceDep) -> Bookin
 
 @router.post("/{booking_id}/pay", response_model=PaymentResult, responses=error_responses(404, 409))
 def pay(booking_id: int, user: CurrentUser, service: ServiceDep) -> PaymentResult:
-    """Pay what is due (simulated: always succeeds, no card data is sent or stored)."""
+    """Pay what is due, before the check-in or after the booking. Simulated: always succeeds, and
+    no card data is sent or stored."""
     payment = service.pay(user, booking_id)
     booking = _to_out(service, [service.get_own(user, booking_id)])[0]
     (shown,) = [p for p in booking.payments if p.id == payment.id]

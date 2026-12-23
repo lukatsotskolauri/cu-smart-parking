@@ -31,7 +31,7 @@ export default function App() {
         {/* The padding is the height of the top bar: content scrolls under it. */}
         <main
           key={pathname}
-          className="min-h-0 min-w-0 flex-1 animate-fade scroll-pt-14 overflow-y-auto pt-14"
+          className="relative min-h-0 min-w-0 flex-1 animate-fade scroll-pt-14 overflow-y-auto pt-14"
         >
           <Routes>
             <Route path="/" element={<MapPage />} />

@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Booking } from '../api/bookings';
-import { useIsMockData } from '../api/health';
 import { useParseBooking } from '../api/nlp';
 import { useLiveStatuses } from '../api/live';
 import { useAllSpots, useCampus, useZones } from '../api/parking';
 import { useBestSpot, useRoadGraph, type Wish } from '../api/search';
+import { Footer } from '../components/Footer';
 import { Icon } from '../components/Icon';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
-import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON } from '../components/buttons';
 import { Segmented } from '../components/Segmented';
 import { prefersReducedMotion } from '../lib/motion';
@@ -32,7 +31,6 @@ const VIEWS = [
 export function MapPage() {
   const { t } = useTranslation();
   const live = useLiveStatuses();
-  const isMockData = useIsMockData();
   const zones = useZones(live !== null);
   const campus = useCampus();
   const {
@@ -143,11 +141,6 @@ export function MapPage() {
                   />
                   {t(live ? 'map.live' : 'map.reconnecting')}
                 </span>
-                {isMockData && (
-                  <span title={t('simulated.data')}>
-                    <SimulatedBadge />
-                  </span>
-                )}
               </p>
             )}
           </div>
@@ -304,6 +297,9 @@ export function MapPage() {
             }}
           />
         )}
+      </div>
+      <div inert={isFull}>
+        <Footer />
       </div>
     </div>
   );

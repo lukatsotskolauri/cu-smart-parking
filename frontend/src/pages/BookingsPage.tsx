@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
   isActive,
-  isSimulated,
+  bookingCalls,
+  useBookingAction,
   useBookingBusy,
   useMyBookings,
   usePayment,
@@ -18,7 +19,6 @@ import { PaymentDialog } from '../components/PaymentDialog';
 import { Punctuality } from '../components/Punctuality';
 import { EmptyState, ErrorState, LoadingState, LoginNeeded } from '../components/States';
 import { StatusChip } from '../components/StatusChip';
-import { SimulatedBadge } from '../components/badges';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
 import { formatPeriod } from '../lib/time';
 import { useSessionStore } from '../stores/session';
@@ -47,17 +47,26 @@ function Lists({ bookings }: { bookings: Booking[] }) {
   const payment = usePayment();
   const active = bookings.filter(isActive);
   const history = bookings.filter((b) => !isActive(b));
+  const checkIn = useBookingAction();
   const askToPay = (booking: Booking) => {
-    if (booking.final_cost && !isZero(booking.due)) setPaying(booking);
+    if (!isZero(booking.due)) setPaying(booking);
   };
+  const cost = paying && (paying.final_cost ?? paying.estimated_cost);
   return (
     <>
-      {paying?.final_cost && (
+      {paying && cost && (
         <PaymentDialog
-          title={t('spot.title', { code: paying.spot_code })}
-          cost={paying.final_cost}
+          spotCode={paying.spot_code}
+          period={formatPeriod(t, new Date(paying.start), new Date(paying.end))}
+          cost={cost}
           amount={paying.due}
-          onPay={() => payment.mutateAsync(paying.id)}
+          onPay={async () => (await payment.mutateAsync(paying.id)).payments.at(-1)}
+          onPaid={
+            paying.status === 'booked'
+              ? () => checkIn.mutateAsync(bookingCalls.checkIn(paying.id))
+              : undefined
+          }
+          paidText={t('toast.checkedIn', { spot: paying.spot_code })}
           onClose={() => setPaying(null)}
         />
       )}
@@ -69,9 +78,7 @@ function Lists({ bookings }: { bookings: Booking[] }) {
           </Link>
         </EmptyState>
       ) : (
-        active.map((booking) => (
-          <BookingCard key={booking.id} booking={booking} onCheckedOut={askToPay} />
-        ))
+        active.map((booking) => <BookingCard key={booking.id} booking={booking} onPay={askToPay} />)
       )}
       {active.some((booking) => booking.status === 'booked') && (
         <Link
@@ -114,7 +121,6 @@ function HistoryRow({ booking: b, onPay }: { booking: Booking; onPay: (b: Bookin
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
       <span className="font-semibold">{t('spot.title', { code: b.spot_code })}</span>
       <span className="flex items-center gap-2">
-        {isSimulated(b) && <SimulatedBadge />}
         <StatusChip status={HISTORY_STATUS[b.status]}>
           {t(`bookings.status.${b.status}`)}
         </StatusChip>
@@ -128,11 +134,7 @@ function HistoryRow({ booking: b, onPay }: { booking: Booking; onPay: (b: Bookin
           <span className="font-semibold">
             {t('money.cost', { amount: money(b.final_cost.total) })}
           </span>
-          {!isZero(b.paid) && (
-            <span className="flex items-center gap-1.5">
-              {t('money.paid', { amount: money(b.paid) })} <SimulatedBadge />
-            </span>
-          )}
+          {!isZero(b.paid) && <span>{t('money.paid', { amount: money(b.paid) })}</span>}
           {refunded.map((p) => (
             <span key={p.id}>{t('money.refunded', { amount: money(p.amount) })}</span>
           ))}

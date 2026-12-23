@@ -1,8 +1,8 @@
 """Simulated payments: nothing is ever charged and no card data reaches the server.
 
-A booking costs its ``final_cost`` once it is over (check-out, no-show or cancellation). Until
-then a driver may pay the estimate in advance. Whatever was paid beyond the final cost is
-refunded at once; what is missing stays due until the driver pays it.
+A booking costs its ``final_cost`` once it is over (check-out, no-show or cancellation). Before
+that a driver pays the estimate in advance: with the booking or before the check-in. Whatever was
+paid beyond the final cost is refunded at once; what is missing stays due until the driver pays it.
 """
 
 from collections import defaultdict
@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, ErrorKey
-from app.models import Booking, Payment, PaymentStatus
+from app.models import Booking, BookingStatus, Payment, PaymentStatus
 from app.services.pricing import Cost
 
 ZERO = Decimal("0.00")
@@ -33,11 +33,16 @@ def payments_of(session: Session, booking_ids: list[int]) -> dict[int, list[Paym
     return found
 
 
-def due(booking: Booking, payments: list[Payment]) -> Decimal:
-    """What the driver still has to pay; nothing before the booking is over."""
-    if booking.final_cost is None:
+def due(booking: Booking, payments: list[Payment], estimate: Cost | None) -> Decimal:
+    """What the driver still has to pay: the ``estimate`` before the check-in, nothing while the
+    car is parked, and the final cost once the booking is over."""
+    if booking.final_cost is not None:
+        cost = booking.final_cost
+    elif booking.status == BookingStatus.BOOKED and estimate is not None:
+        cost = estimate.total
+    else:
         return ZERO
-    return max(booking.final_cost - net_paid(payments), ZERO)
+    return max(cost - net_paid(payments), ZERO)
 
 
 def record(
@@ -73,9 +78,9 @@ def settle(session: Session, booking: Booking, cost: Cost, when: datetime) -> No
         )
 
 
-def pay_due(session: Session, booking: Booking, when: datetime) -> Payment:
+def pay_due(session: Session, booking: Booking, estimate: Cost | None, when: datetime) -> Payment:
     """The simulated payment of what is due. The caller has locked the booking."""
-    amount = due(booking, payments_of(session, [booking.id])[booking.id])
+    amount = due(booking, payments_of(session, [booking.id])[booking.id], estimate)
     if amount <= 0:
         raise AppError(409, ErrorKey.NOTHING_TO_PAY)
-    return record(session, booking, amount, when)
+    return record(session, booking, amount, when, prepay=booking.final_cost is None)

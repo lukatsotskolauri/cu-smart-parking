@@ -32,7 +32,25 @@ def test_quote_before_booking(api):
 def test_a_live_booking_shows_its_estimate(api):
     created = book(api).json()
     assert created["estimated_cost"]["total"] == "3.50"
-    assert (created["final_cost"], created["paid"], created["due"]) == (None, "0.00", "0.00")
+    assert (created["final_cost"], created["paid"], created["due"]) == (None, "0.00", "3.50")
+
+
+def test_paying_before_the_check_in(api, clock):
+    booking = book(api, start=0, end=2).json()
+    paid = act(api, booking["id"], "pay").json()
+    assert paid["payment"]["is_prepayment"] is True
+    assert (paid["booking"]["paid"], paid["booking"]["due"]) == (booking["due"], "0.00")
+    assert_error(act(api, booking["id"], "pay"), 409, "errors.nothing_to_pay")
+
+    # A longer booking costs more; only the difference is still to pay.
+    api.post(f"/api/bookings/{booking['id']}/extend", json={"minutes": 60}, headers=auth(1))
+    (longer,) = mine(api)
+    difference = float(longer["estimated_cost"]["total"]) - float(paid["booking"]["paid"])
+    assert float(longer["due"]) == difference > 0
+
+    # Nothing is due while the car is parked.
+    assert check_in(api, booking["id"]).json()["due"] == "0.00"
+    assert_error(act(api, booking["id"], "pay"), 409, "errors.nothing_to_pay")
 
 
 def test_arrival_departure_cost_and_payment(api, clock):
@@ -128,7 +146,8 @@ def test_the_card_is_never_sent(api, clock):
         json={"card_number": "4242424242424242"},
         headers=auth(1),
     )
-    assert_error(response, 409, "errors.nothing_to_pay")  # still live: nothing due yet
+    assert response.status_code == 200
+    assert "4242" not in response.text
 
 
 # --- tariffs ---

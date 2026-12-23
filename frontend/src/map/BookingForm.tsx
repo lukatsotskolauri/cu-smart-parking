@@ -20,7 +20,7 @@ import { PaymentDialog } from '../components/PaymentDialog';
 import { ProofView } from '../components/ProofView';
 import { ErrorState, LoadingState } from '../components/States';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../components/buttons';
-import { fromInputValue, toInputValue } from '../lib/time';
+import { formatPeriod, fromInputValue, toInputValue } from '../lib/time';
 import { useSessionStore } from '../stores/session';
 
 const QUICK_HOURS = [1, 2, 3, 4, 6];
@@ -287,10 +287,15 @@ export function BookingForm({ spot, onBooked, initial }: Props) {
       {/* Outside of the form: the payment screen has a form of its own. */}
       {paying && quote.data && (
         <PaymentDialog
-          title={t('spot.title', { code: spot.code })}
+          spotCode={spot.code}
+          period={formatPeriod(t, new Date(paying.start), new Date(paying.end))}
           cost={quote.data.cost}
           amount={quote.data.cost.total}
-          onPay={async () => setPaidBooking(await booking.mutateAsync(bookingCalls.create(paying)))}
+          onPay={async () => {
+            const made = await booking.mutateAsync(bookingCalls.create(paying));
+            setPaidBooking(made);
+            return made.payments.at(-1);
+          }}
           onClose={closePayment}
         />
       )}

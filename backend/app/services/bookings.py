@@ -34,7 +34,7 @@ from app.models import (
     User,
 )
 from app.services import payments
-from app.services.pricing import Cost, no_show_cost, nothing, price_stay
+from app.services.pricing import Cost, PriceList, no_show_cost, nothing, price_stay
 from app.services.punctuality import minutes_between
 from app.services.rules import apply_trust_rules, booking_facts
 from app.services.tariffs import charges_of, load_prices
@@ -52,6 +52,16 @@ def add_event(
             meta={"booking_id": booking.id, **meta},
         )
     )
+
+
+def estimated_cost(
+    prices: PriceList, spot_type: SpotType, booking: Booking, settings: Settings
+) -> Cost | None:
+    """The cost of a live booking, if the driver comes and leaves on time."""
+    if booking.status not in LIVE_STATUSES:
+        return None
+    start, end = booking.period.lower, booking.period.upper
+    return price_stay(prices, spot_type, start, end, end, charges_of(settings))
 
 
 def finish(
@@ -250,9 +260,12 @@ class BookingService:
         return booking
 
     def pay(self, user: User, booking_id: int) -> Payment:
-        """Pay what is due after the booking is over (simulated, always succeeds)."""
+        """Pay what is due: the estimate before the check-in, or the rest after the booking is
+        over (simulated, always succeeds)."""
         booking = self._lock(self.get_own(user, booking_id))
-        payment = payments.pay_due(self.session, booking, self.clock.now())
+        spot_type = self.session.get_one(Spot, booking.spot_id).type
+        estimate = estimated_cost(load_prices(self.session), spot_type, booking, self.settings)
+        payment = payments.pay_due(self.session, booking, estimate, self.clock.now())
         self.session.commit()
         return payment
 

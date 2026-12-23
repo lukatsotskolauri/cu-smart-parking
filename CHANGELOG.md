@@ -1,5 +1,36 @@
 # Changelog
 
+## [Step 12.7] Payment before check-in, week grid and UI polish (2026-12-24)
+
+### Added
+- **Pay before check-in:** the button of an unpaid booking is "Pay and check in". It opens the payment screen, and the
+  check-in follows by itself. If the check-in is refused, the booking stays paid. `due` of a booking that waits for its
+  check-in is now the estimate minus what was paid, and `POST /api/bookings/{id}/pay` accepts it. No new migration.
+- **Checkout:** amount and costs, a card that shows what is typed and turns around for the CVC, checks with a message at
+  each field, and a receipt (spot, time, amount, payment ID). The card never leaves the form.
+- **Number plate** on the profile page, drawn as a Georgian plate.
+- **Week grid** on the Schedule page: days as columns on laptops, one day at a time on phones and tablets. Today is
+  highlighted, cancelled lectures are grey and struck through, and a tap on a lecture changes or deletes it.
+
+### Changed
+- The Map page ends with a footer, with free space between it and the map.
+- The login page fits the screen without scrolling; on very small screens only the form scrolls.
+- The virtual clock has a date and a time field, and fits phones in both languages.
+- Shorter texts everywhere. The list "Next 7 days" is part of the week grid, and the plate page no longer explains
+  its reader.
+
+### Removed
+- The "Simulated" badges. What is left: "Demo payment — no real charge" on the payment screen and a "Demo" tag in
+  Admin → System.
+
+### Fixed
+- "Check in" of the assistant led to a page that no longer exists; it opens "My bookings".
+- Hidden texts for screen readers could make the whole page scroll on phones.
+
+### Good to know
+- Only the button asks for the payment first. Check-in by plate, at the station or by an admin works without it, and the
+  booking is then paid after check-out, as before.
+
 ## [Step 12.6] Fullscreen map, list view and admin analytics (2026-12-23)
 
 No AI logic changed. The only change to the API: `/api/forecast/zones`, `/api/ml/metrics` and `/api/ml/clusters` now need
