@@ -22,6 +22,9 @@ export function formatDay(t: TFunction, date: Date): string {
   return `${weekday}, ${local.getUTCDate()} ${t(`date.months.${local.getUTCMonth()}`)}`;
 }
 
+/** 0 = Monday, as in the timetable. */
+export const weekdayOf = (date: Date) => (new Date(localIso(date)).getUTCDay() + 6) % 7;
+
 /** "2026-12-18 09:45" */
 export const toInputValue = (date: Date) => localIso(date).slice(0, 16).replace('T', ' ');
 
@@ -43,3 +46,10 @@ export function fromInputValue(text: string): string | null {
     ? iso
     : null;
 }
+
+const MINUTE_MS = 60_000;
+const QUARTER_MS = 15 * MINUTE_MS;
+
+/** The next quarter of an hour that is at least five minutes away: at 09:45 this is 10:00. */
+export const nextQuarter = (now: Date) =>
+  new Date(Math.ceil((now.getTime() + 5 * MINUTE_MS) / QUARTER_MS) * QUARTER_MS);

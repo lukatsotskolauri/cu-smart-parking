@@ -1,4 +1,4 @@
-"""The metrics of the trained models, and the clusters of drivers.
+"""The metrics of the trained models, and the clusters of drivers. Only for admins.
 
 AI area: Machine Learning
 """
@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_session
 from app.core.errors import error_responses
 from app.core.explanation import Explanation
-from app.core.security import OptionalUser
+from app.core.security import AdminUser
 from app.services import ml_store
 
 router = APIRouter(prefix="/ml", tags=["machine learning"])
@@ -48,8 +48,8 @@ class MetricsOut(BaseModel):
     explanation: Explanation
 
 
-@router.get("/metrics", response_model=MetricsOut, responses=error_responses(503))
-def metrics() -> MetricsOut:
+@router.get("/metrics", response_model=MetricsOut, responses=error_responses(401, 403, 503))
+def metrics(_: AdminUser) -> MetricsOut:
     data = ml_store.load().metadata
     comparison = data["lstm"]["comparison"]
     models = comparison["models"]
@@ -126,18 +126,17 @@ class ClustersOut(BaseModel):
     mine: MineOut
 
 
-@router.get("/clusters", response_model=ClustersOut, responses=error_responses(503))
-def clusters(user: OptionalUser, session: Annotated[Session, Depends(get_session)]) -> ClustersOut:
+@router.get("/clusters", response_model=ClustersOut, responses=error_responses(401, 403, 503))
+def clusters(user: AdminUser, session: Annotated[Session, Depends(get_session)]) -> ClustersOut:
     trained = ml_store.load()
     data = trained.metadata["clusters"]
     session.commit()
-    user_id = user.id if user else None
     points = [
         DriverPointOut(
             arrival_hour=point["arrival_hour"],
             days_per_week=point["days_per_week"],
             cluster=label,
-            is_me=point["user_id"] == user_id,
+            is_me=point["user_id"] == user.id,
         )
         for point, label in trained.clusters["points"]
     ]
@@ -152,8 +151,6 @@ def clusters(user: OptionalUser, session: Annotated[Session, Depends(get_session
 
 
 def _mine(user, clusters: list[dict], points) -> MineOut:
-    if user is None:
-        return MineOut(status="anonymous")
     own = next((p for p, _ in points if p["user_id"] == user.id), None)
     if user.driver_cluster is None or own is None or user.driver_cluster >= len(clusters):
         return MineOut(status="not_enough_data")

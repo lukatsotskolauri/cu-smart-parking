@@ -19,12 +19,12 @@ export function NotificationBell() {
   return (
     <Popover
       label={unread ? t('notifications.unread', { count: unread }) : t('notifications.title')}
-      buttonClassName="relative flex size-11 items-center justify-center rounded-lg border border-line hover:bg-surface"
+      buttonClassName="relative flex size-11 items-center justify-center rounded-control border border-line hover:bg-accent-soft hover:text-accent-soft-fg"
       button={
         <>
           <Icon name="bell" />
           {unread > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-status-occupied px-1 text-xs font-bold text-status-occupied-fg">
+            <span className="absolute -top-1.5 -right-1.5 flex animate-pop h-5 min-w-5 items-center justify-center rounded-full bg-status-occupied px-1 text-xs font-bold text-status-occupied-fg">
               {unread > 9 ? '9+' : unread}
             </span>
           )}
@@ -53,7 +53,12 @@ function NotificationList() {
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {!data && !error && <LoadingState />}
       {data?.length === 0 && (
-        <p className="py-4 text-center text-sm text-fg-muted">{t('notifications.empty')}</p>
+        <div className="grid justify-items-center gap-2 py-3 text-center text-sm text-fg-muted">
+          <span className="grid size-12 place-items-center rounded-full bg-accent-soft text-accent-soft-fg">
+            <Icon name="bell" />
+          </span>
+          <p>{t('notifications.empty')}</p>
+        </div>
       )}
       {data && data.length > 0 && (
         <ul className="-mr-2 grid max-h-[60dvh] gap-3 overflow-y-auto pr-2">

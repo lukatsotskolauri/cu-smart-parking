@@ -20,13 +20,12 @@ export function MetricsSection() {
   return (
     <section className={CARD} aria-labelledby="metrics-title">
       <div className="grid gap-1">
-        <h2 id="metrics-title" className="text-lg font-bold">
+        <h2 id="metrics-title" className="text-section font-bold">
           {t('metrics.title')}
         </h2>
         {data && (
           <p className="max-w-2xl text-sm text-fg-muted">
             {t('metrics.intro', {
-              trained: formatDay(t, new Date(data.trained_until)),
               from: formatDay(t, new Date(data.test_from)),
               until: formatDay(t, new Date(new Date(data.test_until).getTime() - 1)),
             })}
@@ -43,13 +42,7 @@ export function MetricsSection() {
             <AiExplanation area="machine_learning" text={data.explanation} />
           </p>
           <MetricsTable data={data} />
-          <p className="text-xs text-fg-muted">
-            {t('metrics.hint', {
-              windows: data.windows,
-              weights: data.lstm_weights,
-              epochs: data.lstm_epochs,
-            })}
-          </p>
+          <p className="text-xs text-fg-muted">{t('metrics.hint')}</p>
         </>
       )}
     </section>

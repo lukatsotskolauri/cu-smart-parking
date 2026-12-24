@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { GraphNode, Wish } from '../api/search';
 
 const SELECT =
-  'h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-2 text-base md:text-sm';
+  'h-11 w-full min-w-0 rounded-control border border-line bg-surface px-2 text-base md:text-sm';
 
 interface Props {
   wish: Wish;

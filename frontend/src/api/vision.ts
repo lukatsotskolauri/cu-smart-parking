@@ -1,21 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { useBookingChange, type Booking } from './bookings';
-import { apiGet, apiGetBlob, apiPost, type Explanation } from './client';
+import { apiGetBlob, apiPost, type Explanation } from './client';
 
 export type PlateMethod = 'easyocr' | 'cnn' | 'mock';
-
-export interface VisionStatus {
-  easyocr: boolean;
-  cnn: {
-    weights: number;
-    test_plates: number;
-    test_segmented: number;
-    test_char_accuracy: number;
-    test_plate_accuracy: number;
-    trained_at: string;
-  } | null;
-  method: PlateMethod;
-}
 
 export interface PlateResult {
   plate: string | null;
@@ -32,13 +18,6 @@ export interface PlateResult {
   error_params: Record<string, unknown>;
   explanation: Explanation;
 }
-
-export const useVisionStatus = () =>
-  useQuery({
-    queryKey: ['vision-status'],
-    queryFn: () => apiGet<VisionStatus>('/vision/status'),
-    staleTime: 60_000,
-  });
 
 /** Reads the plate and checks in the booking of the car: a change to bookings like any other. */
 export const useRecognizePlate = () =>

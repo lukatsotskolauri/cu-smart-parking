@@ -12,7 +12,7 @@ import { useBookingBusy } from '../api/bookings';
 import { formatMoney } from '../api/payments';
 import { zoneName } from '../api/parking';
 import { ErrorState, LoadingState } from '../components/States';
-import { SimulatedBadge } from '../components/badges';
+import { OccupancyRing } from '../components/OccupancyRing';
 import { SECONDARY_BUTTON } from '../components/buttons';
 import { BookingTable } from './BookingTable';
 import { Card, Stat } from './parts';
@@ -28,19 +28,20 @@ export function Dashboard() {
       {dashboard.error ? (
         <ErrorState error={dashboard.error} onRetry={() => void dashboard.refetch()} />
       ) : !dashboard.data ? (
-        <LoadingState />
+        <LoadingState shape="cards" />
       ) : (
         <>
-          <Card title={t('admin.dashboard.lot')}>
-            <ul className="grid gap-3 sm:grid-cols-3">
+          <section className="grid gap-4 rounded-card bg-hero p-4 text-hero-fg sm:p-6">
+            <h2 className="text-section font-bold">{t('admin.dashboard.lot')}</h2>
+            <ul className="stagger grid gap-3 lg:grid-cols-3">
               {dashboard.data.lots.map((lot) => (
                 <li key={lot.code}>
-                  <LotState counts={lot} />
+                  <LotHero counts={lot} />
                 </li>
               ))}
             </ul>
-            <details className="mt-3">
-              <summary className="cursor-pointer text-sm font-semibold">
+            <details>
+              <summary className="min-h-11 content-center text-sm font-semibold">
                 {t('admin.dashboard.sections')}
               </summary>
               <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -51,10 +52,10 @@ export function Dashboard() {
                 ))}
               </ul>
             </details>
-          </Card>
+          </section>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Card title={t('admin.dashboard.revenue')} badge={<SimulatedBadge />}>
+            <Card title={t('admin.dashboard.revenue')}>
               <dl className="grid grid-cols-2 gap-2">
                 <Stat
                   label={t('admin.dashboard.net')}
@@ -177,11 +178,31 @@ export function Dashboard() {
   );
 }
 
+/** A lot in the header: a ring with its load, and the counts as text. */
+function LotHero({ counts }: { counts: StatusCounts }) {
+  const { t, i18n } = useTranslation();
+  const load = counts.total ? Math.round(((counts.total - counts.free) / counts.total) * 100) : 0;
+  return (
+    <div className="flex h-full items-center gap-3 rounded-control bg-hero-fg/10 p-3">
+      <OccupancyRing load={load} text={t('common.percent', { value: load })} />
+      <div className="min-w-0 text-sm">
+        <p className="font-bold break-words">{zoneName(counts, i18n.language)}</p>
+        <p>{t('admin.dashboard.free', { count: counts.free })}</p>
+        <p>
+          {t('admin.dashboard.booked', { count: counts.booked })} ·{' '}
+          {t('admin.dashboard.occupied', { count: counts.occupied })}
+        </p>
+        {counts.closed > 0 && <p>{t('admin.dashboard.closed', { count: counts.closed })}</p>}
+      </div>
+    </div>
+  );
+}
+
 function LotState({ counts }: { counts: StatusCounts }) {
   const { t, i18n } = useTranslation();
   const width = (n: number) => `${counts.total ? (n / counts.total) * 100 : 0}%`;
   return (
-    <div className="grid gap-1.5 rounded-lg border border-line p-2.5">
+    <div className="grid gap-1.5 rounded-control bg-surface-raised p-3 text-fg">
       <p className="flex justify-between gap-2 font-semibold">
         <span className="min-w-0 break-words">{zoneName(counts, i18n.language)}</span>
         <span className="shrink-0 text-fg-muted">{counts.code}</span>
@@ -233,7 +254,7 @@ function Operations() {
           <select
             value={spotId}
             onChange={(e) => setSpotId(e.target.value ? Number(e.target.value) : '')}
-            className="min-h-11 rounded-lg border border-line bg-surface px-2 font-normal sm:w-56"
+            className="min-h-11 rounded-control border border-line bg-surface px-2 font-normal sm:w-56"
           >
             <option value="">{t('admin.dashboard.chooseSpot')}</option>
             {active.map((s) => (

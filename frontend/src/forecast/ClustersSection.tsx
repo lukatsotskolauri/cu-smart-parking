@@ -33,7 +33,7 @@ export function ClustersSection() {
   return (
     <section className={CARD} aria-labelledby="clusters-title">
       <div className="grid gap-1">
-        <h2 id="clusters-title" className="text-lg font-bold">
+        <h2 id="clusters-title" className="text-section font-bold">
           {t('clusters.title')}
         </h2>
         <p className="max-w-2xl text-sm text-fg-muted">{t('clusters.intro')}</p>
@@ -41,16 +41,16 @@ export function ClustersSection() {
       {error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !data ? (
-        <LoadingState />
+        <LoadingState shape="chart" />
       ) : (
         <>
-          <Mine data={data} />
+          {data.mine.status === 'ok' && <Mine data={data} />}
           <ul
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             aria-label={t('clusters.legend')}
           >
             {data.clusters.map((c) => (
-              <li key={c.index} className="grid gap-1 rounded-lg border border-line p-3 text-sm">
+              <li key={c.index} className="grid gap-1 rounded-control bg-surface p-3 text-sm">
                 <p className="flex items-center gap-2 font-semibold">
                   <Marker cluster={c.index} size={12} />
                   {explain(c.name)}
@@ -74,7 +74,7 @@ function Mine({ data }: { data: Clusters }) {
   const { t } = useTranslation();
   const { mine } = data;
   return (
-    <p className="rounded-lg bg-surface p-3 text-sm">
+    <p className="rounded-control bg-surface p-3 text-sm">
       {mine.status === 'ok' && mine.explanation ? (
         <AiExplanation area="machine_learning" text={mine.explanation} />
       ) : (
@@ -252,7 +252,7 @@ function Scatter({ data }: { data: Clusters }) {
         {hovered && (
           <div
             role="status"
-            className="pointer-events-none absolute z-10 rounded-lg border border-line bg-surface-raised px-2 py-1 text-xs shadow-lg"
+            className="pointer-events-none floating absolute z-10 rounded-control px-2 py-1 text-xs"
             style={{
               top: Math.max(y(hovered.days_per_week) - 60, 0),
               ...(x(hovered.arrival_hour) > width / 2

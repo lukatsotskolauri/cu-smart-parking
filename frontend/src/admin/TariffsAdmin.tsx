@@ -22,10 +22,10 @@ export function TariffsAdmin() {
   const tariffs = useTariffs();
   if (tariffs.error)
     return <ErrorState error={tariffs.error} onRetry={() => void tariffs.refetch()} />;
-  if (!tariffs.data) return <LoadingState />;
+  if (!tariffs.data) return <LoadingState shape="cards" />;
   const data = tariffs.data;
   return (
-    <div className="grid gap-4">
+    <div className="stagger grid gap-4">
       <p className="text-sm text-fg-muted">
         {t('admin.tariffs.intro', {
           unit: data.unit_minutes,
@@ -76,7 +76,7 @@ function TypeBands({
       )}
       <ul className="grid gap-2">
         {draft.map((band, index) => (
-          <li key={index} className="grid gap-2 rounded-lg border border-line p-2.5">
+          <li key={index} className="grid gap-2 rounded-control border border-line p-3">
             <fieldset className="flex flex-wrap gap-1">
               <legend className="sr-only">{t('admin.tariffs.days')}</legend>
               {DAYS.map((day) => {
@@ -93,7 +93,7 @@ function TypeBands({
                           : [...band.weekdays, day].sort(),
                       })
                     }
-                    className={`min-h-11 min-w-11 rounded-md border px-1.5 text-sm font-semibold ${
+                    className={`min-h-11 min-w-11 rounded-chip border px-1.5 text-sm font-semibold ${
                       on ? 'border-accent bg-accent text-accent-fg' : 'border-line text-fg-muted'
                     }`}
                   >
@@ -161,7 +161,7 @@ function TypeBands({
                 type="button"
                 onClick={() => setDraft(draft.filter((_, i) => i !== index))}
                 aria-label={t('admin.tariffs.remove')}
-                className="flex min-h-11 items-center justify-center rounded-lg border border-line px-3 hover:bg-surface"
+                className="flex min-h-11 items-center justify-center rounded-control border border-line px-3 hover:border-danger hover:text-danger"
               >
                 <Icon name="trash" className="size-5" />
               </button>

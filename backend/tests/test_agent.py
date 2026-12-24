@@ -192,7 +192,7 @@ def test_no_release_once_the_car_is_there():
 def test_check_in_shortly_before_the_start():
     assert decide(bookings=(held(start_in=timedelta(hours=2)),)) == []
     (r,) = decide(bookings=(held(start_in=timedelta(minutes=20)),))
-    assert r.kind is Kind.CHECK_IN and r.action.url == "/scan" and r.utility == 0.8
+    assert r.kind is Kind.CHECK_IN and r.action.url == "/bookings" and r.utility == 0.8
     (urgent,) = decide(bookings=(held(start_in=timedelta(minutes=-5)),))
     assert urgent.utility == 1.0
     assert decide(bookings=(held(start_in=timedelta(minutes=-5), checked_in=True),)) == []

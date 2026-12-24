@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CountUp } from '../components/CountUp';
 
 export function Card({
   title,
@@ -10,8 +11,8 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="grid content-start gap-2 rounded-xl border border-line bg-surface-raised p-3 sm:p-4">
-      <h2 className="flex flex-wrap items-center gap-2 font-bold">
+    <section className="card grid min-w-0 content-start gap-3 p-4 sm:p-5">
+      <h2 className="flex flex-wrap items-center gap-2 text-section font-bold">
         {title} {badge}
       </h2>
       {children}
@@ -21,11 +22,13 @@ export function Card({
 
 export function Stat({ label, value, big }: { label: string; value: string; big?: boolean }) {
   return (
-    <div className="rounded-lg border border-line px-2.5 py-1.5">
+    <div className="rounded-control bg-surface px-3 py-2">
       <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className={`font-bold tabular-nums ${big ? 'text-xl' : ''}`}>{value}</dd>
+      <dd className={`font-bold tabular-nums ${big ? 'text-2xl' : 'text-base'}`}>
+        <CountUp text={value} />
+      </dd>
     </div>
   );
 }
 
-export const INPUT = 'min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-2';
+export const INPUT = 'min-h-11 w-full min-w-0 rounded-control border border-line bg-surface px-2';

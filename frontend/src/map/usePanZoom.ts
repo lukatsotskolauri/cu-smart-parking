@@ -12,23 +12,27 @@ const MAX_SCALE = 40;
 /** A pointer that moves less than this (in pixels) is a tap, not a drag. */
 const TAP_DISTANCE = 6;
 
-/** On phones the zoom buttons are in a row above the map (see MapCanvas). */
-const topInset = (width: number) => (width < 640 ? 60 : 0);
+/** What covers the edges of the map, in pixels: the campus is shown between them. */
+export interface Inset {
+  top: number;
+  right: number;
+  bottom: number;
+}
 
 /** The largest view that shows the whole box, centered on the screen. */
-function fit(box: Box, width: number, height: number): View {
-  const inset = topInset(width);
-  const free = Math.max(1, height - inset);
+function fit(box: Box, size: { width: number; height: number }, inset: Inset): View {
+  const width = Math.max(1, size.width - inset.right);
+  const free = Math.max(1, size.height - inset.top - inset.bottom);
   const scale = Math.min(width / box.width, free / box.height);
   return {
     scale,
     x: (width - box.width * scale) / 2 - box.x * scale,
-    y: inset + (free - box.height * scale) / 2 - box.y * scale,
+    y: inset.top + (free - box.height * scale) / 2 - box.y * scale,
   };
 }
 
 /** Pan and zoom with mouse, wheel, touch and pinch. */
-export function usePanZoom(bounds: Box, maxScale = MAX_SCALE) {
+export function usePanZoom(bounds: Box, maxScale = MAX_SCALE, { top, right, bottom }: Inset) {
   const [element, setElement] = useState<SVGSVGElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   /** null = the whole map; stays correct when the window changes size. */
@@ -47,10 +51,8 @@ export function usePanZoom(bounds: Box, maxScale = MAX_SCALE) {
     return () => observer.disconnect();
   }, [element]);
 
-  const whole = useMemo(
-    () => fit(bounds, Math.max(size.width, 1), Math.max(size.height, 1)),
-    [bounds, size],
-  );
+  const inset = useMemo(() => ({ top, right, bottom }), [top, right, bottom]);
+  const whole = useMemo(() => fit(bounds, size, inset), [bounds, size, inset]);
 
   const change = useCallback(
     (update: (view: View) => View, animate: boolean) => {
@@ -165,7 +167,7 @@ export function usePanZoom(bounds: Box, maxScale = MAX_SCALE) {
     showAll: () => change(() => whole, true),
     zoomTo: (box: Box) =>
       change(() => {
-        const view = fit(box, size.width, size.height);
+        const view = fit(box, size, inset);
         if (view.scale <= maxScale) return view;
         // As close as allowed, around the middle of the box.
         const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];

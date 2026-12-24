@@ -169,7 +169,7 @@ export function ForecastChart({
         {shown && hovered !== null && (
           <div
             role="status"
-            className="pointer-events-none absolute top-0 z-10 rounded-lg border border-line bg-surface-raised px-2 py-1 text-xs shadow-lg"
+            className="pointer-events-none floating absolute top-0 z-10 rounded-control px-2 py-1 text-xs"
             style={
               x(hovered) > width / 2 ? { right: width - x(hovered) + 8 } : { left: x(hovered) + 8 }
             }

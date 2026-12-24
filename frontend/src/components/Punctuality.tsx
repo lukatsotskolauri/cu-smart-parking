@@ -25,7 +25,7 @@ export function Punctuality({ booking }: { booking: Booking }) {
       {parts.map((part) => (
         <span
           key={part.key}
-          className={`rounded-md border px-2 py-0.5 font-semibold ${part.late ? 'border-danger text-danger' : 'border-line'}`}
+          className={`rounded-chip border px-2 py-0.5 font-semibold ${part.late ? 'border-danger text-danger' : 'border-line'}`}
         >
           {part.text}
         </span>

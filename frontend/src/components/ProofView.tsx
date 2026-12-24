@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Proof, ProofStep, Statement } from '../api/client';
 import { useExplain } from '../lib/useExplain';
+import { Icon } from './Icon';
 import { AreaBadge } from './badges';
 
 /** A sentence and the formula it stands for. */
@@ -30,15 +31,13 @@ export function ProofSteps({ steps }: { steps: ProofStep[] }) {
             <ul className="grid gap-0.5 text-fg-muted">
               {step.premises.map((premise) => (
                 <li key={premise.formula} className="flex gap-2">
-                  <span aria-hidden="true">✓</span>
+                  <Icon name="check" className="mt-0.5 size-4" />
                   <StatementText statement={premise} />
                 </li>
               ))}
             </ul>
             <p className="flex gap-2">
-              <span aria-hidden="true" className="font-bold">
-                ⇒
-              </span>
+              <Icon name="arrow" className="mt-0.5 size-4 text-accent" />
               <span className="sr-only">{t('knowledge.follows')}: </span>
               <StatementText statement={step.conclusion} />
             </p>
@@ -55,7 +54,7 @@ export function ProofView({ proof }: { proof: Proof }) {
   return (
     <section
       data-proof
-      className="relative grid gap-2 rounded-lg border border-line bg-surface p-3 text-sm"
+      className="relative grid gap-2 rounded-control border border-line bg-surface p-3 text-sm"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold">{t('knowledge.proof')}</h3>

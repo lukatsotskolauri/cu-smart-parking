@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   bookingCalls,
-  isSimulated,
   useBookingAction,
   useBookingBusy,
   useBookingRules,
@@ -12,35 +11,32 @@ import {
 import { useVirtualClock } from '../api/health';
 import { formatMoney, isZero } from '../api/payments';
 import { formatPeriod, formatTime } from '../lib/time';
-import { STATUS_STYLE } from '../map/status';
-import { SimulatedBadge } from './badges';
 import { Countdown } from './Countdown';
 import { Punctuality } from './Punctuality';
 import { ErrorState, LoadingState } from './States';
+import { StatusChip } from './StatusChip';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './buttons';
 
 const LEAVING_MINUTES = [5, 10, 15, 20];
 const EXTEND_MINUTES = [15, 30, 60];
 const MINUTE_MS = 60_000;
 
-/** The current booking with its QR code and everything the driver can do with it. */
-export function BookingCard({
-  booking,
-  onCheckedOut,
-}: {
+interface CardProps {
   booking: Booking;
-  /** Opens the payment screen for what is due. */
-  onCheckedOut: (booking: Booking) => void;
-}) {
+  /** Opens the payment screen for what is due: before the check-in, or after the check-out. */
+  onPay: (booking: Booking) => void;
+}
+
+/** The current booking with its QR code and everything the driver can do with it. */
+export function BookingCard({ booking, onPay }: CardProps) {
   const { t, i18n } = useTranslation();
   const estimate = booking.estimated_cost?.total;
   const isBooked = booking.status === 'booked';
-  const badge =
-    STATUS_STYLE[isBooked ? 'booked' : booking.leaving_at ? 'leaving_soon' : 'occupied'].badge;
+  const status = isBooked ? 'booked' : booking.leaving_at ? 'leaving_soon' : 'occupied';
   return (
     <article
       aria-labelledby={`booking-${booking.id}`}
-      className="grid items-start gap-5 rounded-xl border border-line bg-surface-raised p-4 sm:grid-cols-[1fr_auto] sm:p-6"
+      className="grid items-start gap-5 card p-4 sm:grid-cols-[1fr_auto] sm:p-6"
     >
       <div className="grid gap-4">
         <div className="grid gap-1">
@@ -48,14 +44,13 @@ export function BookingCard({
             <h3 id={`booking-${booking.id}`} className="text-xl font-bold">
               {t('spot.title', { code: booking.spot_code })}
             </h3>
-            <span role="status" className={`rounded-md px-2 py-0.5 text-sm font-semibold ${badge}`}>
+            <StatusChip status={status} live>
               {booking.leaving_at ? (
                 <Countdown until={booking.leaving_at} />
               ) : (
                 t(`bookings.status.${booking.status}`)
               )}
-            </span>
-            {isSimulated(booking) && <SimulatedBadge />}
+            </StatusChip>
           </div>
           <p className="font-semibold tabular-nums">
             {formatPeriod(t, new Date(booking.start), new Date(booking.end))}
@@ -74,20 +69,14 @@ export function BookingCard({
             </p>
           )}
         </div>
-        <Actions booking={booking} onCheckedOut={onCheckedOut} />
+        <Actions booking={booking} onPay={onPay} />
       </div>
       <QrCode booking={booking} />
     </article>
   );
 }
 
-function Actions({
-  booking,
-  onCheckedOut,
-}: {
-  booking: Booking;
-  onCheckedOut: (booking: Booking) => void;
-}) {
+function Actions({ booking, onPay }: CardProps) {
   const { t } = useTranslation();
   const { now } = useVirtualClock();
   const { data: rules } = useBookingRules();
@@ -109,10 +98,12 @@ function Actions({
           <button
             type="button"
             disabled={isBusy || isTooEarly}
-            onClick={() => action.mutate(bookingCalls.checkIn(booking.id))}
+            onClick={() =>
+              isZero(booking.due) ? action.mutate(bookingCalls.checkIn(booking.id)) : onPay(booking)
+            }
             className={PRIMARY_BUTTON}
           >
-            {t('bookings.checkIn')}
+            {t(isZero(booking.due) ? 'bookings.checkIn' : 'bookings.payAndCheckIn')}
           </button>
           {isTooEarly && (
             <p className="text-sm text-fg-muted">
@@ -124,9 +115,7 @@ function Actions({
         <button
           type="button"
           disabled={isBusy}
-          onClick={() =>
-            action.mutate(bookingCalls.checkOut(booking.id), { onSuccess: onCheckedOut })
-          }
+          onClick={() => action.mutate(bookingCalls.checkOut(booking.id), { onSuccess: onPay })}
           className={PRIMARY_BUTTON}
         >
           {t('bookings.checkOut')}
@@ -150,9 +139,6 @@ function Actions({
               </button>
             ))}
           </div>
-          <p className="text-sm text-fg-muted">
-            {t(booking.leaving_at ? 'bookings.leavingUndo' : 'bookings.leavingHint')}
-          </p>
         </div>
       )}
 
@@ -257,12 +243,12 @@ function QrCode({ booking }: { booking: Booking }) {
         <img
           src={data}
           alt={t('bookings.qrAlt', { spot: booking.spot_code })}
-          className="w-full rounded-lg"
+          className="w-full animate-fade rounded-control border border-line"
         />
       ) : error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : (
-        <LoadingState />
+        <LoadingState shape="square" />
       )}
       {booking.status === 'booked' && (
         <figcaption className="text-center text-xs text-fg-muted">

@@ -1,4 +1,5 @@
 """Hourly forecasts of the zones: regression (Machine Learning) or the LSTM (Neural Networks).
+Only for admins.
 
 The LSTM itself lives in ``app.services.neural_forecast``; every answer names the area of the
 model that made it.
@@ -19,6 +20,7 @@ from app.core.clock import VirtualClock, get_clock
 from app.core.db import get_session
 from app.core.errors import AppError, ErrorKey, error_responses
 from app.core.explanation import Explanation
+from app.core.security import AdminUser
 from app.services import ml_store
 from app.services.forecast import predict_hours
 from app.services.ml_data import HourlyData, load_hourly
@@ -74,8 +76,9 @@ def _value(target: str, value: float | None) -> float | Decimal | None:
     return round(value, 4)
 
 
-@router.get("/zones", response_model=ForecastOut, responses=error_responses(422, 503))
+@router.get("/zones", response_model=ForecastOut, responses=error_responses(401, 403, 422, 503))
 def zones(
+    _: AdminUser,
     session: Annotated[Session, Depends(get_session)],
     clock: Annotated[VirtualClock, Depends(get_clock)],
     hours: Annotated[int, Query(ge=1, le=24, description="The LSTM looks 6 hours ahead")] = 6,

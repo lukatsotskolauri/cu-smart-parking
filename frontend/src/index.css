@@ -3,111 +3,107 @@
 /* Day/Night: toggled by the `dark` class on <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * Theme tokens. Status colors: fill + foreground pairs chosen for >= 4.5:1 contrast
- * in both themes. Use e.g. `bg-status-free text-status-free-fg`.
- */
-:root {
-  --surface: #f8fafc;
-  --surface-raised: #ffffff;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --border: #e2e8f0;
-  --accent: #1d4ed8;
-  --accent-fg: #ffffff;
-  --danger: #b91c1c;
-  --map-zone: #e2e8f0;
-  --map-road: #94a3b8;
-  --map-street: #cbd5e1;
-  --map-building: #e7e0d0;
-  --map-ground: #eef2e6;
+/* All design tokens: colors, radii, shadows, font sizes, motion. */
+@import './theme.css';
 
-  --status-free: #15803d;
-  --status-free-fg: #ffffff;
-  --status-booked: #facc15;
-  --status-booked-fg: #422006;
-  --status-occupied: #b91c1c;
-  --status-occupied-fg: #ffffff;
-  --status-predicted: #1d4ed8;
-  --status-predicted-fg: #ffffff;
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-surface font-sans text-fg antialiased;
+    /* Beside a camera notch, when a phone is turned. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    /* Prices, times and percentages keep their width while they change. */
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
 
-  /* VIP spots: a violet frame and crown, never a status color. >= 4.5:1 on surface and zone. */
-  --vip: #7e22ce;
+  /* Every button lifts a little under the mouse and darkens when it is pressed. */
+  button,
+  summary,
+  .btn {
+    cursor: pointer;
+    transition:
+      transform 140ms var(--ease-soft),
+      filter 140ms,
+      box-shadow 140ms,
+      background-color 140ms,
+      border-color 140ms,
+      color 140ms;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    button:not(:disabled):hover,
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+  }
+  button:not(:disabled):active,
+  .btn:active {
+    transform: scale(0.96);
+    filter: brightness(0.92);
+  }
 
-  /* Chart series, in this fixed order (validated for colorblind readers, also as a scatter). */
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
+  input,
+  select {
+    transition:
+      border-color 140ms,
+      box-shadow 140ms;
+  }
+  /* An on/off setting, whose knob slides. */
+  input[role='switch'] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 1.625rem;
+    padding: 3px;
+    border-radius: 999px;
+    background-color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 180ms;
+    &::before {
+      content: '';
+      display: block;
+      height: 100%;
+      aspect-ratio: 1;
+      border-radius: 999px;
+      background-color: var(--surface-raised);
+      transition: transform 180ms var(--ease-soft);
+    }
+    &:checked {
+      background-color: var(--accent);
+    }
+    &:checked::before {
+      transform: translateX(1.125rem);
+    }
+  }
+  input:not([type='checkbox']):focus-visible,
+  select:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
 }
 
-.dark {
-  --surface: #0b1120;
-  --surface-raised: #111827;
-  --text: #f1f5f9;
-  --text-muted: #94a3b8;
-  --border: #1f2937;
-  --accent: #60a5fa;
-  --accent-fg: #0b1120;
-  --danger: #f87171;
-  --map-zone: #1e293b;
-  --map-road: #475569;
-  --map-street: #334155;
-  --map-building: #2b2a26;
-  --map-ground: #0f172a;
-
-  --status-free: #4ade80;
-  --status-free-fg: #052e16;
-  --status-booked: #fde047;
-  --status-booked-fg: #422006;
-  --status-occupied: #f87171;
-  --status-occupied-fg: #450a0a;
-  --status-predicted: #60a5fa;
-  --status-predicted-fg: #172554;
-
-  --vip: #d8b4fe;
-
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
-}
-
-@theme inline {
-  /* Inter has no Georgian letters, so those fall through to Noto Sans Georgian. */
-  --font-sans:
-    'Inter Variable', 'Noto Sans Georgian Variable', ui-sans-serif, system-ui, sans-serif;
-  --color-surface: var(--surface);
-  --color-surface-raised: var(--surface-raised);
-  --color-fg: var(--text);
-  --color-fg-muted: var(--text-muted);
-  --color-line: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-fg: var(--accent-fg);
-  --color-danger: var(--danger);
-  --color-map-zone: var(--map-zone);
-  --color-map-road: var(--map-road);
-  --color-map-street: var(--map-street);
-  --color-map-building: var(--map-building);
-  --color-map-ground: var(--map-ground);
-  --color-status-free: var(--status-free);
-  --color-status-free-fg: var(--status-free-fg);
-  --color-status-booked: var(--status-booked);
-  --color-status-booked-fg: var(--status-booked-fg);
-  --color-status-occupied: var(--status-occupied);
-  --color-status-occupied-fg: var(--status-occupied-fg);
-  --color-status-predicted: var(--status-predicted);
-  --color-status-predicted-fg: var(--status-predicted-fg);
-  --color-vip: var(--vip);
-  --color-series-1: var(--series-1);
-  --color-series-2: var(--series-2);
-  --color-series-3: var(--series-3);
-}
-
-html {
-  color-scheme: light;
-}
-html.dark {
-  color-scheme: dark;
-}
-body {
-  @apply bg-surface text-fg font-sans antialiased;
+/* Whoever asks the system for less motion gets none: everything is there at once. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

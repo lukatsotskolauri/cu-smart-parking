@@ -40,7 +40,7 @@ within that time.
   English (`en`) must both be complete (`frontend/src/locales/*.json`).
   `npm run i18n:check` fails if the key sets differ. Default language: `ka`.
 - **Day/Night mode everywhere.** Use theme tokens (`bg-surface`, `text-fg`, `bg-status-*`, …
-  defined in `frontend/src/index.css`), not raw colors that only work in one theme.
+  defined in `frontend/src/theme.css`, the only file with raw colors), not raw colors that only work in one theme.
 - **Mobile-first and responsive** (phone, tablet, laptop). Write base styles for phones and
   add `sm:`/`md:`/`lg:` breakpoints on top.
 - **Time zone: `Asia/Tbilisi`** for display, DB session (`PGTZ`) and formatting.
@@ -49,10 +49,9 @@ within that time.
 - **AI area tag:** every module of an AI feature (in `app/ai`, and its service and router) has one line
   `AI area: <area>` in its docstring, and its explanations in the UI show the same area: use `AiExplanation` or
   `AreaBadge` (`src/components/badges.tsx`). New packages and features go into `tests/test_ai_areas.py`.
-- **Simulated or real:** everything simulated shows `SimulatedBadge` ("Simulated / სიმულირებული") where the user
-  sees it: payment, mock OCR fallback, simulation engine, mock data source, demo login, virtual
-  clock. Features that really work, such as the algorithms, have **no** badge. If real
-  work uses simulated data, say so next to the badge (`SimulatedData`).
+- **Simulated or real:** no "Simulated" badges. Only two places say it: the line `payment.demo` under the pay button,
+  and the small `DemoTag` in the admin panel (System; also for a simulation panel, if one is built).
+- **Short texts:** the UI says only what a user needs to act; no intros or hints that repeat the obvious.
 - **Spot types:** `regular | vip | disabled | staff | ev`. VIP members (`is_vip_member`) and staff book `vip` spots
   like any other; anybody else only with a prepaid booking (rule `vip_spots`). VIP spots show a violet frame and a
   crown (`--vip` / `stroke-vip`, `VipMark`), never a status color.
@@ -62,7 +61,10 @@ within that time.
   band of the unit's start, overtime, no-show fee); never compute a price elsewhere. Amounts are `Decimal` (GEL) and
   strings in the API; show them with `formatMoney()`. A finished booking stores `final_cost` and `cost_breakdown`.
 - **Payments are always simulated** (`app/services/payments.py`, statuses `simulated_paid` / `simulated_refunded`):
-  no card data is ever sent to the server or stored, and the payment screen (`PaymentDialog`) carries the badge.
+  no card data is ever sent to the server or stored; the form (`PaymentDialog`, `lib/card.ts`) is dropped once paid.
+  `due` is the estimate minus what was paid before the check-in, nothing while parked, the rest of `final_cost` after.
+  The check-in button of a booking with something due opens the payment first, then checks in; the server does not
+  require it (plate, station and admin check-ins stay possible).
 - **Punctuality:** check-in and check-out store `arrival_delta_minutes` / `departure_delta_minutes` against the
   booked start and end; the verdict uses `PUNCTUALITY_TOLERANCE_MINUTES` (`app/services/punctuality.py`).
 - **Every new piece of logic gets pytest tests** (`backend/tests`).
@@ -129,7 +131,7 @@ within that time.
   and suggests the free spot nearest the main building; it books nothing. The LLM fallback (`ai/nlp/llm.py`,
   `NLP_LLM_FALLBACK`, extra `llm`) is off by default and only fills fields the rules left empty.
 - **Plates** (`ai/vision`, area Neural Networks): `preprocess.py` finds and cuts the plate (also in phone photos),
-  then EasyOCR (extra `ocr`), our character CNN (`make train`) or, without both, the simulated reader (badge).
+  then EasyOCR (extra `ocr`), our character CNN (`make train`) or, without both, the simulated reader.
   `plates.py` checks the format `AA-123-BB`. A read plate checks in only the caller's own booking (an admin's: any
   car), with method `plate`. Real photos for `tests/test_plates_real.py` go into `tests/plates_real/` (not in git).
 - **Lecture schedule** (`services/schedule.py`, `/api/schedule`): weekly `lectures` of a driver; "Load from university
@@ -145,7 +147,8 @@ within that time.
   and its `contributions` (area, method, finding): Minimax at peak hours, the regression forecast, A*
   (`spot_search.best_spot`), the knowledge base (`decide_booking`, never `ai/logic`) and Bayes/HMM (only within
   `MAX_AHEAD`). It books nothing; a refused booking has no action. The forecast, not the stored future, gives the loads
-  (`observed_at=now`). The Map page shows it as "Recommended for you", the Schedule page as suggested bookings.
+  (`observed_at=now`). The Map page shows it as "Recommended for you", the Schedule page as suggested bookings
+  below the week grid (`src/schedule`).
 - **Simulator** (`app/simulation`, `/api/sim`; no area of its own): scenarios (`scenarios.py`) are played on `SIM_DAY`,
   the first workday after the seeded history, so simulated cars never meet seeded ones. `plan.py` draws the drivers
   once (arrival early/late/never, leaving soon, overstays), so both policies serve the same ones; `engine.py` plays
@@ -165,6 +168,11 @@ within that time.
   validators, set on the cached `Settings` object and kept in `app_settings` (key `rules`); knowledge-base parameters,
   trust points and disabled rules in key `knowledge` (`KnowledgeChanges`, `change_knowledge_base`). Both are applied
   at startup. Tests that change them must restore them.
+- **Analytics are for admins:** `/api/forecast` and `/api/ml` need `AdminUser`; their charts (`src/forecast`) are the tab
+  Admin → Analytics. Drivers see only the chance of a spot and "Recommended for you".
+- **List view** (`map/SpotList.tsx`): the pure `map/arrange.ts` filters, sorts and groups. Prices per hour come from
+  `/bookings/quote` (`useHourPrices`), chances from `/predict/chance`, only for open spots and three at a time
+  (`useSpotChances`): each answer takes the server about 0.3 s.
 - **No algorithm showcase page:** AI results appear inside the driver's flow (map, search, booking), each with its
   `AiExplanation`. The endpoints that only explain an algorithm stay in the API.
 
@@ -175,10 +183,23 @@ within that time.
 | Free | green | `bg-status-free text-status-free-fg` |
 | Booked | yellow | `bg-status-booked text-status-booked-fg` |
 | Occupied | red | `bg-status-occupied text-status-occupied-fg` |
-| Predicted / leaving soon | blue | `bg-status-predicted text-status-predicted-fg` |
+| Predicted / leaving soon | cyan (never the brand blue) | `bg-status-predicted text-status-predicted-fg` |
 
 Each fill/foreground pair has a contrast ratio of at least 4.5:1 in both the light and dark themes. Always
-use the pair together.
+use the pair together. Status labels are a `StatusChip` (dot + label on a pale tint, text in `text-fg`).
+
+### Look of the UI
+
+- Brand blue comes from the logo (`brand-600`); buttons and links use `accent`. Surfaces: `bg-surface` (page), `card`,
+  `floating` (sheets, popovers, toasts). Radii: `rounded-card`, `rounded-control`, `rounded-chip`, `rounded-sheet`.
+  The strong gradient `bg-hero` is only for the login panel and the dashboard header.
+- Icons only through `Icon` (lucide), no emoji. `LoadingState` takes the `shape` of the content, `EmptyState` an `art`.
+- Over the map: `glass-panel`, and `mapPanel()` for the cards of a search. The map leaves room for them (`Inset` in
+  `usePanZoom`). `map/pictureDepth.ts` has the traced buildings and lane lines; a new picture needs new ones.
+- Fullscreen (`lib/useFullscreen.ts`): the map covers the page itself, the Fullscreen API only hides the browser. Elements with
+  `data-app-chrome` are out of reach meanwhile.
+- `Toaster` listens to the booking mutations and shows the toasts; screens do not call it.
+- Animations are tokens in `theme.css` and stop with `prefers-reduced-motion`; code that animates asks `lib/motion.ts`.
 
 ## 4. Layout and commands
 

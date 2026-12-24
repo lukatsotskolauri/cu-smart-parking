@@ -29,11 +29,11 @@ export function AuditLog() {
       {audit.error ? (
         <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />
       ) : !audit.data ? (
-        <LoadingState />
+        <LoadingState shape="list" />
       ) : audit.data.length === 0 ? (
-        <EmptyState icon="list" text={t('admin.audit.empty')} />
+        <EmptyState art="search" text={t('admin.audit.empty')} />
       ) : (
-        <ol className="grid gap-1.5">
+        <ol className="stagger grid gap-2">
           {audit.data.map((line, index) => (
             <Line key={`${line.at}-${line.kind}-${index}`} line={line} />
           ))}
@@ -57,7 +57,7 @@ function Line({ line }: { line: AuditLine }) {
         : null;
   return (
     <li
-      className={`grid gap-0.5 rounded-lg border p-2.5 text-sm ${isAdmin ? 'border-accent' : 'border-line'}`}
+      className={`grid gap-0.5 rounded-control border bg-surface-raised p-3 text-sm ${isAdmin ? 'border-accent' : 'border-line'}`}
     >
       <p className="flex flex-wrap gap-x-2">
         <time dateTime={line.at} className="text-fg-muted tabular-nums">

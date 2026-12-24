@@ -5,11 +5,13 @@ import { Icon } from '../components/Icon';
 import { ErrorState, LoadingState } from '../components/States';
 import { WishFields } from '../components/WishFields';
 import { AiExplanation } from '../components/badges';
-import { PRIMARY_BUTTON } from '../components/buttons';
+import { ICON_BUTTON, PRIMARY_BUTTON } from '../components/buttons';
 import { SpotChance } from './SpotChance';
 import type { MapZone } from './geometry';
+import { mapPanel } from './panel';
 
 interface Props {
+  isFull: boolean;
   wish: Wish;
   onWish: (wish: Wish) => void;
   entrances: GraphNode[];
@@ -20,8 +22,9 @@ interface Props {
   onClose: () => void;
 }
 
-/** The recommended spot and why; beside the map, so that it never covers the route. */
+/** The recommended spot and why; the map makes room for it, so that it never covers the route. */
 export function RecommendationCard({
+  isFull,
   wish,
   onWish,
   entrances,
@@ -63,19 +66,16 @@ export function RecommendationCard({
   };
 
   return (
-    <aside
-      aria-labelledby="recommendation-title"
-      className="grid max-h-3/5 shrink-0 content-start gap-3 overflow-y-auto border-t border-line bg-surface-raised p-4 md:max-h-full md:w-80 md:border-t-0 md:border-l"
-    >
+    <aside aria-labelledby="recommendation-title" className={mapPanel(isFull)}>
       <div className="flex items-center justify-between gap-3">
-        <h2 id="recommendation-title" className="text-lg font-bold">
+        <h2 id="recommendation-title" className="text-section font-bold">
           {t('search.recommended')}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={t('common.close')}
-          className="-m-1 flex size-11 items-center justify-center rounded-lg hover:bg-surface"
+          className={`-m-1 ${ICON_BUTTON}`}
         >
           <Icon name="close" />
         </button>

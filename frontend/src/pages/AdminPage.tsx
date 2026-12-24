@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Analytics } from '../admin/Analytics';
 import { AuditLog } from '../admin/AuditLog';
 import { Dashboard } from '../admin/Dashboard';
 import { RulesAdmin } from '../admin/RulesAdmin';
@@ -12,6 +13,7 @@ import { useSessionStore } from '../stores/session';
 
 const TABS = {
   dashboard: Dashboard,
+  analytics: Analytics,
   spots: SpotsAdmin,
   users: UsersAdmin,
   rules: RulesAdmin,
@@ -34,7 +36,7 @@ export function AdminPage() {
           <div
             role="tablist"
             aria-label={t('admin.tabs.label')}
-            className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0"
+            className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line px-4 sm:mx-0 sm:px-0"
           >
             {(Object.keys(TABS) as Tab[]).map((key) => (
               <button
@@ -47,7 +49,7 @@ export function AdminPage() {
                 onClick={() => setTab(key)}
                 className={`min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold whitespace-nowrap ${
                   tab === key
-                    ? 'border-accent text-fg'
+                    ? 'border-accent text-accent'
                     : 'border-transparent text-fg-muted hover:text-fg'
                 }`}
               >
@@ -55,7 +57,13 @@ export function AdminPage() {
               </button>
             ))}
           </div>
-          <div id="admin-panel" role="tabpanel" aria-labelledby={`admin-tab-${tab}`}>
+          <div
+            key={tab}
+            id="admin-panel"
+            role="tabpanel"
+            className="animate-enter"
+            aria-labelledby={`admin-tab-${tab}`}
+          >
             <Content />
           </div>
         </>

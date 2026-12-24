@@ -1,5 +1,84 @@
 # Changelog
 
+## [Step 12.7] Payment before check-in, week grid and UI polish (2026-12-24)
+
+### Added
+- **Pay before check-in:** the button of an unpaid booking is "Pay and check in". It opens the payment screen, and the
+  check-in follows by itself. If the check-in is refused, the booking stays paid. `due` of a booking that waits for its
+  check-in is now the estimate minus what was paid, and `POST /api/bookings/{id}/pay` accepts it. No new migration.
+- **Checkout:** amount and costs, a card that shows what is typed and turns around for the CVC, checks with a message at
+  each field, and a receipt (spot, time, amount, payment ID). The card never leaves the form.
+- **Number plate** on the profile page, drawn as a Georgian plate.
+- **Week grid** on the Schedule page: days as columns on laptops, one day at a time on phones and tablets. Today is
+  highlighted, cancelled lectures are grey and struck through, and a tap on a lecture changes or deletes it.
+
+### Changed
+- The Map page ends with a footer, with free space between it and the map.
+- The login page fits the screen without scrolling; on very small screens only the form scrolls.
+- The virtual clock has a date and a time field, and fits phones in both languages.
+- Shorter texts everywhere. The list "Next 7 days" is part of the week grid, and the plate page no longer explains
+  its reader.
+
+### Removed
+- The "Simulated" badges. What is left: "Demo payment — no real charge" on the payment screen and a "Demo" tag in
+  Admin → System.
+
+### Fixed
+- "Check in" of the assistant led to a page that no longer exists; it opens "My bookings".
+- Hidden texts for screen readers could make the whole page scroll on phones.
+
+### Good to know
+- Only the button asks for the payment first. Check-in by plate, at the station or by an admin works without it, and the
+  booking is then paid after check-out, as before.
+
+## [Step 12.6] Fullscreen map, list view and admin analytics (2026-12-23)
+
+No AI logic changed. The only change to the API: `/api/forecast/zones`, `/api/ml/metrics` and `/api/ml/clusters` now need
+the admin role (401 without a login, 403 for everybody else).
+
+### Added
+- **Fullscreen map:** a button in the top-right corner opens the map over the whole screen, with the load of each lot,
+  zoom, "Find me the best spot" and a legend that folds away. Searches and spot details open on top of it. Esc or the
+  button closes it. Where the browser has no Fullscreen API (iPhone), the map covers the page instead.
+- **List view, redesigned:** spots by lot (sections fold, with a load ring and the free count) and section, with type, status,
+  the chance that the spot is free or the minutes until it is, price per hour, walk and "Book". Search by code, filter by
+  status, type and lot, sort by nearest, cheapest or most likely free. A table on laptops, cards on phones and tablets.
+  It starts with the free spots and those that become free soon.
+- **Profile page** and a new user menu: avatar, role, VIP membership and the trust score as a bar, always up to date.
+- **Depth on the map:** lots are thin slabs, buildings cast a soft shadow, and the middle lines of the roads are clearer.
+- The recommendation shows the chance that its spot is free as an animated ring, on a soft blue gradient.
+
+### Changed
+- **Forecast is for admins only:** the charts, model metrics and driver clusters moved to Admin → Analytics. Drivers have
+  "Profile" in the navigation instead, and keep the chance of a spot and "Recommended for you".
+- Search results, typed requests and spot details float over the map like glass, and the campus moves out of their way.
+- The login page no longer lists the AI areas; the drawing of the campus fills the space.
+- Toggles and switches slide, toasts slide in, and buttons react more clearly to hover and press.
+
+## [Step 12.5] Visual design pass (2026-12-23)
+
+After pulling: `npm install` in `frontend` (new: `lucide-react`). Only the look changed: no logic, API calls or data.
+
+### Added
+- **University look:** the emblem of Caucasus University (top bar, login page, tab icon) and a blue scale from its color
+  (`#2d71a4`). All colors, radii, shadows, font sizes and animations are tokens in `frontend/src/theme.css`.
+- **Depth:** page, cards and floating elements are three levels: shadows by day, lighter navy surfaces by night. The top
+  bar is translucent while content scrolls under it.
+- **Toasts** for bookings, check-in, check-out, payments (with the Simulated badge) and errors: at the top on laptops, at
+  the bottom on phones. A booking or payment that worked shows a check mark that draws itself.
+- **Spot details** are a bottom sheet on phones (swipe down to close) and a side panel on larger screens.
+- **Skeletons** instead of "Loading…", and line drawings on empty screens.
+- **Map:** progress rings with the load of each lot, a route that draws itself, a glow around the recommended spot, a
+  pulsing frame around spots that become free soon, and a slower zoom into a lot.
+- **Motion:** cards come in one after the other, pages fade, numbers count up, buttons and cards react to hover and
+  press. Nothing moves if the system asks for reduced motion.
+
+### Changed
+- "Leaving soon" is bright cyan instead of blue, so that it does not look like a button.
+- Icons come from lucide. Each of the 7 AI areas has its own, and statuses are chips with a dot and a label.
+- The login page has a drawing of the campus in its background, and the admin dashboard a header with the load of the lots.
+- On laptops the search stands beside the recommendation, so the map gets more space.
+
 ## [Step 13.0] Login page (2026-12-23)
 
 After pulling: `make migrate` (0010: `users.password_hash`), then `make seed`, or only add the demo accounts and keep

@@ -1,6 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSessionStore, type User } from '../stores/session';
-import { apiPost } from './client';
+import { apiGet, apiPost } from './client';
 
 export function useLogin() {
   const queryClient = useQueryClient();
@@ -13,4 +13,17 @@ export function useLogin() {
       useSessionStore.getState().signIn(access_token, user);
     },
   });
+}
+
+/** The signed-in user. The session keeps them as they were at the login; the trust score changes. */
+export function useMe(): User | null {
+  const user = useSessionStore((s) => s.user);
+  const { data } = useQuery({
+    queryKey: ['me', 'user'],
+    queryFn: () => apiGet<User>('/auth/me'),
+    enabled: user !== null,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  return user && (data ?? user);
 }

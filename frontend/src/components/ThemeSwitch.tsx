@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useTheme, useUiStore } from '../stores/ui';
 import { Icon } from './Icon';
+import { ICON_BUTTON } from './buttons';
 
 /** Day or night; the choice is kept on this device. */
 export function ThemeSwitch() {
@@ -14,9 +15,11 @@ export function ThemeSwitch() {
       onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       aria-label={label}
       title={label}
-      className="flex size-11 items-center justify-center rounded-lg border border-line hover:bg-surface"
+      className={`border border-line ${ICON_BUTTON}`}
     >
-      <Icon name={theme === 'dark' ? 'moon' : 'sun'} />
+      <span key={theme} className="animate-pop">
+        <Icon name={theme === 'dark' ? 'moon' : 'sun'} />
+      </span>
     </button>
   );
 }

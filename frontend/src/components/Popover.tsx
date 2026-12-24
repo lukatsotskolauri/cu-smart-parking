@@ -45,7 +45,7 @@ export function Popover({ label, button, buttonClassName, children }: Props) {
         {button}
       </button>
       {open && (
-        <div className="absolute inset-x-2 top-full z-30 mt-1 rounded-xl border border-line bg-surface-raised p-4 shadow-xl sm:inset-x-auto sm:right-0 sm:w-80">
+        <div className="floating absolute inset-x-2 top-full z-30 mt-2 animate-enter p-4 sm:inset-x-auto sm:right-0 sm:w-80">
           {children(() => setOpen(false))}
         </div>
       )}

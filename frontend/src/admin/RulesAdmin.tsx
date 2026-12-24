@@ -19,7 +19,7 @@ import { Card, INPUT } from './parts';
 export function RulesAdmin() {
   const { t } = useTranslation();
   return (
-    <div className="grid gap-4">
+    <div className="stagger grid gap-4">
       <Card title={t('admin.rules.settings')}>
         <p className="text-sm text-fg-muted">{t('admin.rules.settingsIntro')}</p>
         <SettingsForm />
@@ -201,12 +201,13 @@ function KnowledgeForm() {
         {kb.data.rules.map((rule) => (
           <li
             key={rule.id}
-            className={`grid gap-1.5 rounded-lg border border-line p-2.5 ${draft.enabled[rule.id] ? '' : 'opacity-70'}`}
+            className={`grid gap-1.5 rounded-control border border-line p-3 ${draft.enabled[rule.id] ? '' : 'opacity-70'}`}
           >
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-h-11 items-center gap-2 font-semibold">
                 <input
                   type="checkbox"
+                  role="switch"
                   checked={draft.enabled[rule.id]}
                   onChange={(e) =>
                     setDraft({
@@ -214,7 +215,6 @@ function KnowledgeForm() {
                       enabled: { ...draft.enabled, [rule.id]: e.target.checked },
                     })
                   }
-                  className="size-5 accent-accent"
                 />
                 <code className="text-sm">{rule.id}</code>
               </label>
@@ -231,7 +231,7 @@ function KnowledgeForm() {
                     onChange={(e) =>
                       setDraft({ ...draft, points: { ...draft.points, [rule.id]: e.target.value } })
                     }
-                    className="min-h-11 w-20 rounded-lg border border-line bg-surface px-2 font-normal"
+                    className="min-h-11 w-20 rounded-control border border-line bg-surface px-2 font-normal"
                   />
                 </label>
               )}
